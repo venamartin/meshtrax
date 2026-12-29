@@ -110,8 +110,8 @@ class _RoutingDialog extends StatelessWidget {
       context,
       content: Text(
         imported
-            ? '${c.name} automatically added to contacts.'
-            : 'Could not save ${c.name} to contacts.',
+            ? context.l10n.contacts_autoAdded(c.name)
+            : context.l10n.contacts_couldNotSave(c.name),
       ),
       backgroundColor: imported ? null : Colors.red,
       duration: const Duration(seconds: 2),

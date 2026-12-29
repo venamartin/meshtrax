@@ -445,7 +445,7 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
             for (final ch in channels)
               ListTile(
                 leading: Icon(ch.kind.icon),
-                title: Text(ch.displayName),
+                title: Text(ch.displayNameIn(l10n)),
                 onTap: () => Navigator.pop(c, ch),
               ),
           ],
@@ -472,7 +472,7 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
     builder: (c) => StatefulBuilder(
       builder: (c, setDialogState) => AlertDialog(
         icon: const Icon(trexIcon, size: 32),
-        title: Text(l10n.trex_shareTitle(t.name, picked.displayName)),
+        title: Text(l10n.trex_shareTitle(t.name, picked.displayNameIn(l10n))),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -483,7 +483,8 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
                   l10n.trex_shareText(bodies.packets),
                   if (bodies.waypointsLeftOut > 0)
                     l10n.trex_shareWaypointsLeftOut(bodies.waypointsLeftOut),
-                  if (warn) l10n.trex_shareHashtagChannel(picked.displayName),
+                  if (warn)
+                    l10n.trex_shareHashtagChannel(picked.displayNameIn(l10n)),
                 ].join('\n\n'),
               ),
               if (warn)

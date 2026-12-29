@@ -311,7 +311,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 settingsService.setAutoConnectLastDevice(!enabled);
                 if (enabled) unawaited(_connector.cancelAutoConnect());
               },
-              child: const Text('Auto-connect on startup'),
+              child: Text(context.l10n.appSettings_autoConnect),
             ),
             // A radio that won't connect can be looked into before any
             // connects: the log records each step of trying.

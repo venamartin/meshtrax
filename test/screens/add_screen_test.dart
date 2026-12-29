@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/helpers/meshcore_qr.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
+import 'package:meshtrax/l10n/l10n.dart';
 import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/screens/add_screen.dart';
@@ -83,7 +84,11 @@ void main() {
   final addContact = find.widgetWithText(FilledButton, 'Add contact');
 
   /// The New chat screen's Add page, opened over a home screen.
-  Future<_Radio> open(WidgetTester tester, [_Radio? given]) async {
+  Future<_Radio> open(
+    WidgetTester tester, [
+    _Radio? given,
+    Locale locale = const Locale('en'),
+  ]) async {
     // The owner's phone.
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
@@ -97,9 +102,9 @@ void main() {
           ChangeNotifierProvider.value(value: AppSettingsService()),
         ],
         child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          locale: const Locale('en'),
+          locale: locale,
           home: Builder(
             builder: (context) => Scaffold(
               body: Center(
@@ -241,6 +246,28 @@ void main() {
       expect(find.text('You are already in bayarea'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Open chat'), findsOneWidget);
       expect(addChannel, findsNothing);
+    });
+
+    testWidgets('already joined: the channel is named in the app language', (
+      tester,
+    ) async {
+      final radio = _Radio()
+        ..channelList = [
+          Channel(
+            index: 0,
+            name: 'Public',
+            psk: Channel.parsePskHex(Channel.publicChannelPsk),
+          ),
+          Channel(index: 3, name: '', psk: Channel.parsePskHex(_secret)),
+        ];
+      await open(tester, radio, const Locale('de'));
+      await tester.enterText(find.byType(TextField), _secret);
+      await tester.pumpAndSettle();
+      expect(find.text('Sie sind bereits in Kanal 3'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), Channel.publicChannelPsk);
+      await tester.pumpAndSettle();
+      expect(find.text('Sie sind bereits in Public'), findsOneWidget);
     });
 
     testWidgets('a new private channel: a name, then its own new key', (

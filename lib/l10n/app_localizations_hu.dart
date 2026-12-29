@@ -971,7 +971,7 @@ class AppLocalizationsHu extends AppLocalizations {
       'Kapcsolódás sikertelen. Ellenőrizze, hogy a eszköz rendelkezik-e USB-hez tartozó firmware-rel.';
 
   @override
-  String get usbFallbackDeviceName => 'Web-szériás eszköz';
+  String get usbFallbackDeviceName => 'Soros USB-eszköz';
 
   @override
   String get usbStatus_notConnected => 'Válasszon egy USB-es eszközt';
@@ -5384,7 +5384,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get discoveredContacts_deleteContactAll =>
-      'Törölj minden megtalált kapcsolatot';
+      'Megtalált kapcsolatok törlése';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11020,11 +11020,11 @@ class AppLocalizationsHu extends AppLocalizations {
       'Képet mutat a YouTube-linkekhez a csevegésekben, a YouTube-ról letöltve';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'GIF-ek automatikus lejátszása';
 
   @override
   String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+      'Ki: a GIF az első képét mutatja, amíg rá nem koppint';
 
   @override
   String get alert_warning => 'Időjárási riasztás';
@@ -11506,4 +11506,1364 @@ class AppLocalizationsHu extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Kulcsütközés: $names';
   }
+
+  @override
+  String get gif_cantLoad =>
+      'A GIF nem tölthető be\nKoppintson az újrapróbáláshoz';
+
+  @override
+  String get gif_tapToLoad => 'Koppintson a GIF betöltéséhez';
+
+  @override
+  String get contacts_clockCorrected =>
+      'A feladó órája rosszul jár – a fogadás ideje látható';
+
+  @override
+  String get appSettings_privacy => 'Adatvédelem';
+
+  @override
+  String get appSettings_termsOfUse => 'Felhasználási feltételek';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Nincs letiltott felhasználó. Tartson nyomva egy üzenetet a feladó letiltásához vagy jelentéséhez.';
+
+  @override
+  String get appSettings_blockedContact => 'Letiltott kapcsolat';
+
+  @override
+  String get appSettings_blockedChannelSender => 'Letiltott csatornafeladó';
+
+  @override
+  String get appSettings_unblock => 'Letiltás feloldása';
+
+  @override
+  String get appSettings_connection => 'Kapcsolat';
+
+  @override
+  String get appSettings_autoConnect => 'Automatikus csatlakozás indításkor';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'Az alkalmazás megnyitásakor automatikusan csatlakozik az utoljára használt Bluetooth-eszközhöz. Másik eszköz választásához bontsa a kapcsolatot a menüből.';
+
+  @override
+  String get appSettings_autoFavorite => 'Automatikus kedvenc csevegéskor';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Csevegés indításakor automatikusan kedvencnek jelöli a kapcsolatot. A rádió felülírhatja a nem kedvenc kapcsolatokat, ezért ajánlott bekapcsolva hagyni.';
+
+  @override
+  String get appSettings_autoFavoriteOn => 'Automatikus kedvenc bekapcsolva';
+
+  @override
+  String get appSettings_autoFavoriteOff => 'Automatikus kedvenc kikapcsolva';
+
+  @override
+  String get appSettings_inlineGifs => 'GIF-ek a csevegésben';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'A Giphy-linkeket animált GIF-ként jeleníti meg a csevegésben';
+
+  @override
+  String get appSettings_gifsAsLinks => 'GIF-ek küldése linkként';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'g: kód helyett https Giphy-linket küld. Akiknek az alkalmazása nem tudja értelmezni a g: kódokat, a linkre koppintva láthatják a GIF-et.';
+
+  @override
+  String get signal_wait => 'Várjon';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Reagált: $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'GIF-et küldött';
+
+  @override
+  String get notification_sentDrawing => 'Rajzot küldött';
+
+  @override
+  String get background_title => 'A MeshTrax fut';
+
+  @override
+  String get background_text => 'Fenntartja a kapcsolatot a rádióval';
+
+  @override
+  String get background_channelName => 'MeshTrax a háttérben';
+
+  @override
+  String get background_channelDescription =>
+      'A MeshTrax futva tartása a háttérben.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Eltávolítja a megtalált kapcsolatokat erről az eszközről.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Átjátszókkal együtt';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days napnál régebbiek',
+      one: '1 napnál régebbiek',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'A(z) $days napnál régebbi megtalált kapcsolatok törölve.',
+      one: 'Az 1 napnál régebbi megtalált kapcsolatok törölve.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Összes megtalált kapcsolat';
+
+  @override
+  String get discoveredContacts_deletedAll =>
+      'Minden megtalált kapcsolat törölve.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$total közül $failed sikertelen: $first',
+      one: '$total közül 1 sikertelen: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Újrapróbálás ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return '$path útján';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Ismeretlen [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 'pl. ab12';
+
+  @override
+  String get common_unknown => 'Ismeretlen';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'A mentés megszakadt: a rádió nincs csatlakoztatva';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'A mentés megszakadt: $step nem fejeződött be időben';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'a csatornák szinkronizálása';
+
+  @override
+  String get backup_stepContactSync => 'a kapcsolatok szinkronizálása';
+
+  @override
+  String get backup_stepFullContactSync =>
+      'a kapcsolatok teljes szinkronizálása';
+
+  @override
+  String get restore_identityNotAccepted =>
+      'A rádió nem fogadta el az azonosító kulcsot';
+
+  @override
+  String restore_notAccepted(String what) {
+    return 'A rádió nem fogadta el: $what';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return 'A rádió nem fogadta el: „$command”';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'Nem jött válasz erre: „$command”';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'A rádió nem fogadta el a csatornát: „$name”';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'A rádió nem fogadta el a csatornahelyet: $slot';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'Nem sikerült kiüríteni a csatornahelyet: $slot';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'A rádió nem fogadta el a kapcsolatot: „$name”';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'A rádió nem igazolta időben a visszaállított azonosítót';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'A kapcsolatlista még szinkronizált, amikor a visszaállítás befejeződött';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return '$slot. hely: van kulcsa, de nincs neve.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Ismétlődő csatorna: ezeknek a helyeknek azonos a kulcsa: $slots ($name). Törölje a felesleges helyet.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Ezeknek a csatornáknak azonos az adási hash-e: $names. A kézbesítés működik, de lassabb a dekódolás, és a lehallgatók számára a forgalom egyformának látszik.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'nincs a mentésben';
+
+  @override
+  String get restore_whyUnsupported => 'a rádió firmware-e nem támogatja';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'ez a rádió csak be- vagy kikapcsolni tudja, a mentés pedig egyes típusokat enged, másokat nem';
+
+  @override
+  String get restore_whyNoWifi => 'ennek a rádiónak nincs Wi‑Fi-je';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'A kliens általi ismétlés ki lett kapcsolva: a mentett frekvencián nem szabad ismételni';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Wi‑Fi-jelszó (a mentések sosem tárolják: adja meg a Wi‑Fi-beállításokban, majd indítsa újra a rádiót)';
+
+  @override
+  String get restore_labelRadioSettings => 'Rádióbeállítások';
+
+  @override
+  String get restore_labelTxPower => 'Adóteljesítmény';
+
+  @override
+  String get restore_labelPathHashSize => 'Útvonal-hash mérete';
+
+  @override
+  String get restore_labelTelemetryAdvert =>
+      'Telemetria- és bejelentésbeállítások';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Kapcsolatok automatikus hozzáadásának beállításai';
+
+  @override
+  String get restore_labelFloodScope => 'Alapértelmezett elárasztási régió';
+
+  @override
+  String get restore_labelTuning => 'Finomhangolási beállítások';
+
+  @override
+  String restore_labelSetting(String key) {
+    return '$key beállítás';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Kliens általi ismétlés';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Telemetria megosztása';
+
+  @override
+  String get restore_labelAutoAdd => 'Kapcsolatok automatikus hozzáadása';
+
+  @override
+  String get restore_labelAutoAddHops =>
+      'Ugráskorlát az automatikus hozzáadáshoz';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Rádióbeállítások: $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Parancssori beállítások';
+
+  @override
+  String get restore_labelWifi => 'Wi‑Fi';
+
+  @override
+  String get backup_notSavedTelemetry => 'telemetria megosztása';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'helyzet a bejelentésekben';
+
+  @override
+  String get backup_notSavedMultiAcks => 'többszörös nyugták';
+
+  @override
+  String get backup_notSavedAutoAdd => 'kapcsolatok automatikus hozzáadása';
+
+  @override
+  String get backup_notSavedAutoAddHops =>
+      'ugráskorlát az automatikus hozzáadáshoz';
+
+  @override
+  String get backup_notSavedClientRepeat => 'kliens általi ismétlés';
+
+  @override
+  String get backup_notSavedPathHash => 'útvonal-hash mérete';
+
+  @override
+  String get backup_notSavedFloodScope => 'alapértelmezett elárasztási régió';
+
+  @override
+  String get backup_notSavedTuning => 'finomhangolás';
+
+  @override
+  String get backup_notSavedCli => 'parancssori beállítások';
+
+  @override
+  String get settings_infoFirmwareVersion => 'Firmware-verzió';
+
+  @override
+  String get settings_infoProtocolVersion => 'Protokollverzió';
+
+  @override
+  String get settings_infoTransportType => 'Kapcsolat típusa';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Jelenlegi adóteljesítmény';
+
+  @override
+  String get settings_infoMaxTxPower => 'Legnagyobb adóteljesítmény';
+
+  @override
+  String get settings_infoFrequency => 'Frekvencia';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Szórási tényező (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Kódolási arány (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Útvonal-hash mérete';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Az útvonal-hash méretének beállítása (1–2 bájt)';
+
+  @override
+  String get settings_forgetRoutes => 'Összes útvonal elfelejtése';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Minden útvonalat újratanul a jelenlegi hash-mérettel. A következő üzenet minden kapcsolathoz egyszer elárasztással megy.';
+
+  @override
+  String get settings_purgeContacts => 'Kapcsolatok törlése';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'A nem kedvenc kapcsolatok eltávolítása az eszközről';
+
+  @override
+  String get settings_backUp => 'A rádió mentése';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'A rádió azonosítójának, beállításainak, csatornáinak, kapcsolatainak és az alkalmazás beállításainak mentése fájlba';
+
+  @override
+  String get settings_restore => 'A rádió visszaállítása';
+
+  @override
+  String get settings_restoreSubtitle => 'A rádió beállítása mentésfájlból';
+
+  @override
+  String get settings_noLearnedRoutes => 'A rádióban nincs megtanult útvonal.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'A rádió $routes megtanult útvonalat tárol',
+      one: 'A rádió 1 megtanult útvonalat tárol',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes bájttal',
+      one: '1 bájttal',
+    );
+    return '$_temp0, mindegyiket azzal a hash-mérettel, amellyel megtanulta. Ha elfelejti őket, a következő üzenet minden kapcsolathoz egyszer elárasztással megy, és az útvonalat $_temp1 tanulja újra.';
+  }
+
+  @override
+  String get settings_forget => 'Elfelejtés';
+
+  @override
+  String get settings_forgettingRoutes => 'Útvonalak elfelejtése…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count útvonal elfelejtve.',
+      one: '1 útvonal elfelejtve.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Válassza ki az ugrásonkénti bájtok számát. A nagyobb hash kevesebb ütközést okoz, de csökkenti az ugrások legnagyobb számát (1 bájt ≈ 64 ugrás, 2 bájt ≈ 32 ugrás).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bájt',
+      one: '1 bájt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated =>
+      'Az útvonal-hash mérete frissítve.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'Ez kapcsolatokat töröl az eszköz memóriájából. Mentés nélkül nem vonható vissza.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Kedvencekkel együtt';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Ha be van jelölve, a csillagozott kapcsolatok is törlődnek.';
+
+  @override
+  String get settings_purge => 'Törlés';
+
+  @override
+  String get settings_backUpConfirmTitle => 'Menti a rádiót?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'A mentés tartalmazza a rádió azonosítóját, nevét, rádióbeállításait, csatornáit és kapcsolatait, valamint ennek az alkalmazásnak a beállításait.\n\nA fájlban benne van a rádió privát kulcsa, a csatornák kulcsai és a mentett átjátszójelszavak. Aki hozzájut a fájlhoz, elolvashatja az üzeneteit, és ennek a rádiónak a nevében küldhet, ezért tartsa biztonságos helyen.\n\nCsak azok a beállítások kerülnek mentésre, amelyeket a rádió firmware-e jelent. A csak a rádió saját kijelzőjén elérhető beállítások (például a hangjelző) nincsenek benne.';
+
+  @override
+  String get settings_backUpAction => 'Mentés';
+
+  @override
+  String get settings_backupReadingSettings => 'Rádióbeállítások olvasása...';
+
+  @override
+  String get settings_backingUp => 'Mentés folyamatban';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Kapcsolat olvasása: $done/$total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'A mentés nem sikerült: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'A mentés helye: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'ismeretlen verzió';
+
+  @override
+  String get settings_backupSavedNoKey =>
+      'A mentés azonosító kulcs nélkül készült el';
+
+  @override
+  String get settings_backupSaved => 'A mentés elkészült';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'A rádió firmware-e nem engedi az azonosító kulcs exportálását. A mentés visszaállítása új azonosítóval állítja be a rádiót, és a kapcsolatainak előbb hallaniuk kell róla, mielőtt üzenhetnének neki.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'A rádió firmware-e ($firmware) nem jelenti ezeket a beállításokat, ezért nem kerültek mentésre: $settings. A mentés visszaállítása úgy hagyja őket, ahogy a rádión vannak.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'A mentés adatai nem olvashatók. Ellenőrizze, hogy érvényes MeshTrax-mentésfájlról van-e szó.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kapcsolat visszaállítása...',
+      one: '1 kapcsolat visszaállítása...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored =>
+      'A kapcsolatok visszaállítása sikerült.';
+
+  @override
+  String get settings_restoreConfirmTitle => 'Visszaállítja a rádiót?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kapcsolattal',
+      one: '1 kapcsolattal',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels csatornával',
+      one: '1 csatornával',
+    );
+    return '„$name” mentése, $_temp0 és $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kapcsolattal',
+      one: '1 kapcsolattal',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels csatornával',
+      one: '1 csatornával',
+    );
+    return '„$name” mentése ($made), $_temp0 és $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'Ez mindent lecserél a csatlakoztatott rádión – az azonosítóját, nevét, rádióbeállításait, csatornáit és kapcsolatait. Nem vonható vissza.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'Ez mindent lecserél a csatlakoztatott rádión – az azonosítóját, nevét, rádióbeállításait, csatornáit és kapcsolatait. Az alkalmazás beállításait is felülírhatja a mentésben lévőkkel. Nem vonható vissza.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'Ebben a mentésben nincs azonosító kulcs, ezért a rádió megtartja a jelenlegi azonosítóját.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'A mentés újabb firmware-ű rádióról ($backup) származik, mint ez ($radio). Az ebből a rádióból hiányzó beállítások változatlanok maradnak.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Csak a rádió';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Rádió + alkalmazásbeállítások';
+
+  @override
+  String get settings_restoreAction => 'Visszaállítás';
+
+  @override
+  String get settings_restoreStarting => 'Indítás...';
+
+  @override
+  String get settings_restoring => 'Visszaállítás folyamatban';
+
+  @override
+  String get settings_restoreStepIdentity => 'Azonosító visszaállítása...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Beállítások írása ($done/$total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Csatornák írása ($done/$total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'A mentésben nem szereplő kapcsolatok eltávolítása ($done/$total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Kapcsolatok írása ($done/$total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'A rádió újraolvasása...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'A visszaállítás nem sikerült: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kapcsolat',
+      one: '1 kapcsolat',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels csatorna',
+      one: '1 csatorna',
+    );
+    return '$_temp0 és $_temp1 visszaállítva.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'A rádió mostantól a mentett azonosítót használja. Ha az eredeti rádió még be van állítva, egyszerre csak az egyiket tartsa bekapcsolva.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'A rádió firmware-e nem engedi azonosító kulcs importálását, ezért megtartja a saját azonosítóját.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'A mentésben nincs azonosító kulcs, ezért a rádió megtartja a saját azonosítóját.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count kapcsolat, amely nem volt a mentésben, törlődött a rádióról.',
+      one: '1 kapcsolat, amely nem volt a mentésben, törlődött a rádióról.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count csatorna nem fért el ezen a rádión, ezért kimaradt.',
+      one: '1 csatorna nem fért el ezen a rádión, ezért kimaradt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Problémák:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Változatlanul maradt:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Indítsa újra az alkalmazást, hogy minden visszaállított beállítás érvénybe lépjen.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'A visszaállítás problémákkal fejeződött be';
+
+  @override
+  String get settings_restoreComplete => 'A visszaállítás kész';
+
+  @override
+  String get settings_restoreRestartRadio => 'Rádió újraindítása';
+
+  @override
+  String get settings_restoreDone => 'Kész';
+
+  @override
+  String get nearby_listening => 'Figyelés...';
+
+  @override
+  String get nearby_repeater => 'Átjátszó';
+
+  @override
+  String get nearby_up => '↑ Fel';
+
+  @override
+  String get nearby_down => '↓ Le';
+
+  @override
+  String get nearby_waiting => 'Válaszokra vár...';
+
+  @override
+  String get nearby_noneHeard => 'Még nem hallatszott átjátszó.';
+
+  @override
+  String get nearby_asking => 'Az Önt halló átjátszók megkérdezése...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Eddig $count átjátszó válaszolt...',
+      one: 'Eddig 1 átjátszó válaszolt...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Koppintson a Discover gombra, hogy megtudja, mely átjátszók hallják most.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Egy átjátszó sem válaszolt ($ago ezelőtt). Az átjátszók 2 percenként legfeljebb 4-szer válaszolnak, ezért próbálja újra kicsit később.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count átjátszó válaszolt ($ago ezelőtt)',
+      one: '1 átjátszó válaszolt ($ago ezelőtt)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return '$ago ezelőtt válaszolt';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return '$ago ezelőtt hallatszott';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count osztozik ezen: $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'a legközelebbi $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'nincs helyzet';
+
+  @override
+  String get nearby_notInContacts => 'Nincs a kapcsolatok között';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '$count kapcsolat osztozik ezen a kódon – nem tudni, melyik';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Csak a kódja ismert – a belépéshez használja a Discover gombot';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name automatikusan bekerült a kapcsolatok közé.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return '$name nem menthető a kapcsolatok közé.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'A kamera nem támogatott.\nHasználja a galéria gombot.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'A kamera használata nincs engedélyezve.\nEngedélyezze a kamerát a beállításokban.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'A kamera ezen az eszközön nem támogatott.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'A kamera nem indítható el.\n$details';
+  }
+
+  @override
+  String get map_failedToLoad => 'A térképet nem sikerült betölteni.';
+
+  @override
+  String get offlineMaps_startFailed => 'A letöltést nem sikerült elindítani';
+
+  @override
+  String get offlineMaps_restartFailed => 'A letöltést nem sikerült folytatni';
+
+  @override
+  String get offlineMaps_installFailed => 'A térképet nem sikerült telepíteni';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'A meghajtót eltávolították';
+
+  @override
+  String get terms_title => 'Közösségi irányelvek';
+
+  @override
+  String get terms_body =>
+      'A MeshTraxszal decentralizált LoRa-hálózaton válthat üzeneteket. A folytatással elfogadja a Felhasználási feltételeinket:\n\n• Tilos a kifogásolható, sértő, zaklató vagy jogellenes tartalom.\n• Az ilyen tartalommal és viselkedéssel szemben nincs tolerancia.\n• Bármelyik üzenetnél jelentheti a tartalmat és letilthatja a felhasználót.\n\nA tartalom közvetlenül az eszközök között halad; a fejlesztő nem tárolja és nem ellenőrzi, de a jelentések alapján intézkedik. A teljes feltételeket a Beállítások → Adatvédelem alatt találja.';
+
+  @override
+  String get terms_decline => 'Elutasítom';
+
+  @override
+  String get terms_agree => 'Elfogadom';
+
+  @override
+  String get report_noEmailApp =>
+      'Nincs e-mail-alkalmazás a jelentés elküldéséhez.';
+
+  @override
+  String get offlineMaps_fileMissing => 'A letöltött fájl hiányzik';
+
+  @override
+  String get offlineMaps_checkFailed => 'A fájl nem ment át az ellenőrzésen';
+
+  @override
+  String get offlineMaps_notOnDrive => 'A fájl nincs a meghajtón';
+
+  @override
+  String get offlineMaps_copyFailed => 'Nem sikerült másolni a meghajtóról';
+
+  @override
+  String get offlineMaps_couldNotCheck =>
+      'A letöltött fájlt nem sikerült ellenőrizni';
+
+  @override
+  String get offlineMaps_noConnection => 'Nincs kapcsolat a szerverrel';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Tárhely- vagy hálózati hiba';
+
+  @override
+  String get offlineMaps_badAddress => 'Érvénytelen letöltési cím';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'A letöltést nem sikerült ott folytatni, ahol megállt';
+
+  @override
+  String get offlineMaps_unknownError => 'Ismeretlen hiba';
+
+  @override
+  String get offlineMaps_fileInstallFailed =>
+      'A letöltött fájlt nem sikerült telepíteni';
+
+  @override
+  String get healthRule_radioNameTitle =>
+      'A rádió még az alapértelmezett nevét használja';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'A rádiója még mindig az alapértelmezett nevét használja, egy betűkből és számokból álló sort, így senki sem tudja, ki Ön.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'A rádió nem regionális előbeállításon van';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'A rádió beállításai egyetlen regionális előbeállításnak sem felelnek meg az alkalmazásban. Ha a helyi hálózata előbeállítást használ, lehet, hogy nem hallja, vagy az nem hallja Önt.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'A rádió még a gyári frekvencián van';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Az EU-n, az Egyesült Királyságon és Svájcon kívül válassza ki a régiója előbeállítását, hogy hallja a helyi hálózatot, és az is hallja Önt. Ha ez már megfelel a helyi hálózatának, koppintson a „Ne jelenjen meg többé” gombra.';
+
+  @override
+  String get healthRule_radioPositionTitle => 'A rádiónak nincs pozíciója';
+
+  @override
+  String get healthRule_radioGpsTitle => 'A GPS ki van kapcsolva';
+
+  @override
+  String get healthRule_radioGpsFix => 'GPS bekapcsolása.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'A felhasználók automatikus hozzáadása ki van kapcsolva';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Akiket hall, azokat nem menti el a rádió, és csak mentett kapcsolatoktól tud közvetlen üzeneteket olvasni. Egy új személy nem éri el Önt, amíg fel nem veszi.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'A felhasználók automatikus hozzáadásának bekapcsolása.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'A repeaterek automatikus hozzáadása be van kapcsolva';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Minden hallott repeater helyet foglal a rádió korlátozott kapcsolatlistáján, így kevesebb hely marad az embereknek. Az alkalmazás így is listázza a hallottakat, így felvehet egyet, amikor szüksége van rá.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'A repeaterek automatikus hozzáadásának kikapcsolása.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'A szobaszerverek automatikus hozzáadása be van kapcsolva';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Minden hallott szobaszerver helyet foglal a rádió korlátozott kapcsolatlistáján, így kevesebb hely marad az embereknek. Az alkalmazás így is listázza a hallottakat, így felveheti azokat, amelyeket használ.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'A szobaszerverek automatikus hozzáadásának kikapcsolása.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Az érzékelők automatikus hozzáadása be van kapcsolva';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Minden hallott érzékelő helyet foglal a rádió korlátozott kapcsolatlistáján, így kevesebb hely marad az embereknek. Az alkalmazás így is listázza a hallottakat, így felveheti azokat, amelyeket használ.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Az érzékelők automatikus hozzáadásának kikapcsolása.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'A legrégebbi kapcsolat felülírása ki van kapcsolva';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Ha a kapcsolatlista megtelt, az új kapcsolatok nem mentődnek el. Ez a beállítás helyet csinál úgy, hogy lecseréli a legrégebbi kapcsolatot, amely nem kedvenc. A lecserélt kapcsolat eltűnik a csevegései közül, amint az üzenetei olvasottak, és az üzenetek megmaradnak. Egy válasz visszaveszi.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'A legrégebbi kapcsolat felülírásának bekapcsolása.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Ez a rádió mások forgalmát ismétli';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'A kliensismétlés be van kapcsolva. Egy telefonhoz csatlakoztatott, ismétlő rádió zajt visz a hálózatba, és gyorsabban meríti az akkumulátorát.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'A rádió 1 bájtos repeaterkódokat használ';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'A Pathfinder nem tud tanulni az 1 bájtos kódokból, mert túl sok repeater osztozik ugyanazon, ezért nem fog megfelelően működni. Váltson 2 bájtos kódokra. Az 1.14-nél régebbi firmware-t futtató repeaterek nem továbbítják őket.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'A rádió átállítása 2 bájtos repeaterkódokra.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'A rádió firmware-e régebbi, mint $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Az újabb firmware hibákat javít, és olyan funkciókat hoz, amelyeket ez az alkalmazás használni tud. A frissítéshez Chrome-ot vagy Edge-et futtató számítógép kell.';
+
+  @override
+  String get healthRule_firmwareFlasher => 'A firmware-frissítő megnyitása';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Ez a rádió nem tud továbbítani, ezért a TRAX mód nem fog működni';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'A TRAX módhoz a rádiónak továbbítania kell a csoport számára, ehhez 1.13-as vagy újabb firmware kell. Terepen nincs internet a frissítéshez, ezért frissítsen az út előtt.';
+
+  @override
+  String get healthRule_radioClockTitle => 'A rádió órája nagyon pontatlan';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'A rádió a saját idejét teszi a bejelentéseire, és arra is, mikor hallotta utoljára az egyes kapcsolatokat. Ha az óra nagyon pontatlan, más rádiók rossz időt mutathatnak Önnél, és figyelmen kívül hagyhatják a bejelentéseit.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'A rádió órájának beállítása erről az eszközről.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'A rádió órája siet ehhez az eszközhöz képest. A firmware nem állít vissza órát, ezért az alkalmazás ezt nem tudja kijavítani.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'A kapcsolattábla majdnem megtelt';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Ha a rádió kapcsolatlistája megtelt, nem tud új személyt felvenni, csak ha felülírja a legrégebbi kapcsolatot, amely nem kedvenc.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'A rádió tárhelye majdnem megtelt';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'A rádió egy kis flash-tárolóban tartja a kapcsolatokat és a beállításokat. Ha megtelik, a mentések meghiúsulhatnak.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle =>
+      'A rádió akkumulátora lemerülőben van';
+
+  @override
+  String get healthRule_radioChannelsTitle =>
+      'A csatornahelyek figyelmet igényelnek';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Két hely ugyanazt a kulcsot használja, egy kulccsal rendelkező helynek nincs neve, vagy két csatorna ugyanúgy néz ki az éterben. A részletek lent láthatók.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Úgy tűnik, egy másik alkalmazás használja ezt a rádiót';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Az üzenetek és a beállítások összekeveredhetnek. Zárja be a másik alkalmazást. Ez a figyelmeztetés az újracsatlakozásig megmarad.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'A közeli repeaterek csak régióval ellátott üzeneteket ismételnek';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'A Discoverre nemrég válaszoló repeaterek nem továbbítják a régió nélküli üzeneteket, például a Public üzeneteit. Tegye a csatornáit egy olyan régióba, amelyet továbbítanak: a Beállítások → Régiók felsorolja őket.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'Egy csatorna régióját a közelben nem továbbítják';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'A Discoverre nemrég válaszoló repeaterek egyike sem továbbítja ezeket a régiókat, így ezeknek a csatornáknak az üzenetei nem jutnak tovább a hatótávon belüli rádióknál.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Letöltés mobiladat-kapcsolaton engedélyezve';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Letöltés csak Wi-Fi-n.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Térképtéma';
+
+  @override
+  String get healthRule_appMapThemeFix => 'A világos térképtéma használata.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle =>
+      'Az értesítések ki vannak kapcsolva';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'Nem értesül az új üzenetekről, amíg az alkalmazás nincs megnyitva.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Értesítések bekapcsolása.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Ez az eszköz letiltja az értesítéseket';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Az értesítések be vannak kapcsolva a MeshTraxban, de ez az eszköz nem engedi mindet, így néhány vagy mind nem jelenik meg.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'Az SOS-riasztások nem jutnak át a Ne zavarjanak módon';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Ha valaki a csoportjából éjjel SOS-t küld, miközben ez a telefon Ne zavarjanak módban van, a telefon némán tartja, vagy meg sem jeleníti, így nem ébreszti fel Önt. Engedélyezze, hogy az SOS-riasztások felülbírálják a Ne zavarjanak módot.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'Az ébresztő hangereje ki van kapcsolva vagy alacsony';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Az SOS-riasztás a telefon ébresztési hangerején szól, azon, amelyet az ébresztőóra használ, nem a csengőhang vagy a média hangerején. Ha ki van kapcsolva vagy alacsony, egy éjszakai SOS talán nem ébreszti fel.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'A közvetlen üzenetek értesítései ki vannak kapcsolva';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Nem tudja meg, hogy valaki közvetlen üzenetet küldött Önnek, amíg az alkalmazás nincs megnyitva.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'A közvetlen üzenetek értesítéseinek bekapcsolása.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'A csatornaüzenetek értesítései ki vannak kapcsolva';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'Nem értesül a csatornái új üzeneteiről, amíg az alkalmazás nincs megnyitva. Ha egy csatorna túl forgalmas, inkább azt a csatornát némítsa.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'A csatornaüzenetek értesítéseinek bekapcsolása.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Az említések értesítései ki vannak kapcsolva';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Nem tudja meg, ha valaki megemlíti vagy válaszol Önnek. Ha be vannak kapcsolva, még a némított csatornákon is értesül róla.';
+
+  @override
+  String get healthRule_appNotifyMentionFix =>
+      'Az említések értesítéseinek bekapcsolása.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'A bejelentések értesítései be vannak kapcsolva';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Minden alkalommal értesítést kap, amikor egy új rádió vagy repeater hallható, és ez egy forgalmas hálózaton gyorsan összeadódik.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'A bejelentések értesítéseinek kikapcsolása.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'A Public csatorna értesítéseket küld Önnek';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'A hálózaton bárki írhat a Public csatornára, ezért gyakran értesítheti Önt. Némítsa el, és hagyja bekapcsolva az említések értesítéseit: így is tudni fogja, ha valaki Önhöz vagy Önről beszél.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix =>
+      'A Public csatorna némítása.';
+
+  @override
+  String get healthRule_appMessageTracingTitle =>
+      'Az üzenetkövetés ki van kapcsolva';
+
+  @override
+  String get healthRule_appMessageTracingFix =>
+      'Az üzenetkövetés bekapcsolása.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'A közvetlen üzenetek túl kevés próbálkozást kapnak';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      '4-nél kevesebb próbálkozással egy közvetlen üzenet egy próbát kap egy útvonalon, mielőtt az alkalmazás elárasztással az egész hálózatra küldi. 4 vagy 5 próbálkozással előbb kaphat egy második próbát egy útvonalon, ha az alkalmazásnak van mit kipróbálnia, így több üzenet érkezik meg elárasztás nélkül. Ha nincs, a további próba elárasztással megy.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'A közvetlen üzenetek próbálkozásainak beállítása 4-re.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle =>
+      'Csatornaüzenetek újrapróbálásai';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'A csatornaüzenetek újrapróbálásainak beállítása 1-re.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Több próbálkozás a meg nem hallott csatornaüzeneteknek';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Ha a rádiója nem hall egyetlen repeatert sem továbbítani egy csatornaüzenetet, a MeshTrax legfeljebb egyszer küldi el újra. Bekapcsolt „Küldések ellenőrzése megfigyelőknél” mellett előbb a megfigyelőszervert kérdezi meg, és soha nem küld újra olyan üzenetet, amelyet egy megfigyelő hallott, így a további próbálkozások csak a valóban ki nem jutott üzenetekre mennek. A „Javítás” 2-re állítja a csatornák újrapróbálásait.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'A csatornaüzenetek újrapróbálásainak beállítása 2-re.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Az új csevegések nem lesznek kedvencek';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Ha a kapcsolatlista megtelt, a rádió felülírhat egy olyan kapcsolatot, amely nem kedvenc. Ha a csevegés indításakor kedvencnek jelöli az embereket, a rádión maradnak.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Az új csevegések automatikus kedvencnek jelölése.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'A csevegések a legújabb üzenetnél nyílnak meg';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Az olvasatlan üzeneteket tartalmazó csevegés a legújabbnál nyílik meg, így lemaradhat a korábbiakról. A legrégebbi olvasatlanra ugrás az első olyan üzenetnél kezd, amelyet még nem olvasott.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'A legrégebbi olvasatlanra ugrás bekapcsolása.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'A csatorna minden feladója ugyanolyan színű nevet kap';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Ha minden feladó saját színt kap, egy forgalmas csatornán könnyebb látni, ki mit mondott.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'A színes feladónevek bekapcsolása.';
+
+  @override
+  String get healthRule_appTextFormattingTitle =>
+      'A szövegformázás ki van kapcsolva';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Az üzenetek a nyers karaktereket mutatják, például **félkövér**, a formázás helyett, amelyet jelölnek.';
+
+  @override
+  String get healthRule_appTextFormattingFix =>
+      'A szövegformázás bekapcsolása.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Az automatikus csatlakozás az utolsó rádióhoz ki van kapcsolva';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Az automatikus csatlakozás bekapcsolása az utolsó rádióhoz.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'A kapcsolatok minden csatlakozáskor teljesen letöltődnek';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Az alkalmazás minden csatlakozáskor letölti a teljes kapcsolatlistáját, ami néhány száz kapcsolatnál 25 másodpercig is tarthat. A növekményes szinkronizálás csak a változásokat kéri, így az újracsatlakozás sokkal gyorsabb.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'A növekményes kapcsolatszinkronizálás bekapcsolása.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'A Pathfinder ki van kapcsolva';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'A rádiója minden kapcsolathoz egy útvonalat jegyez meg, és elárasztja az egész hálózatot, ha az az útvonal nem működik. A Pathfinder mindenből útvonalakat tanul, amit a rádió hall, először a legjobbakat próbálja, és csak végső esetben használ elárasztást. Néhány óra hallgatásra van szüksége, mielőtt segít, és amíg meg nem tanul egy útvonalat, az adott kapcsolatnak szóló üzenetek elárasztással mennek.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'A Pathfinder bekapcsolása.';
+
+  @override
+  String get healthRule_appDebugLogTitle =>
+      'Az alkalmazás hibakeresési naplója be van kapcsolva';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'A hibakeresési napló legfeljebb 20 000 sort tárol, a memóriában és egy fájlban. Kapcsolja ki, hacsak nem éppen egy hibát keres.';
+
+  @override
+  String get healthRule_appDebugLogFix => 'A hibakeresési napló kikapcsolása.';
+
+  @override
+  String get healthRule_appBatterySleepTitle =>
+      'A telefonja altathatja a MeshTraxot';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Ez a telefon az akkumulátor kímélése érdekében leállíthatja a háttérben futó alkalmazásokat, ami megszakítja a kapcsolatot a rádióval. Kikapcsolt képernyőnél előfordulhat, hogy nem érkeznek üzenetek.';
 }

@@ -1206,7 +1206,7 @@ class _ChatsScreenState extends State<ChatsScreen>
               _ChatListItem(
                 id: 'channel_${channel.index}',
                 title: channel.name.isEmpty
-                    ? 'Channel ${channel.index}'
+                    ? context.l10n.channels_channelIndex(channel.index)
                     : channel.name,
                 subtitle: preview,
                 sender: lastMessage.isOutgoing
@@ -1226,7 +1226,7 @@ class _ChatsScreenState extends State<ChatsScreen>
               _ChatListItem(
                 id: 'channel_${channel.index}',
                 title: channel.name.isEmpty
-                    ? 'Channel ${channel.index}'
+                    ? context.l10n.channels_channelIndex(channel.index)
                     : channel.name,
                 subtitle: 'Tap to chat',
                 timestamp: DateTime.fromMillisecondsSinceEpoch(0),

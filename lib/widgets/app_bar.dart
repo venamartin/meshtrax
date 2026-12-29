@@ -5,6 +5,7 @@ import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/widgets/battery_indicator.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import 'snr_indicator.dart';
 
 /// The top bars' icon buttons: one icon size, 36 dp apart and the bar's
@@ -78,7 +79,7 @@ class AppBarTitle extends StatelessWidget {
                 battery.map((t) => width(t, batteryStyle)).reduce(math.max),
               );
         final batteryIcon = battery.isEmpty ? 0.0 : BatteryIndicator.width(0);
-        final signal = SNRIndicator.textsFor(connector);
+        final signal = SNRIndicator.textsFor(connector, context.l10n);
         final signalShort = SNRIndicator.width(
           width(signal.text, titleStyle.merge(SNRIndicator.textStyle)),
         );

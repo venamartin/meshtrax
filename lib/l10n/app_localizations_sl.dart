@@ -1001,8 +1001,7 @@ class AppLocalizationsSl extends AppLocalizations {
       'Vzpostavitve ni bilo mogo. Prosimo, da se prepričate, da ima naprave trenutno nameštan firmware USB Companion.';
 
   @override
-  String get usbFallbackDeviceName =>
-      'Naprave za serijsko komunikacijo preko spleta';
+  String get usbFallbackDeviceName => 'Serijska naprava USB';
 
   @override
   String get usbStatus_notConnected => 'Izberite USB naprave.';
@@ -5387,8 +5386,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get discoveredContacts_deleteContact => 'Izbriši stik';
 
   @override
-  String get discoveredContacts_deleteContactAll =>
-      'Izbriši vse odkrite kontakte';
+  String get discoveredContacts_deleteContactAll => 'Izbriši odkrite stike';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11062,11 +11060,11 @@ class AppLocalizationsSl extends AppLocalizations {
       'Prikaže sliko za povezave do YouTuba v klepetih, preneseno z YouTuba';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'Samodejno predvajaj GIF-e';
 
   @override
   String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+      'Izklopljeno: GIF prikazuje prvo sliko, dokler ga ne tapnete';
 
   @override
   String get alert_warning => 'Vremensko opozorilo';
@@ -11563,4 +11561,1398 @@ class AppLocalizationsSl extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Konflikt ključa: $names';
   }
+
+  @override
+  String get gif_cantLoad =>
+      'GIF-a ni mogoče naložiti\nTapnite za ponovni poskus';
+
+  @override
+  String get gif_tapToLoad => 'Tapnite za nalaganje GIF-a';
+
+  @override
+  String get contacts_clockCorrected =>
+      'Ura pošiljatelja ni pravilna — prikazan je čas prejema';
+
+  @override
+  String get appSettings_privacy => 'Zasebnost';
+
+  @override
+  String get appSettings_termsOfUse => 'Pogoji uporabe';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Ni blokiranih uporabnikov. Pridržite sporočilo, da pošiljatelja blokirate ali prijavite.';
+
+  @override
+  String get appSettings_blockedContact => 'Blokiran stik';
+
+  @override
+  String get appSettings_blockedChannelSender =>
+      'Blokiran pošiljatelj v kanalu';
+
+  @override
+  String get appSettings_unblock => 'Odblokiraj';
+
+  @override
+  String get appSettings_connection => 'Povezava';
+
+  @override
+  String get appSettings_autoConnect => 'Samodejna povezava ob zagonu';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'Ob odprtju aplikacije se samodejno poveže z zadnjo napravo Bluetooth. Za izbiro druge naprave prekinite povezavo v meniju.';
+
+  @override
+  String get appSettings_autoFavorite =>
+      'Samodejno dodaj med priljubljene ob klepetu';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Ob začetku klepeta stik samodejno označi kot priljubljen. Radio lahko prepiše stik, ki ni priljubljen, zato priporočamo, da to ostane vklopljeno.';
+
+  @override
+  String get appSettings_autoFavoriteOn => 'Samodejno priljubljeni vklopljeno';
+
+  @override
+  String get appSettings_autoFavoriteOff =>
+      'Samodejno priljubljeni izklopljeno';
+
+  @override
+  String get appSettings_inlineGifs => 'GIF-i v klepetu';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'Povezave Giphy v klepetu prikaže kot animirane GIF-e';
+
+  @override
+  String get appSettings_gifsAsLinks => 'Pošlji GIF-e kot povezave';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'Namesto kode g: pošlje povezavo https do Giphyja. Kdor uporablja aplikacijo, ki kod g: ne zna prebrati, lahko tapne povezavo in si ogleda GIF.';
+
+  @override
+  String get signal_wait => 'Počakajte';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Odziv: $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'Poslan GIF';
+
+  @override
+  String get notification_sentDrawing => 'Poslana risba';
+
+  @override
+  String get background_title => 'MeshTrax deluje';
+
+  @override
+  String get background_text => 'Ohranja povezavo z radiem';
+
+  @override
+  String get background_channelName => 'MeshTrax v ozadju';
+
+  @override
+  String get background_channelDescription =>
+      'Ohranja delovanje MeshTraxa v ozadju.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Odstrani odkrite stike s te naprave.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Vključi repetitorje';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Starejši od $days dni',
+      few: 'Starejši od $days dni',
+      two: 'Starejši od $days dni',
+      one: 'Starejši od $days dneva',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Odkriti stiki, starejši od $days dni, so izbrisani.',
+      few: 'Odkriti stiki, starejši od $days dni, so izbrisani.',
+      two: 'Odkriti stiki, starejši od $days dni, so izbrisani.',
+      one: 'Odkriti stiki, starejši od $days dneva, so izbrisani.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Vsi odkriti stiki';
+
+  @override
+  String get discoveredContacts_deletedAll => 'Vsi odkriti stiki so izbrisani.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: 'Ni uspelo $failed od $total: $first',
+      few: 'Niso uspeli $failed od $total: $first',
+      two: 'Nista uspela $failed od $total: $first',
+      one: 'Ni uspel $failed od $total: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Ponovni poskus ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return 'prek $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Neznan [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 'npr. ab12';
+
+  @override
+  String get common_unknown => 'Neznano';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'Varnostno kopiranje prekinjeno: radio ni povezan';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'Varnostno kopiranje prekinjeno: $step se ni pravočasno končala';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'sinhronizacija kanalov';
+
+  @override
+  String get backup_stepContactSync => 'sinhronizacija stikov';
+
+  @override
+  String get backup_stepFullContactSync => 'popolna sinhronizacija stikov';
+
+  @override
+  String get restore_identityNotAccepted =>
+      'Ključ identitete radia ni bil sprejet';
+
+  @override
+  String restore_notAccepted(String what) {
+    return 'Ni bilo sprejeto: $what';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return 'Ukaz »$command« ni bil sprejet';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'Na ukaz »$command« ni bilo odgovora';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'Kanal »$name« ni bil sprejet';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'Mesto kanala $slot ni bilo sprejeto';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'Mesto kanala $slot ni bilo izpraznjeno';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'Stik »$name« ni bil sprejet';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'Radio ni pravočasno potrdil obnovljene identitete';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'Seznam stikov se je še sinhroniziral, ko se je obnovitev končala';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'Mesto $slot ima ključ, nima pa imena.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Podvojen kanal: mesta $slots imajo isti ključ ($name). Izbrišite odvečno mesto.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Kanali $names imajo isto zgoščeno vrednost v etru — dostava še deluje, vendar je dekodiranje počasnejše, prisluškovalcem pa je promet videti enak.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'ni v varnostni kopiji';
+
+  @override
+  String get restore_whyUnsupported =>
+      'vdelana programska oprema tega radia tega ne podpira';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'ta radio ga lahko le vklopi ali izklopi, varnostna kopija pa dovoljuje nekatere vrste, drugih pa ne';
+
+  @override
+  String get restore_whyNoWifi => 'ta radio nima WiFi';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'Ponavljanje odjemalca je bilo izklopljeno: na shranjeni frekvenci ponavljanje ni dovoljeno';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Geslo WiFi (varnostne kopije ga nikoli ne hranijo: vnesite ga v nastavitvah WiFi in nato znova zaženite radio)';
+
+  @override
+  String get restore_labelRadioSettings => 'Nastavitve radia';
+
+  @override
+  String get restore_labelTxPower => 'Moč oddajanja';
+
+  @override
+  String get restore_labelPathHashSize => 'Velikost zgoščene vrednosti poti';
+
+  @override
+  String get restore_labelTelemetryAdvert => 'Nastavitve telemetrije in objav';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Nastavitve samodejnega dodajanja stikov';
+
+  @override
+  String get restore_labelFloodScope => 'Privzeta regija poplavnih paketov';
+
+  @override
+  String get restore_labelTuning => 'Nastavitve uglaševanja';
+
+  @override
+  String restore_labelSetting(String key) {
+    return 'Nastavitev $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Ponavljanje odjemalca';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Deljenje telemetrije';
+
+  @override
+  String get restore_labelAutoAdd => 'Samodejno dodajanje stikov';
+
+  @override
+  String get restore_labelAutoAddHops =>
+      'Omejitev skokov za samodejno dodajanje';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Nastavitve radia $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Nastavitve ukazne vrstice';
+
+  @override
+  String get restore_labelWifi => 'WiFi';
+
+  @override
+  String get backup_notSavedTelemetry => 'deljenje telemetrije';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'lokacija v objavah';
+
+  @override
+  String get backup_notSavedMultiAcks => 'večkratne potrditve';
+
+  @override
+  String get backup_notSavedAutoAdd => 'samodejno dodajanje stikov';
+
+  @override
+  String get backup_notSavedAutoAddHops =>
+      'omejitev skokov za samodejno dodajanje';
+
+  @override
+  String get backup_notSavedClientRepeat => 'ponavljanje odjemalca';
+
+  @override
+  String get backup_notSavedPathHash => 'velikost zgoščene vrednosti poti';
+
+  @override
+  String get backup_notSavedFloodScope => 'privzeta regija poplavnih paketov';
+
+  @override
+  String get backup_notSavedTuning => 'uglaševanje';
+
+  @override
+  String get backup_notSavedCli => 'nastavitve ukazne vrstice';
+
+  @override
+  String get settings_infoFirmwareVersion =>
+      'Različica vdelane programske opreme';
+
+  @override
+  String get settings_infoProtocolVersion => 'Različica protokola';
+
+  @override
+  String get settings_infoTransportType => 'Vrsta povezave';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Trenutna moč oddajanja';
+
+  @override
+  String get settings_infoMaxTxPower => 'Največja moč oddajanja';
+
+  @override
+  String get settings_infoFrequency => 'Frekvenca';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Faktor razširjanja (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Hitrost kodiranja (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Velikost zgoščene vrednosti poti';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Nastavite velikost zgoščene vrednosti poti (1–2 bajta)';
+
+  @override
+  String get settings_forgetRoutes => 'Pozabi vse poti';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Vsako pot se nauči znova s trenutno velikostjo zgoščene vrednosti poti. Naslednje sporočilo vsakemu stiku gre enkrat s poplavljanjem.';
+
+  @override
+  String get settings_purgeContacts => 'Počisti stike';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'Odstrani stike, ki niso priljubljeni, iz naprave';
+
+  @override
+  String get settings_backUp => 'Varnostno kopiraj ta radio';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'Shrani identiteto, nastavitve, kanale in stike radia ter nastavitve aplikacije v datoteko';
+
+  @override
+  String get settings_restore => 'Obnovi ta radio';
+
+  @override
+  String get settings_restoreSubtitle =>
+      'Nastavi radio iz datoteke varnostne kopije';
+
+  @override
+  String get settings_noLearnedRoutes => 'Radio nima naučenih poti.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'Radio hrani $routes naučenih poti',
+      few: 'Radio hrani $routes naučene poti',
+      two: 'Radio hrani $routes naučeni poti',
+      one: 'Radio hrani $routes naučeno pot',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes bajti',
+      few: '$bytes bajti',
+      two: '$bytes bajtoma',
+      one: '$bytes bajtom',
+    );
+    return '$_temp0, vsako z velikostjo zgoščene vrednosti, s katero se jo je naučil. Če jih pozabite, gre naslednje sporočilo vsakemu stiku enkrat s poplavljanjem in se pot nauči znova z $_temp1.';
+  }
+
+  @override
+  String get settings_forget => 'Pozabi';
+
+  @override
+  String get settings_forgettingRoutes => 'Pozabljanje poti…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Pozabljenih $count poti.',
+      few: 'Pozabljene $count poti.',
+      two: 'Pozabljeni $count poti.',
+      one: 'Pozabljena $count pot.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Izberite število bajtov na skok. Večja zgoščena vrednost zmanjša trke, a tudi največje število skokov (1 bajt ≈ 64 skokov, 2 bajta ≈ 32 skokov).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bajtov',
+      few: '$count bajti',
+      two: '$count bajta',
+      one: '$count bajt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated =>
+      'Velikost zgoščene vrednosti poti je posodobljena.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'S tem boste odstranili stike iz pomnilnika naprave. Brez varnostne kopije tega ni mogoče razveljaviti.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Vključi priljubljene';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Če je označeno, bodo odstranjeni tudi stiki z zvezdico.';
+
+  @override
+  String get settings_purge => 'Počisti';
+
+  @override
+  String get settings_backUpConfirmTitle =>
+      'Želite varnostno kopirati ta radio?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'Varnostna kopija shrani identiteto, ime, nastavitve radia, kanale in stike radia ter nastavitve te aplikacije.\n\nDatoteka vsebuje zasebni ključ radia, ključe kanalov in shranjena gesla repetitorjev. Kdor ima datoteko, lahko bere vaša sporočila in pošilja kot ta radio, zato jo hranite na varnem mestu.\n\nShranijo se le nastavitve, ki jih sporoča vdelana programska oprema radia. Nastavitve, ki obstajajo samo na zaslonu radia (na primer brenčalo), niso vključene.';
+
+  @override
+  String get settings_backUpAction => 'Varnostno kopiraj';
+
+  @override
+  String get settings_backupReadingSettings => 'Branje nastavitev radia...';
+
+  @override
+  String get settings_backingUp => 'Varnostno kopiranje';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Branje stika $done od $total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'Varnostno kopiranje ni uspelo: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'Varnostna kopija shranjena v: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'neznana različica';
+
+  @override
+  String get settings_backupSavedNoKey =>
+      'Varnostna kopija shranjena brez ključa identitete';
+
+  @override
+  String get settings_backupSaved => 'Varnostna kopija shranjena';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'Vdelana programska oprema tega radia ne dovoli izvoza ključa identitete. Obnovitev te varnostne kopije bo radio nastavila z novo identiteto, vaši stiki pa ga bodo morali najprej slišati, preden mu bodo lahko pisali.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'Vdelana programska oprema tega radia ($firmware) teh nastavitev ne sporoča, zato niso bile shranjene: $settings. Obnovitev te varnostne kopije jih pusti takšne, kot so na radiu.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'Podatkov varnostne kopije ni bilo mogoče prebrati. Preverite, ali je to veljavna datoteka varnostne kopije MeshTrax.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Obnavljanje $count stikov...',
+      few: 'Obnavljanje $count stikov...',
+      two: 'Obnavljanje $count stikov...',
+      one: 'Obnavljanje $count stika...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => 'Stiki so bili uspešno obnovljeni.';
+
+  @override
+  String get settings_restoreConfirmTitle => 'Želite obnoviti ta radio?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts stiki',
+      few: '$contacts stiki',
+      two: '$contacts stikoma',
+      one: '$contacts stikom',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanali',
+      few: '$channels kanali',
+      two: '$channels kanaloma',
+      one: '$channels kanalom',
+    );
+    return 'Varnostna kopija »$name« z $_temp0 in $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts stiki',
+      few: '$contacts stiki',
+      two: '$contacts stikoma',
+      one: '$contacts stikom',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanali',
+      few: '$channels kanali',
+      two: '$channels kanaloma',
+      one: '$channels kanalom',
+    );
+    return 'Varnostna kopija »$name«, ustvarjena $made, z $_temp0 in $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'To zamenja vse na povezanem radiu — identiteto, ime, nastavitve radia, kanale in stike. Tega ni mogoče razveljaviti.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'To zamenja vse na povezanem radiu — identiteto, ime, nastavitve radia, kanale in stike. Nastavitve te aplikacije lahko tudi prepišete s tistimi iz varnostne kopije. Tega ni mogoče razveljaviti.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'Ta varnostna kopija nima ključa identitete, zato radio ohrani trenutno identiteto.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'Varnostna kopija je z radia z novejšo programsko opremo ($backup) od tega ($radio). Nastavitve, ki jih ta radio nima, ostanejo nespremenjene.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Samo radio';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Radio + nastavitve aplikacije';
+
+  @override
+  String get settings_restoreAction => 'Obnovi';
+
+  @override
+  String get settings_restoreStarting => 'Začenjanje...';
+
+  @override
+  String get settings_restoring => 'Obnavljanje';
+
+  @override
+  String get settings_restoreStepIdentity => 'Obnavljanje identitete...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Zapisovanje nastavitev ($done od $total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Zapisovanje kanalov ($done od $total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'Odstranjevanje stikov, ki jih ni v varnostni kopiji ($done od $total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Zapisovanje stikov ($done od $total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'Ponovno branje radia...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'Obnovitev ni uspela: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts stikov',
+      few: '$contacts stiki',
+      two: '$contacts stika',
+      one: '$contacts stik',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanalov',
+      few: '$channels kanali',
+      two: '$channels kanala',
+      one: '$channels kanal',
+    );
+    return 'Obnovljeno: $_temp0 in $_temp1.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'Radio zdaj uporablja identiteto iz varnostne kopije. Če je izvirni radio še nastavljen, imejte vklopljenega le enega.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'Vdelana programska oprema tega radia ne dovoli uvoza ključa identitete, zato ohrani svojo identiteto.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'Varnostna kopija nima ključa identitete, zato radio ohrani svojo identiteto.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Z radia je bilo odstranjenih $count stikov, ki jih ni bilo v varnostni kopiji.',
+      few:
+          'Z radia so bili odstranjeni $count stiki, ki jih ni bilo v varnostni kopiji.',
+      two:
+          'Z radia sta bila odstranjena $count stika, ki ju ni bilo v varnostni kopiji.',
+      one:
+          'Z radia je bil odstranjen $count stik, ki ga ni bilo v varnostni kopiji.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kanalov ni šlo na ta radio in so bili izpuščeni.',
+      few: '$count kanali niso šli na ta radio in so bili izpuščeni.',
+      two: '$count kanala nista šla na ta radio in sta bila izpuščena.',
+      one: '$count kanal ni šel na ta radio in je bil izpuščen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Težave:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Ostalo nespremenjeno:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Znova zaženite aplikacijo, da začnejo veljati vse obnovljene nastavitve.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'Obnovitev se je končala s težavami';
+
+  @override
+  String get settings_restoreComplete => 'Obnovitev je končana';
+
+  @override
+  String get settings_restoreRestartRadio => 'Znova zaženi radio';
+
+  @override
+  String get settings_restoreDone => 'Končano';
+
+  @override
+  String get nearby_listening => 'Poslušanje...';
+
+  @override
+  String get nearby_repeater => 'Repetitor';
+
+  @override
+  String get nearby_up => '↑ Gor';
+
+  @override
+  String get nearby_down => '↓ Dol';
+
+  @override
+  String get nearby_waiting => 'Čakanje na odgovore...';
+
+  @override
+  String get nearby_noneHeard => 'Noben repetitor še ni bil slišan.';
+
+  @override
+  String get nearby_asking => 'Spraševanje repetitorjev, ki vas slišijo...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Doslej je odgovorilo $count repetitorjev...',
+      few: 'Doslej so odgovorili $count repetitorji...',
+      two: 'Doslej sta odgovorila $count repetitorja...',
+      one: 'Doslej je odgovoril $count repetitor...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Tapnite Discover, da vprašate, kateri repetitorji vas trenutno slišijo.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Noben repetitor ni odgovoril (pred $ago). Repetitorji odgovorijo največ 4-krat na 2 minuti, zato poskusite znova čez kratek čas.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Odgovorilo je $count repetitorjev (pred $ago)',
+      few: 'Odgovorili so $count repetitorji (pred $ago)',
+      two: 'Odgovorila sta $count repetitorja (pred $ago)',
+      one: 'Odgovoril je $count repetitor (pred $ago)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'odgovoril pred $ago';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return 'slišan pred $ago';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count si deli $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'najbližji $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'brez položaja';
+
+  @override
+  String get nearby_notInContacts => 'Ni med stiki';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return 'To kodo si deli $count stikov — ni mogoče ugotoviti, kateri';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Znana je samo njegova koda — za prijavo uporabite Discover';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name je bil samodejno dodan med stike.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return '$name ni bilo mogoče shraniti med stike.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Kamera ni podprta.\nUporabite gumb za galerijo.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Dovoljenje za kamero je zavrnjeno.\nOmogočite dostop do kamere v nastavitvah.';
+
+  @override
+  String get qr_cameraUnsupportedDevice => 'Kamera na tej napravi ni podprta.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Kamere ni bilo mogoče zagnati.\n$details';
+  }
+
+  @override
+  String get map_failedToLoad => 'Zemljevida ni bilo mogoče naložiti.';
+
+  @override
+  String get offlineMaps_startFailed => 'Prenosa ni bilo mogoče začeti';
+
+  @override
+  String get offlineMaps_restartFailed => 'Prenosa ni bilo mogoče nadaljevati';
+
+  @override
+  String get offlineMaps_installFailed => 'Zemljevida ni bilo mogoče namestiti';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'Pogon je bil odstranjen';
+
+  @override
+  String get terms_title => 'Smernice skupnosti';
+
+  @override
+  String get terms_body =>
+      'MeshTrax vam omogoča izmenjavo sporočil prek decentraliziranega omrežja LoRa mesh. Z nadaljevanjem se strinjate z našimi Pogoji uporabe:\n\n• Brez spornih, žaljivih, nadlegovalnih ali nezakonitih vsebin.\n• Za take vsebine in vedenje velja ničelna toleranca.\n• Iz vsakega sporočila lahko prijavite vsebino in blokirate uporabnika.\n\nVsebina potuje neposredno med napravami; razvijalec je ne gosti in ne nadzoruje, vendar ukrepa ob prijavah. Celotne pogoje najdete v Nastavitve → Zasebnost.';
+
+  @override
+  String get terms_decline => 'Zavrni';
+
+  @override
+  String get terms_agree => 'Strinjam se';
+
+  @override
+  String get report_noEmailApp =>
+      'Ni aplikacije za e-pošto, s katero bi poslali prijavo.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Prenesena datoteka manjka';
+
+  @override
+  String get offlineMaps_checkFailed => 'Datoteka ni prestala preverjanja';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Datoteke ni na pogonu';
+
+  @override
+  String get offlineMaps_copyFailed => 'Kopiranje s pogona ni uspelo';
+
+  @override
+  String get offlineMaps_couldNotCheck =>
+      'Prenesene datoteke ni bilo mogoče preveriti';
+
+  @override
+  String get offlineMaps_noConnection => 'Ni povezave s strežnikom';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Napaka shrambe ali omrežja';
+
+  @override
+  String get offlineMaps_badAddress => 'Neveljaven naslov za prenos';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Prenosa ni bilo mogoče nadaljevati tam, kjer se je ustavil';
+
+  @override
+  String get offlineMaps_unknownError => 'Neznana napaka';
+
+  @override
+  String get offlineMaps_fileInstallFailed =>
+      'Prenesene datoteke ni bilo mogoče namestiti';
+
+  @override
+  String get healthRule_radioNameTitle => 'Radio ima še vedno privzeto ime';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Vaš radio še vedno uporablja privzeto ime, niz črk in številk, zato nihče ne ve, kdo ste.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'Radio ne uporablja regionalne prednastavitve';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'Nastavitve radia se ne ujemajo z nobeno regionalno prednastavitvijo v aplikaciji. Če vaše lokalno omrežje uporablja prednastavitev, ga morda ne slišite ali vas ono ne sliši.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'Radio je še vedno na tovarniški frekvenci';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Zunaj EU, Združenega kraljestva in Švice izberite prednastavitev svoje regije, da boste slišali lokalno omrežje in bo ono slišalo vas. Če se to že ujema z vašim lokalnim omrežjem, tapnite »Ne prikaži več«.';
+
+  @override
+  String get healthRule_radioPositionTitle => 'Radio nima položaja';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS je izklopljen';
+
+  @override
+  String get healthRule_radioGpsFix => 'Vklopi GPS.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'Samodejno dodajanje uporabnikov je izklopljeno';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Ljudje, ki jih slišite, se ne shranijo v radio, ta pa lahko bere neposredna sporočila samo od shranjenih stikov. Nekdo nov vas ne more doseči, dokler ga ne dodate.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Vklopi samodejno dodajanje uporabnikov.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'Samodejno dodajanje ponoviteljev je vklopljeno';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Vsak ponovitelj, ki ga slišite, zasede mesto na omejenem seznamu stikov radia, zato ostane manj prostora za ljudi. Aplikacija tiste, ki jih sliši, vseeno navede, zato lahko enega dodate, ko ga potrebujete.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Izklopi samodejno dodajanje ponoviteljev.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'Samodejno dodajanje strežnikov sob je vklopljeno';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Vsak strežnik sobe, ki ga slišite, zasede mesto na omejenem seznamu stikov radia, zato ostane manj prostora za ljudi. Aplikacija tiste, ki jih sliši, vseeno navede, zato lahko dodate tiste, ki jih uporabljate.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Izklopi samodejno dodajanje strežnikov sob.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Samodejno dodajanje senzorjev je vklopljeno';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Vsak senzor, ki ga slišite, zasede mesto na omejenem seznamu stikov radia, zato ostane manj prostora za ljudi. Aplikacija tiste, ki jih sliši, vseeno navede, zato lahko dodate tiste, ki jih uporabljate.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Izklopi samodejno dodajanje senzorjev.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'Prepisovanje najstarejšega stika je izklopljeno';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Ko je seznam stikov poln, se novi stiki ne shranijo. Ta nastavitev naredi prostor tako, da zamenja najstarejši stik, ki ni priljubljen. Zamenjani stik izgine iz vaših klepetov, ko so njegova sporočila prebrana, sporočila pa ostanejo. Odgovor ga spet doda.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Vklopi prepisovanje najstarejšega stika.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Ta radio ponavlja promet drugih';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'Ponavljanje odjemalca je vklopljeno. Radio, povezan s telefonom, ki ponavlja, dodaja šum v omrežje in hitreje prazni baterijo.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'Radio uporablja 1-bajtne kode ponoviteljev';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder se ne more učiti iz 1-bajtnih kod, ker si preveč ponoviteljev deli isto, zato ne bo deloval pravilno. Preklopite na 2-bajtne kode. Ponovitelji z vdelano programsko opremo, starejšo od 1.14, jih ne posredujejo.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Preklopi ta radio na 2-bajtne kode ponoviteljev.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'Vdelana programska oprema radia je starejša od $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Novejša vdelana programska oprema odpravlja napake in dodaja funkcije, ki jih ta aplikacija zna uporabiti. Za posodobitev potrebujete računalnik s Chrome ali Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher =>
+      'Odpri orodje za nalaganje vdelane programske opreme';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Ta radio ne more posredovati, zato način TRAX ne bo deloval';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'Način TRAX potrebuje, da radio posreduje za skupino, za to pa je potrebna vdelana programska oprema 1.13 ali novejša. Na terenu ni interneta za posodobitev, zato jo posodobite pred izletom.';
+
+  @override
+  String get healthRule_radioClockTitle => 'Ura radia je močno napačna';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'Radio na svoje objave in na čas, ko je zadnjič slišal posamezni stik, zapiše svoj čas. Ko je ura močno napačna, lahko drugi radii za vas prikazujejo napačen čas in morda prezrejo vaše objave.';
+
+  @override
+  String get healthRule_radioClockFix => 'Nastavi uro radia po tej napravi.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'Ura radia prehiteva to napravo. Vdelana programska oprema ure ne prestavi nazaj, zato aplikacija tega ne more popraviti.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'Tabela stikov je skoraj polna';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Ko je seznam stikov radia poln, ne more dodati nikogar novega, razen če prepiše najstarejši stik, ki ni priljubljen.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'Pomnilnik radia je skoraj poln';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'Radio hrani stike in nastavitve v majhnem pomnilniku flash. Ko se napolni, shranjevanje morda ne uspe.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle =>
+      'Baterija radia je skoraj prazna';
+
+  @override
+  String get healthRule_radioChannelsTitle =>
+      'Mesta kanalov potrebujejo pozornost';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Dve mesti si delita ključ, mesto s ključem nima imena ali pa sta dva kanala v etru videti enako. Podrobnosti so spodaj.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Videti je, da ta radio uporablja druga aplikacija';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Sporočila in nastavitve se lahko pomešajo. Zaprite drugo aplikacijo. To opozorilo ostane, dokler se znova ne povežete.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Bližnji ponovitelji ponavljajo samo sporočila z regijo';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'Ponovitelji, ki so nedavno odgovorili na vaš Discover, ne posredujejo sporočil brez regije, kot je Public. Kanale postavite v regijo, ki jo prenašajo: Nastavitve → Regije jih navedejo.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'Regija kanala se v bližini ne prenaša';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Noben ponovitelj, ki je nedavno odgovoril na vaš Discover, ne prenaša teh regij, zato sporočila teh kanalov ne pridejo dlje od radiev v dosegu.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Prenosi so dovoljeni prek mobilnih podatkov';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Prenašaj samo prek Wi-Fi.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Tema zemljevida';
+
+  @override
+  String get healthRule_appMapThemeFix => 'Uporabi svetlo temo zemljevida.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => 'Obvestila so izklopljena';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'O novih sporočilih ne boste izvedeli, če aplikacija ni odprta.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Vklopi obvestila.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Ta naprava blokira obvestila';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Obvestila so v MeshTrax vklopljena, vendar ta naprava ne dovoli vseh, zato se nekatera ali vsa ne bodo prikazala.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'Opozorila SOS ne pridejo skozi način Ne moti';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Če nekdo iz vaše skupine ponoči pošlje SOS, ko je ta telefon v načinu Ne moti, ga telefon utiša ali sploh ne prikaže, zato vas ne bo zbudil. Dovolite opozorilom SOS, da preglasijo način Ne moti.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'Glasnost alarma je izklopljena ali nizka';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Opozorilo SOS zazvoni z glasnostjo alarma tega telefona, tisto, ki jo uporablja budilka, ne z glasnostjo zvonjenja ali predstavnosti. Če je izklopljena ali nizka, vas SOS ponoči morda ne bo zbudil.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Obvestila o neposrednih sporočilih so izklopljena';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Ne boste vedeli, da vam je kdo poslal neposredno sporočilo, če aplikacija ni odprta.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Vklopi obvestila o neposrednih sporočilih.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Obvestila o sporočilih v kanalih so izklopljena';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'O novih sporočilih v svojih kanalih ne boste izvedeli, če aplikacija ni odprta. Če je kanal preveč živahen, raje utišajte ta kanal.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Vklopi obvestila o sporočilih v kanalih.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Obvestila o omembah so izklopljena';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Ne boste vedeli, ko vas kdo omeni ali vam odgovori. Ko so vklopljena, izveste za to celo v kanalih, ki ste jih utišali.';
+
+  @override
+  String get healthRule_appNotifyMentionFix => 'Vklopi obvestila o omembah.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Obvestila o objavah so vklopljena';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Obvestilo dobite vsakič, ko se sliši nov radio ali ponovitelj, kar se v živahnem omrežju hitro nabere.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix => 'Izklopi obvestila o objavah.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Kanal Public vam pošilja obvestila';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'V Public lahko piše vsak v omrežju, zato vas lahko pogosto obvešča. Utišajte ga in pustite obvestila o omembah vklopljena: še vedno boste vedeli, ko kdo govori z vami ali o vas.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix => 'Utišaj kanal Public.';
+
+  @override
+  String get healthRule_appMessageTracingTitle =>
+      'Sledenje sporočilom je izklopljeno';
+
+  @override
+  String get healthRule_appMessageTracingFix => 'Vklopi sledenje sporočilom.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'Neposredna sporočila dobijo premalo poskusov';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'Z manj kot 4 poskusi dobi neposredno sporočilo en poskus po poti, preden ga aplikacija poplavno pošlje po vsem omrežju. S 4 ali 5 lahko najprej dobi drugi poskus po poti, če ima aplikacija kakšno za poskusiti, zato več sporočil pride brez poplave. Če je nima, gre dodatni poskus poplavno.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Nastavi poskuse za neposredna sporočila na 4.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle =>
+      'Ponovitve sporočil v kanalih';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Nastavi ponovitve sporočil v kanalih na 1.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Neslišanim sporočilom v kanalih dajte več poskusov';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Ko vaš radio ne sliši nobenega ponovitelja, da bi posredoval sporočilo v kanalu, ga MeshTrax pošlje znova največ enkrat. Z vklopljenim »Preverjaj pošiljanje pri opazovalcih« najprej vpraša strežnik opazovalcev in nikoli znova ne pošlje sporočila, ki ga je opazovalec slišal, zato gredo dodatni poskusi samo sporočilom, ki res niso odšla. »Popravi« nastavi ponovitve v kanalih na 2.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Nastavi ponovitve sporočil v kanalih na 2.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Novi klepeti niso označeni kot priljubljeni';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Ko je seznam stikov poln, lahko radio prepiše stik, ki ni priljubljen. Če ljudi označite kot priljubljene, ko z njimi začnete klepet, ostanejo na radiu.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Samodejno označi nove klepete kot priljubljene.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Klepeti se odprejo pri najnovejšem sporočilu';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Klepet z neprebranimi sporočili se odpre pri najnovejšem, zato lahko prejšnja zgrešite. Skok na najstarejše neprebrano vas postavi na prvo, ki ga še niste prebrali.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Vklopi skok na najstarejše neprebrano sporočilo.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Vsi pošiljatelji v kanalu imajo isto barvo imena';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Če ima vsak pošiljatelj svojo barvo, v živahnem kanalu laže vidite, kdo je kaj rekel.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Vklopi barvna imena pošiljateljev.';
+
+  @override
+  String get healthRule_appTextFormattingTitle =>
+      'Oblikovanje besedila je izklopljeno';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Sporočila prikazujejo surove znake, na primer **krepko**, namesto oblikovanja, ki ga predstavljajo.';
+
+  @override
+  String get healthRule_appTextFormattingFix => 'Vklopi oblikovanje besedila.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Samodejna povezava z zadnjim radiem je izklopljena';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Vklopi samodejno povezavo z zadnjim radiem.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Stiki se ob vsaki povezavi prenesejo v celoti';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Ob vsaki povezavi aplikacija prenese ves vaš seznam stikov, kar lahko pri nekaj sto stikih traja 25 sekund. Postopna sinhronizacija vpraša samo po spremembah, zato je ponovna povezava veliko hitrejša.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Vklopi postopno sinhronizacijo stikov.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder je izklopljen';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Vaš radio si zapomni eno pot do vsakega stika in poplavi vse omrežje, ko ta pot odpove. Pathfinder se uči poti iz vsega, kar radio sliši, najprej poskusi najboljše in poplavi samo v skrajnem primeru. Preden začne pomagati, potrebuje nekaj ur poslušanja, in dokler se poti ne nauči, gredo sporočila temu stiku poplavno.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Vklopi Pathfinder.';
+
+  @override
+  String get healthRule_appDebugLogTitle =>
+      'Dnevnik za odpravljanje napak aplikacije je vklopljen';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'Dnevnik za odpravljanje napak hrani do 20.000 vrstic, v pomnilniku in v datoteki. Izklopite ga, razen če iščete vzrok težave.';
+
+  @override
+  String get healthRule_appDebugLogFix =>
+      'Izklopi dnevnik za odpravljanje napak.';
+
+  @override
+  String get healthRule_appBatterySleepTitle => 'Telefon lahko MeshTrax uspava';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Ta telefon lahko ustavi aplikacije v ozadju, da prihrani baterijo, s tem pa prekine povezavo z radiem. Pri izklopljenem zaslonu sporočila morda ne prihajajo več.';
 }

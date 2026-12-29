@@ -96,16 +96,16 @@ class AppSettingsScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Text(
-              'Privacy',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              context.l10n.appSettings_privacy,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ),
           ListTile(
             leading: const Icon(Icons.description_outlined),
-            title: const Text('Terms of Use'),
+            title: Text(context.l10n.appSettings_termsOfUse),
             trailing: const Icon(Icons.open_in_new, size: 18),
             onTap: () => launchUrl(
               Uri.parse(
@@ -116,32 +116,29 @@ class AppSettingsScreen extends StatelessWidget {
           ),
           const Divider(height: 1),
           if (!hasBlocked)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text(
-                'No blocked users. Long-press a message to block or report a '
-                'sender.',
-              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Text(context.l10n.appSettings_noBlocked),
             )
           else ...[
             for (final key in blockedKeys)
               ListTile(
                 leading: const Icon(Icons.block),
                 title: Text(contactName(key)),
-                subtitle: const Text('Blocked contact'),
+                subtitle: Text(context.l10n.appSettings_blockedContact),
                 trailing: TextButton(
                   onPressed: () => settingsService.unblockContact(key),
-                  child: const Text('Unblock'),
+                  child: Text(context.l10n.appSettings_unblock),
                 ),
               ),
             for (final name in blockedNames)
               ListTile(
                 leading: const Icon(Icons.block),
                 title: Text(name),
-                subtitle: const Text('Blocked channel sender'),
+                subtitle: Text(context.l10n.appSettings_blockedChannelSender),
                 trailing: TextButton(
                   onPressed: () => settingsService.unblockSender(name),
-                  child: const Text('Unblock'),
+                  child: Text(context.l10n.appSettings_unblock),
                 ),
               ),
           ],
@@ -158,20 +155,17 @@ class AppSettingsScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Text(
-              'Connection',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              context.l10n.appSettings_connection,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ),
           SwitchListTile(
             secondary: const Icon(Icons.bluetooth_connected),
-            title: const Text('Auto-connect on startup'),
-            subtitle: const Text(
-              'Automatically connect to the last Bluetooth device when the app '
-              'opens. Disconnect from the menu to choose a different device.',
-            ),
+            title: Text(context.l10n.appSettings_autoConnect),
+            subtitle: Text(context.l10n.appSettings_autoConnectSubtitle),
             value: settingsService.settings.autoConnectLastDevice,
             onChanged: (value) {
               settingsService.setAutoConnectLastDevice(value);
@@ -478,28 +472,26 @@ class AppSettingsScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Text(
-              'Contacts',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              context.l10n.contacts_title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ),
           SwitchListTile(
             secondary: const Icon(Icons.star_border),
-            title: const Text('Auto set as favorite on chat'),
-            subtitle: const Text(
-              'Automatically mark a contact as a favorite when starting a chat. '
-              'The hardware will possibly overwrite a contact that is not a favorite, '
-              'so it is recommended to keep this enabled.',
-            ),
+            title: Text(context.l10n.appSettings_autoFavorite),
+            subtitle: Text(context.l10n.appSettings_autoFavoriteSubtitle),
             value: settingsService.settings.autoFavoriteOnChat,
             onChanged: (value) {
               settingsService.setAutoFavoriteOnChat(value);
               showDismissibleSnackBar(
                 context,
                 content: Text(
-                  value ? 'Auto-favorite enabled' : 'Auto-favorite disabled',
+                  value
+                      ? context.l10n.appSettings_autoFavoriteOn
+                      : context.l10n.appSettings_autoFavoriteOff,
                 ),
                 duration: const Duration(seconds: 2),
               );
@@ -542,10 +534,8 @@ class AppSettingsScreen extends StatelessWidget {
                 children: [
                   SwitchListTile(
                     secondary: const Icon(Icons.gif_box_outlined),
-                    title: const Text("Inline GIFs"),
-                    subtitle: const Text(
-                      "Render Giphy links as animated GIFs in chat",
-                    ),
+                    title: Text(context.l10n.appSettings_inlineGifs),
+                    subtitle: Text(context.l10n.appSettings_inlineGifsSubtitle),
                     value: uiState.renderGifs,
                     onChanged: (value) => uiState.setRenderGifs(value),
                   ),
@@ -564,11 +554,9 @@ class AppSettingsScreen extends StatelessWidget {
                   const Divider(height: 1),
                   SwitchListTile(
                     secondary: const Icon(Icons.link),
-                    title: const Text("Send GIFs as links"),
-                    subtitle: const Text(
-                      "Sends a Giphy https link instead of a g: code. "
-                      "People on apps that can't decode g: codes can tap "
-                      "the link to see the GIF.",
+                    title: Text(context.l10n.appSettings_gifsAsLinks),
+                    subtitle: Text(
+                      context.l10n.appSettings_gifsAsLinksSubtitle,
                     ),
                     value: uiState.sendGifsAsLinks,
                     onChanged: (value) => uiState.setSendGifsAsLinks(value),

@@ -22,6 +22,7 @@ import 'package:meshtrax/helpers/date_time_helper.dart';
 import 'package:meshtrax/helpers/link_handler.dart';
 import 'package:meshtrax/helpers/structured_message.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
+import 'package:meshtrax/l10n/l10n.dart';
 import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/models/contact.dart';
@@ -367,6 +368,7 @@ void main() {
     UiViewStateService? viewState,
     PathGraphService? pathGraph,
     bool repeaters = true,
+    Locale? locale,
   }) async {
     tester.view.physicalSize = view;
     tester.view.devicePixelRatio = 1;
@@ -394,8 +396,9 @@ void main() {
           if (water != null) ChangeNotifierProvider.value(value: water),
         ],
         child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          locale: locale,
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () =>
@@ -3851,6 +3854,23 @@ void main() {
       await showMap(tester, screen: const MapScreen(pickPosition: true));
       expect(mapButton('Full screen'), findsNothing);
     });
+  });
+
+  testWidgets('the node filter hints a key prefix in the app language', (
+    tester,
+  ) async {
+    await pumpMap(
+      tester,
+      _FakeConnector(nodes: const []),
+      locale: const Locale('de'),
+    );
+    await tester.tap(find.byTooltip('Knotenfilter'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.text('z. B. ab12'), findsOneWidget);
+    expect(find.text('e.g. ab12'), findsNothing);
   });
 }
 

@@ -123,7 +123,7 @@ class ContactTile extends StatelessWidget {
               const SizedBox(width: 8),
               if (contact.clockCorrected) ...[
                 Tooltip(
-                  message: "Sender's clock is wrong — showing time received",
+                  message: context.l10n.contacts_clockCorrected,
                   triggerMode: TooltipTriggerMode.tap,
                   child: Icon(
                     Icons.history_toggle_off,

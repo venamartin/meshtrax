@@ -26,6 +26,12 @@ class DrivePackDownloader implements PackDownloader {
   /// Why a copy failed when its drive went away mid-copy.
   static const removedError = 'The drive was removed';
 
+  /// Why a copy failed when the drive has no place for the file.
+  static const notOnDriveError = 'Not on the drive';
+
+  /// Why a copy failed for any other reason; its detail says which.
+  static const copyError = 'Could not copy from the drive';
+
   final PackManager manager;
 
   /// Where the app's own files wait until it installs them, as downloads do.
@@ -194,7 +200,7 @@ class DrivePackDownloader implements PackDownloader {
       final drive = _drive;
       final path = _pathOf?.call(item.url);
       if (drive == null || path == null) {
-        throw const PackException('Not on the drive');
+        throw const PackException(notOnDriveError);
       }
       await target.parent.create(recursive: true);
       final paused = _latest[item.id]?.progress ?? 0;
@@ -232,7 +238,7 @@ class DrivePackDownloader implements PackDownloader {
         _emit(PackDownload(item, PackDownloadState.installed, progress: 1));
       } else {
         if (!await PackManager.matchesSha256(target, item.sha256)) {
-          throw PackException('Checksum mismatch for "${item.id}"');
+          throw const PackException(PackManager.checksumError);
         }
         _emit(
           PackDownload(
@@ -274,7 +280,8 @@ class DrivePackDownloader implements PackDownloader {
               ? removedError
               : e is PackException
               ? e.message
-              : '$e',
+              : copyError,
+          detail: '$e',
         ),
       );
     } finally {

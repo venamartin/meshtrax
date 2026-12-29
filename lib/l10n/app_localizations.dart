@@ -1634,7 +1634,7 @@ abstract class AppLocalizations {
   /// No description provided for @usbFallbackDeviceName.
   ///
   /// In en, this message translates to:
-  /// **'Web Serial Device'**
+  /// **'USB Serial Device'**
   String get usbFallbackDeviceName;
 
   /// No description provided for @usbStatus_notConnected.
@@ -18970,6 +18970,1979 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Key clash with {names}'**
   String keyClash_with(String names);
+
+  /// In a chat bubble whose GIF did not load; a tap tries again.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t load GIF\nTap to retry'**
+  String get gif_cantLoad;
+
+  /// In a chat bubble whose GIF is not loaded yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to load GIF'**
+  String get gif_tapToLoad;
+
+  /// Tooltip of the clock icon on a contact's row: its last-seen time is when the app heard it, since its own clock is wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender\'s clock is wrong — showing time received'**
+  String get contacts_clockCorrected;
+
+  /// Card title in App settings: terms of use and blocked senders.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get appSettings_privacy;
+
+  /// No description provided for @appSettings_termsOfUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use'**
+  String get appSettings_termsOfUse;
+
+  /// No description provided for @appSettings_noBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'No blocked users. Long-press a message to block or report a sender.'**
+  String get appSettings_noBlocked;
+
+  /// No description provided for @appSettings_blockedContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked contact'**
+  String get appSettings_blockedContact;
+
+  /// No description provided for @appSettings_blockedChannelSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked channel sender'**
+  String get appSettings_blockedChannelSender;
+
+  /// No description provided for @appSettings_unblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get appSettings_unblock;
+
+  /// Card title in App settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get appSettings_connection;
+
+  /// Switch in App settings and item in the scanner menu: connect to the last radio when the app opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-connect on startup'**
+  String get appSettings_autoConnect;
+
+  /// No description provided for @appSettings_autoConnectSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically connect to the last Bluetooth device when the app opens. Disconnect from the menu to choose a different device.'**
+  String get appSettings_autoConnectSubtitle;
+
+  /// No description provided for @appSettings_autoFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto set as favorite on chat'**
+  String get appSettings_autoFavorite;
+
+  /// No description provided for @appSettings_autoFavoriteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically mark a contact as a favorite when starting a chat. The hardware will possibly overwrite a contact that is not a favorite, so it is recommended to keep this enabled.'**
+  String get appSettings_autoFavoriteSubtitle;
+
+  /// No description provided for @appSettings_autoFavoriteOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-favorite enabled'**
+  String get appSettings_autoFavoriteOn;
+
+  /// No description provided for @appSettings_autoFavoriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-favorite disabled'**
+  String get appSettings_autoFavoriteOff;
+
+  /// No description provided for @appSettings_inlineGifs.
+  ///
+  /// In en, this message translates to:
+  /// **'Inline GIFs'**
+  String get appSettings_inlineGifs;
+
+  /// No description provided for @appSettings_inlineGifsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Render Giphy links as animated GIFs in chat'**
+  String get appSettings_inlineGifsSubtitle;
+
+  /// No description provided for @appSettings_gifsAsLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Send GIFs as links'**
+  String get appSettings_gifsAsLinks;
+
+  /// No description provided for @appSettings_gifsAsLinksSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends a Giphy https link instead of a g: code. People on apps that can\'t decode g: codes can tap the link to see the GIF.'**
+  String get appSettings_gifsAsLinksSubtitle;
+
+  /// The top bar's signal readout while Discover runs; one short word.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait'**
+  String get signal_wait;
+
+  /// A reaction as a notification or a chat-list preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Reacted {emoji}'**
+  String notification_reacted(String emoji);
+
+  /// A GIF message as a notification or a chat-list preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent a GIF'**
+  String get notification_sentGif;
+
+  /// A drawing message as a notification or a chat-list preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent a drawing'**
+  String get notification_sentDrawing;
+
+  /// Title of Android's ongoing notification while the app keeps the radio connected.
+  ///
+  /// In en, this message translates to:
+  /// **'MeshTrax running'**
+  String get background_title;
+
+  /// No description provided for @background_text.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeping radio connected'**
+  String get background_text;
+
+  /// Name of the app's ongoing-notification category in Android's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'MeshTrax Background'**
+  String get background_channelName;
+
+  /// No description provided for @background_channelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps MeshTrax running in the background.'**
+  String get background_channelDescription;
+
+  /// No description provided for @discoveredContacts_deleteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove discovered contacts from this device.'**
+  String get discoveredContacts_deleteSubtitle;
+
+  /// No description provided for @discoveredContacts_includeRepeaters.
+  ///
+  /// In en, this message translates to:
+  /// **'Include Repeaters'**
+  String get discoveredContacts_includeRepeaters;
+
+  /// No description provided for @discoveredContacts_olderThan.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Older than 1 day} other{Older than {days} days}}'**
+  String discoveredContacts_olderThan(int days);
+
+  /// No description provided for @discoveredContacts_deletedOlderThan.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Deleted discovered contacts older than 1 day.} other{Deleted discovered contacts older than {days} days.}}'**
+  String discoveredContacts_deletedOlderThan(int days);
+
+  /// No description provided for @discoveredContacts_all.
+  ///
+  /// In en, this message translates to:
+  /// **'All Discovered Contacts'**
+  String get discoveredContacts_all;
+
+  /// No description provided for @discoveredContacts_deletedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted all discovered contacts.'**
+  String get discoveredContacts_deletedAll;
+
+  /// After a repeater's settings save: how many of the commands failed, and the first failure (a command and the repeater's reply).
+  ///
+  /// In en, this message translates to:
+  /// **'{failed, plural, =1{1 of {total} failed: {first}} other{{failed} of {total} failed: {first}}}'**
+  String repeater_settingsFailedCount(int failed, int total, String first);
+
+  /// Under a channel message being sent again: the attempt and the most attempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Retrying ({attempt}/{max})'**
+  String chat_retryingCount(int attempt, int max);
+
+  /// Under a message: the repeaters it came through.
+  ///
+  /// In en, this message translates to:
+  /// **'via {path}'**
+  String chat_via(String path);
+
+  /// A room post whose author the app doesn't know: the first bytes of their key.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown [{id}]'**
+  String chat_unknownAuthor(String id);
+
+  /// Hint in the map filter field for the start of a public key, in hex.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. ab12'**
+  String get map_publicKeyPrefixHint;
+
+  /// A name or value the app does not know.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get common_unknown;
+
+  /// A radio backup stopped because the radio disconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup aborted: the radio is not connected'**
+  String get backup_abortedNotConnected;
+
+  /// A radio backup stopped because a step took too long. step is one of the backup_step texts.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup aborted: {step} did not finish in time'**
+  String backup_abortedTimeout(String step);
+
+  /// Step of a radio backup, inside backup_abortedTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'channel sync'**
+  String get backup_stepChannelSync;
+
+  /// Step of a radio backup, inside backup_abortedTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'contact sync'**
+  String get backup_stepContactSync;
+
+  /// Step of a radio backup, inside backup_abortedTimeout: all contacts read again from the radio.
+  ///
+  /// In en, this message translates to:
+  /// **'full contact sync'**
+  String get backup_stepFullContactSync;
+
+  /// A problem listed after a radio restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio identity key was not accepted'**
+  String get restore_identityNotAccepted;
+
+  /// A problem listed after a radio restore: the radio refused a setting. what is a restore_label text.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} was not accepted'**
+  String restore_notAccepted(String what);
+
+  /// A problem listed after a radio restore: the radio refused a command-line setting (the command as sent).
+  ///
+  /// In en, this message translates to:
+  /// **'\"{command}\" was not accepted'**
+  String restore_commandNotAccepted(String command);
+
+  /// A problem listed after a radio restore: a command-line setting got no answer.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{command}\" got no reply'**
+  String restore_commandNoReply(String command);
+
+  /// A problem listed after a radio restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel \"{name}\" was not accepted'**
+  String restore_channelNotAccepted(String name);
+
+  /// A problem listed after a radio restore: a channel with no name, by its slot number.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel slot {slot} was not accepted'**
+  String restore_channelSlotNotAccepted(int slot);
+
+  /// A problem listed after a radio restore: a slot the backup leaves empty could not be emptied.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel slot {slot} was not cleared'**
+  String restore_channelSlotNotCleared(int slot);
+
+  /// A problem listed after a radio restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact \"{name}\" was not accepted'**
+  String restore_contactNotAccepted(String name);
+
+  /// A problem listed after a radio restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio did not confirm the restored identity in time'**
+  String get restore_identityNotConfirmed;
+
+  /// A problem listed after a radio restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact list was still syncing back when the restore finished'**
+  String get restore_contactsStillSyncing;
+
+  /// Health check detail: a radio channel slot with a key and no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot {slot} is keyed but has no name.'**
+  String channelHealth_noName(int slot);
+
+  /// Health check detail. slots is a list of slot numbers; name is the channel.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate channel: slots {slots} share the same key ({name}). Delete the extra slot.'**
+  String channelHealth_duplicate(String slots, String name);
+
+  /// Health check detail. names is a list of channel names.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels {names} share an on-air hash — delivery still works, but expect slower decode and identical-looking traffic to sniffers.'**
+  String channelHealth_sharedHash(String names);
+
+  /// Why a restore left a setting unchanged, inside restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'not in the backup'**
+  String get restore_whyNotInBackup;
+
+  /// Why a restore left a setting unchanged, inside restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'not supported by this radio\'s firmware'**
+  String get restore_whyUnsupported;
+
+  /// Why a restore left contact auto-add unchanged, inside restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'this radio can only turn it on or off, and the backup allows some types but not others'**
+  String get restore_whyOnOffOnly;
+
+  /// Why a restore left the WiFi settings unchanged, inside restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'this radio has no WiFi'**
+  String get restore_whyNoWifi;
+
+  /// One line of what a restore left unchanged: the setting, and why.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} ({why})'**
+  String restore_settingNote(String what, String why);
+
+  /// Shown after a restore: the radio refused repeat on the backup's frequency, so the radio settings went without it.
+  ///
+  /// In en, this message translates to:
+  /// **'Client repeat was turned off: the backed-up frequency is not allowed for repeating'**
+  String get restore_repeatTurnedOff;
+
+  /// What a restore left unchanged: the WiFi password, which no backup holds.
+  ///
+  /// In en, this message translates to:
+  /// **'WiFi password (backups never keep it: enter it in WiFi settings, then restart the radio)'**
+  String get restore_wifiPasswordNote;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio settings'**
+  String get restore_labelRadioSettings;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Transmit power'**
+  String get restore_labelTxPower;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Path hash size'**
+  String get restore_labelPathHashSize;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Telemetry and advert settings'**
+  String get restore_labelTelemetryAdvert;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact auto-add settings'**
+  String get restore_labelAutoAddSettings;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Default flood scope'**
+  String get restore_labelFloodScope;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuning settings'**
+  String get restore_labelTuning;
+
+  /// A radio setting a restore writes, by its own name on the radio (such as gps).
+  ///
+  /// In en, this message translates to:
+  /// **'Setting {key}'**
+  String restore_labelSetting(String key);
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Client repeat'**
+  String get restore_labelClientRepeat;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Telemetry sharing'**
+  String get restore_labelTelemetrySharing;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact auto-add'**
+  String get restore_labelAutoAdd;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-add hop limit'**
+  String get restore_labelAutoAddHops;
+
+  /// Radio settings a restore can't write, by their own names on the radio, inside restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio settings {names}'**
+  String restore_labelRadioSettingsNamed(String names);
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Command-line settings'**
+  String get restore_labelCliSettings;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'WiFi'**
+  String get restore_labelWifi;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'telemetry sharing'**
+  String get backup_notSavedTelemetry;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'location in adverts'**
+  String get backup_notSavedAdvertLocation;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'multiple acks'**
+  String get backup_notSavedMultiAcks;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'contact auto-add'**
+  String get backup_notSavedAutoAdd;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'auto-add hop limit'**
+  String get backup_notSavedAutoAddHops;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'client repeat'**
+  String get backup_notSavedClientRepeat;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'path hash size'**
+  String get backup_notSavedPathHash;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'default flood scope'**
+  String get backup_notSavedFloodScope;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'tuning'**
+  String get backup_notSavedTuning;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'command-line settings'**
+  String get backup_notSavedCli;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Firmware Version'**
+  String get settings_infoFirmwareVersion;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Protocol Version'**
+  String get settings_infoProtocolVersion;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport Type'**
+  String get settings_infoTransportType;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Current TX Power'**
+  String get settings_infoCurrentTxPower;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Max TX Power'**
+  String get settings_infoMaxTxPower;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get settings_infoFrequency;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreading Factor (SF)'**
+  String get settings_infoSpreadingFactor;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Coding Rate (CR)'**
+  String get settings_infoCodingRate;
+
+  /// Settings row and dialog title: how many bytes name each hop of a route.
+  ///
+  /// In en, this message translates to:
+  /// **'Path Hash Size'**
+  String get settings_pathHashSize;
+
+  /// No description provided for @settings_pathHashSizeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure the path hash size (1-2 bytes)'**
+  String get settings_pathHashSizeSubtitle;
+
+  /// Settings row and dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget all routes'**
+  String get settings_forgetRoutes;
+
+  /// No description provided for @settings_forgetRoutesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Relearn every route at the current path hash size. The next message to each contact floods once.'**
+  String get settings_forgetRoutesSubtitle;
+
+  /// Settings row and dialog title: remove many contacts from the radio at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Purge Contacts'**
+  String get settings_purgeContacts;
+
+  /// No description provided for @settings_purgeContactsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove non-favorite contacts from device'**
+  String get settings_purgeContactsSubtitle;
+
+  /// Settings row.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up this radio'**
+  String get settings_backUp;
+
+  /// No description provided for @settings_backUpSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the radio\'s identity, settings, channels, contacts, and app settings to a file'**
+  String get settings_backUpSubtitle;
+
+  /// Settings row.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this radio'**
+  String get settings_restore;
+
+  /// No description provided for @settings_restoreSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up the radio from a backup file'**
+  String get settings_restoreSubtitle;
+
+  /// No description provided for @settings_noLearnedRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio holds no learned routes.'**
+  String get settings_noLearnedRoutes;
+
+  /// Forget all routes, before the user confirms.
+  ///
+  /// In en, this message translates to:
+  /// **'{routes, plural, =1{The radio keeps 1 learned route} other{The radio keeps {routes} learned routes}}, each at the hash size it was learned with. Forgetting them makes the next message to each contact flood once and relearn the route at {bytes, plural, =1{1 byte} other{{bytes} bytes}}.'**
+  String settings_forgetRoutesConfirm(int routes, int bytes);
+
+  /// Button: forget all routes.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get settings_forget;
+
+  /// No description provided for @settings_forgettingRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgetting routes…'**
+  String get settings_forgettingRoutes;
+
+  /// No description provided for @settings_forgotRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Forgot 1 route.} other{Forgot {count} routes.}}'**
+  String settings_forgotRoutes(int count);
+
+  /// No description provided for @settings_pathHashSizeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the number of bytes per hop. Larger hashes reduce collisions but decrease the maximum hop count (1 byte ≈ 64 hops, 2 bytes ≈ 32 hops).'**
+  String get settings_pathHashSizeHelp;
+
+  /// A path hash size in the Path Hash Size dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Byte} other{{count} Bytes}}'**
+  String settings_pathHashBytes(int count);
+
+  /// No description provided for @settings_pathHashSizeUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Path hash size updated.'**
+  String get settings_pathHashSizeUpdated;
+
+  /// No description provided for @settings_purgeContactsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This will remove contacts from the device memory. This cannot be undone unless you have a backup.'**
+  String get settings_purgeContactsConfirm;
+
+  /// No description provided for @settings_purgeIncludeFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Include Favorites'**
+  String get settings_purgeIncludeFavorites;
+
+  /// No description provided for @settings_purgeIncludeFavoritesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'If checked, even starred contacts will be removed.'**
+  String get settings_purgeIncludeFavoritesSubtitle;
+
+  /// Button: purge contacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Purge'**
+  String get settings_purge;
+
+  /// No description provided for @settings_backUpConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up this radio?'**
+  String get settings_backUpConfirmTitle;
+
+  /// Before a radio backup: what the file holds, and why to keep it safe.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup saves the radio\'s identity, name, radio settings, channels, contacts, and this app\'s settings.\n\nThe file contains the radio\'s private key, channel keys, and saved repeater passwords. Anyone with the file can read your messages and send as this radio, so store it somewhere safe.\n\nOnly settings this radio\'s firmware reports are saved. Settings that only exist on the radio\'s own screen (such as the buzzer) are not included.'**
+  String get settings_backUpConfirm;
+
+  /// Button: start the radio backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up'**
+  String get settings_backUpAction;
+
+  /// No description provided for @settings_backupReadingSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading radio settings...'**
+  String get settings_backupReadingSettings;
+
+  /// Title of the progress dialog during a radio backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up'**
+  String get settings_backingUp;
+
+  /// No description provided for @settings_backupReadingContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading contact {done} of {total}...'**
+  String settings_backupReadingContact(int done, int total);
+
+  /// No description provided for @settings_backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup failed: {error}'**
+  String settings_backupFailed(String error);
+
+  /// No description provided for @settings_backupSavedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved to: {path}'**
+  String settings_backupSavedTo(String path);
+
+  /// Inside settings_backupNotSaved, when the radio didn't say its firmware version.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown version'**
+  String get settings_backupUnknownFirmware;
+
+  /// No description provided for @settings_backupSavedNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved without identity key'**
+  String get settings_backupSavedNoKey;
+
+  /// No description provided for @settings_backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved'**
+  String get settings_backupSaved;
+
+  /// No description provided for @settings_backupNoKeyExplained.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio\'s firmware does not allow exporting its identity key. Restoring this backup will set up a radio with a new identity, and your contacts will need to hear from it before they can message it.'**
+  String get settings_backupNoKeyExplained;
+
+  /// After a backup: settings the firmware does not report. settings is a list of backup_notSaved texts.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio\'s firmware ({firmware}) does not report these settings, so they were not saved: {settings}. Restoring this backup leaves them as they are on the radio.'**
+  String settings_backupNotSaved(String firmware, String settings);
+
+  /// No description provided for @settings_backupParseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to parse backup data. Ensure it is a valid MeshTrax backup file.'**
+  String get settings_backupParseFailed;
+
+  /// No description provided for @settings_restoringContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Restoring 1 contact...} other{Restoring {count} contacts...}}'**
+  String settings_restoringContacts(int count);
+
+  /// No description provided for @settings_contactsRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts restored successfully.'**
+  String get settings_contactsRestored;
+
+  /// No description provided for @settings_restoreConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this radio?'**
+  String get settings_restoreConfirmTitle;
+
+  /// Before a restore: which backup it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup of \"{name}\", with {contacts, plural, =1{1 contact} other{{contacts} contacts}} and {channels, plural, =1{1 channel} other{{channels} channels}}.'**
+  String settings_restoreBackupOf(String name, int contacts, int channels);
+
+  /// Before a restore: which backup it is, and when it was made (date and time).
+  ///
+  /// In en, this message translates to:
+  /// **'Backup of \"{name}\", made {made}, with {contacts, plural, =1{1 contact} other{{contacts} contacts}} and {channels, plural, =1{1 channel} other{{channels} channels}}.'**
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  );
+
+  /// No description provided for @settings_restoreReplaces.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces everything on the connected radio — its identity, name, radio settings, channels, and contacts. This can\'t be undone.'**
+  String get settings_restoreReplaces;
+
+  /// settings_restoreReplaces, for a backup that also holds app settings.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces everything on the connected radio — its identity, name, radio settings, channels, and contacts. You can also overwrite this app\'s settings with the ones in the backup. This can\'t be undone.'**
+  String get settings_restoreReplacesOrApp;
+
+  /// No description provided for @settings_restoreNoIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup has no identity key, so the radio keeps its current identity.'**
+  String get settings_restoreNoIdentity;
+
+  /// No description provided for @settings_restoreNewerFirmware.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup came from a radio with newer firmware ({backup}) than this one ({radio}). Settings this radio does not have are left as they are.'**
+  String settings_restoreNewerFirmware(String backup, String radio);
+
+  /// Button: restore the radio, keep this app's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio only'**
+  String get settings_restoreRadioOnly;
+
+  /// Button: restore the radio and this app's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio + app settings'**
+  String get settings_restoreRadioAndApp;
+
+  /// Button: start the restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get settings_restoreAction;
+
+  /// No description provided for @settings_restoreStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting...'**
+  String get settings_restoreStarting;
+
+  /// Title of the progress dialog during a restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring'**
+  String get settings_restoring;
+
+  /// No description provided for @settings_restoreStepIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring identity...'**
+  String get settings_restoreStepIdentity;
+
+  /// Restore progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing settings ({done} of {total})...'**
+  String settings_restoreStepSettings(int done, int total);
+
+  /// Restore progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing channels ({done} of {total})...'**
+  String settings_restoreStepChannels(int done, int total);
+
+  /// Restore progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing contacts not in the backup ({done} of {total})...'**
+  String settings_restoreStepRemoveContacts(int done, int total);
+
+  /// Restore progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing contacts ({done} of {total})...'**
+  String settings_restoreStepContacts(int done, int total);
+
+  /// No description provided for @settings_restoreStepResync.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-reading the radio...'**
+  String get settings_restoreStepResync;
+
+  /// No description provided for @settings_restoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore failed: {error}'**
+  String settings_restoreFailed(String error);
+
+  /// After a restore.
+  ///
+  /// In en, this message translates to:
+  /// **'{contacts, plural, =1{1 contact} other{{contacts} contacts}} and {channels, plural, =1{1 channel} other{{channels} channels}} restored.'**
+  String settings_restoreSummaryCounts(int contacts, int channels);
+
+  /// No description provided for @settings_restoreIdentityRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio now uses the backed-up identity. If the original radio is still set up, keep only one of them powered on.'**
+  String get settings_restoreIdentityRestored;
+
+  /// No description provided for @settings_restoreIdentityUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio\'s firmware does not allow importing an identity key, so it keeps its own identity.'**
+  String get settings_restoreIdentityUnsupported;
+
+  /// No description provided for @settings_restoreIdentityMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup has no identity key, so the radio keeps its own identity.'**
+  String get settings_restoreIdentityMissing;
+
+  /// No description provided for @settings_restoreContactsRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 contact that was not in the backup was removed from the radio.} other{{count} contacts that were not in the backup were removed from the radio.}}'**
+  String settings_restoreContactsRemoved(int count);
+
+  /// No description provided for @settings_restoreChannelsDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 channel did not fit on this radio and was skipped.} other{{count} channels did not fit on this radio and were skipped.}}'**
+  String settings_restoreChannelsDropped(int count);
+
+  /// After a restore: a bulleted list of what went wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Problems:\n{list}'**
+  String settings_restoreProblems(String list);
+
+  /// After a restore: a bulleted list of settings it did not change.
+  ///
+  /// In en, this message translates to:
+  /// **'Left unchanged:\n{list}'**
+  String settings_restoreLeftUnchanged(String list);
+
+  /// No description provided for @settings_restoreRestartApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the app to apply all restored app settings.'**
+  String get settings_restoreRestartApp;
+
+  /// No description provided for @settings_restoreFinishedWithProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore finished with problems'**
+  String get settings_restoreFinishedWithProblems;
+
+  /// No description provided for @settings_restoreComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore complete'**
+  String get settings_restoreComplete;
+
+  /// Button after a restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart radio'**
+  String get settings_restoreRestartRadio;
+
+  /// Button: close the restore summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get settings_restoreDone;
+
+  /// Nearby repeaters: the Discover button while it waits for answers.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening...'**
+  String get nearby_listening;
+
+  /// Nearby repeaters: the name column.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeater'**
+  String get nearby_repeater;
+
+  /// Nearby repeaters: the column of how well each repeater heard this radio. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'↑ Up'**
+  String get nearby_up;
+
+  /// Nearby repeaters: the column of how well this radio hears each repeater. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'↓ Down'**
+  String get nearby_down;
+
+  /// No description provided for @nearby_waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for answers...'**
+  String get nearby_waiting;
+
+  /// No description provided for @nearby_noneHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeaters heard yet.'**
+  String get nearby_noneHeard;
+
+  /// No description provided for @nearby_asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking the repeaters that can hear you...'**
+  String get nearby_asking;
+
+  /// No description provided for @nearby_answeredSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 repeater answered so far...} other{{count} repeaters answered so far...}}'**
+  String nearby_answeredSoFar(int count);
+
+  /// Discover is the button name, as in nearbyHelp_discoverHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Discover to ask which repeaters can hear you right now.'**
+  String get nearby_tapDiscover;
+
+  /// ago is a short age such as 3m.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeater answered ({ago} ago). Repeaters answer at most 4 times every 2 minutes, so try again shortly.'**
+  String nearby_noAnswer(String ago);
+
+  /// ago is a short age such as 3m.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 repeater answered ({ago} ago)} other{{count} repeaters answered ({ago} ago)}}'**
+  String nearby_answeredAgo(int count, String ago);
+
+  /// Under a nearby repeater. ago is a short age such as 3m.
+  ///
+  /// In en, this message translates to:
+  /// **'answered {ago} ago'**
+  String nearby_rowAnswered(String ago);
+
+  /// Under a nearby repeater. ago is a short age such as 3m.
+  ///
+  /// In en, this message translates to:
+  /// **'heard {ago} ago'**
+  String nearby_rowHeard(String ago);
+
+  /// Under a nearby repeater: how many contacts share its short code.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} share {code}'**
+  String nearby_shareCode(int count, String code);
+
+  /// Under a nearby repeater whose code several contacts share: how far the nearest is.
+  ///
+  /// In en, this message translates to:
+  /// **'nearest {distance}'**
+  String nearby_nearest(String distance);
+
+  /// Instead of a distance, for a contact with no known position.
+  ///
+  /// In en, this message translates to:
+  /// **'no position'**
+  String get nearby_noPosition;
+
+  /// No description provided for @nearby_notInContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in contacts'**
+  String get nearby_notInContacts;
+
+  /// No description provided for @nearby_ambiguous.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} contacts share this code — cannot tell which'**
+  String nearby_ambiguous(int count);
+
+  /// Discover is the button name, as in nearbyHelp_discoverHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Only its code is known — Discover to log in'**
+  String get nearby_codeOnly;
+
+  /// No description provided for @contacts_autoAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} automatically added to contacts.'**
+  String contacts_autoAdded(String name);
+
+  /// No description provided for @contacts_couldNotSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save {name} to contacts.'**
+  String contacts_couldNotSave(String name);
+
+  /// No description provided for @qr_cameraNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera not supported.\nUse the gallery button.'**
+  String get qr_cameraNotSupported;
+
+  /// No description provided for @qr_cameraPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission denied.\nPlease enable camera access in settings.'**
+  String get qr_cameraPermissionDenied;
+
+  /// No description provided for @qr_cameraUnsupportedDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera not supported on this device.'**
+  String get qr_cameraUnsupportedDevice;
+
+  /// details is the camera error, possibly empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to start camera.\n{details}'**
+  String qr_cameraFailed(String details);
+
+  /// Shown in place of a map whose style or tiles failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'The map could not be loaded.'**
+  String get map_failedToLoad;
+
+  /// Why a map download failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the download'**
+  String get offlineMaps_startFailed;
+
+  /// Why a map download failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restart the download'**
+  String get offlineMaps_restartFailed;
+
+  /// Why a map download failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not install the map'**
+  String get offlineMaps_installFailed;
+
+  /// Why a map download failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The drive was removed'**
+  String get offlineMaps_copyDriveRemoved;
+
+  /// Title of the first-launch dialog the user must agree to.
+  ///
+  /// In en, this message translates to:
+  /// **'Community Guidelines'**
+  String get terms_title;
+
+  /// Body of the first-launch dialog. Settings → Privacy names the app menus (common_settings, appSettings_privacy).
+  ///
+  /// In en, this message translates to:
+  /// **'MeshTrax lets you exchange messages over a decentralized LoRa mesh. By continuing you agree to our Terms of Use:\n\n• No objectionable, abusive, harassing, or illegal content.\n• There is zero tolerance for such content and behavior.\n• You can report content and block users from any message.\n\nContent travels peer-to-peer; the developer does not host or control it, but will act on reports. You can review the full Terms in Settings → Privacy.'**
+  String get terms_body;
+
+  /// Button: refuse the community guidelines (the app closes).
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get terms_decline;
+
+  /// Button: agree to the community guidelines.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree'**
+  String get terms_agree;
+
+  /// No description provided for @report_noEmailApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No email app available to send the report.'**
+  String get report_noEmailApp;
+
+  /// Why a map download failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file is missing'**
+  String get offlineMaps_fileMissing;
+
+  /// Why a map download failed, inside offlineMaps_failed: the file's checksum did not match.
+  ///
+  /// In en, this message translates to:
+  /// **'The file did not pass its check'**
+  String get offlineMaps_checkFailed;
+
+  /// Why a copy from a USB drive or SD card failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is not on the drive'**
+  String get offlineMaps_notOnDrive;
+
+  /// Why a copy from a USB drive or SD card failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy from the drive'**
+  String get offlineMaps_copyFailed;
+
+  /// Why the download of a file that is not a map (trail routing, places, the photo or voice model) failed, inside offlineMaps_failed or photo_modelFailed: the file could not be read to check it.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check the downloaded file'**
+  String get offlineMaps_couldNotCheck;
+
+  /// Why a download failed, inside offlineMaps_failed or photo_modelFailed: the connection to the server was lost, could not be made, or timed out.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to the server'**
+  String get offlineMaps_noConnection;
+
+  /// Why a download failed, inside offlineMaps_failed or photo_modelFailed: the downloader could not read or write. It reports many network errors this way too, so it may be either.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage or network error'**
+  String get offlineMaps_storageOrNetworkError;
+
+  /// Why a download failed, inside offlineMaps_failed or photo_modelFailed: the file's web address is not a valid one.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid download address'**
+  String get offlineMaps_badAddress;
+
+  /// Why a download failed, inside offlineMaps_failed or photo_modelFailed: a paused or interrupted download could not go on from where it stopped (its partial file is gone, or the file on the server changed). Not offlineMaps_restartFailed, which is about a download the app was closed in the middle of.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not continue the download where it stopped'**
+  String get offlineMaps_resumeFailed;
+
+  /// Why a download failed, inside offlineMaps_failed or photo_modelFailed, when the downloader gives no kind of failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown error'**
+  String get offlineMaps_unknownError;
+
+  /// Why the download of a file that is not a map (trail or water routing, places, the photo or voice model) failed, inside offlineMaps_failed or photo_modelFailed: the file was downloaded and checked, but the app could not install it.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not install the downloaded file'**
+  String get offlineMaps_fileInstallFailed;
+
+  /// No description provided for @healthRule_radioNameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio still has its default name'**
+  String get healthRule_radioNameTitle;
+
+  /// No description provided for @healthRule_radioNameWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your radio is still using its default name, a string of letters and numbers, so people can\'t tell who you are.'**
+  String get healthRule_radioNameWhy;
+
+  /// No description provided for @healthRule_radioFrequencyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio is not on a regional preset'**
+  String get healthRule_radioFrequencyTitle;
+
+  /// No description provided for @healthRule_radioFrequencyWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio\'s settings do not match any regional preset in the app. If your local mesh uses a preset, you may not hear it or be heard by it.'**
+  String get healthRule_radioFrequencyWhy;
+
+  /// No description provided for @healthRule_radioFactorySettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio is still on its factory frequency'**
+  String get healthRule_radioFactorySettingsTitle;
+
+  /// No description provided for @healthRule_radioFactorySettingsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the EU, the UK and Switzerland, choose your region\'s preset so you can hear your local mesh and be heard by it. If this already matches your local mesh, tap Don\'t show again.'**
+  String get healthRule_radioFactorySettingsWhy;
+
+  /// No description provided for @healthRule_radioPositionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio has no position'**
+  String get healthRule_radioPositionTitle;
+
+  /// No description provided for @healthRule_radioGpsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS is off'**
+  String get healthRule_radioGpsTitle;
+
+  /// No description provided for @healthRule_radioGpsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn GPS on.'**
+  String get healthRule_radioGpsFix;
+
+  /// No description provided for @healthRule_radioAutoAddUsersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-add users is off'**
+  String get healthRule_radioAutoAddUsersTitle;
+
+  /// No description provided for @healthRule_radioAutoAddUsersWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'People you hear are not saved to your radio, and it can only read direct messages from saved contacts. Someone new cannot reach you until you add them.'**
+  String get healthRule_radioAutoAddUsersWhy;
+
+  /// No description provided for @healthRule_radioAutoAddUsersFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on auto-add for users.'**
+  String get healthRule_radioAutoAddUsersFix;
+
+  /// No description provided for @healthRule_radioAutoAddRepeatersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-add repeaters is on'**
+  String get healthRule_radioAutoAddRepeatersTitle;
+
+  /// No description provided for @healthRule_radioAutoAddRepeatersWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Every repeater you hear takes a place in the radio\'s limited contact list, leaving less room for people. The app still lists the ones it hears, so you can add one when you need it.'**
+  String get healthRule_radioAutoAddRepeatersWhy;
+
+  /// No description provided for @healthRule_radioAutoAddRepeatersFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off auto-add for repeaters.'**
+  String get healthRule_radioAutoAddRepeatersFix;
+
+  /// No description provided for @healthRule_radioAutoAddRoomsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-add room servers is on'**
+  String get healthRule_radioAutoAddRoomsTitle;
+
+  /// No description provided for @healthRule_radioAutoAddRoomsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Every room server you hear takes a place in the radio\'s limited contact list, leaving less room for people. The app still lists the ones it hears, so you can add the ones you use.'**
+  String get healthRule_radioAutoAddRoomsWhy;
+
+  /// No description provided for @healthRule_radioAutoAddRoomsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off auto-add for room servers.'**
+  String get healthRule_radioAutoAddRoomsFix;
+
+  /// No description provided for @healthRule_radioAutoAddSensorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-add sensors is on'**
+  String get healthRule_radioAutoAddSensorsTitle;
+
+  /// No description provided for @healthRule_radioAutoAddSensorsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Every sensor you hear takes a place in the radio\'s limited contact list, leaving less room for people. The app still lists the ones it hears, so you can add the ones you use.'**
+  String get healthRule_radioAutoAddSensorsWhy;
+
+  /// No description provided for @healthRule_radioAutoAddSensorsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off auto-add for sensors.'**
+  String get healthRule_radioAutoAddSensorsFix;
+
+  /// No description provided for @healthRule_radioAutoAddOverwriteOldestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrite oldest contact is off'**
+  String get healthRule_radioAutoAddOverwriteOldestTitle;
+
+  /// No description provided for @healthRule_radioAutoAddOverwriteOldestWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'When the contact list is full, new contacts are not saved. This setting makes room by replacing the oldest contact that is not a favorite. A replaced contact leaves your chats once its messages are read, and they are kept. Replying adds it back.'**
+  String get healthRule_radioAutoAddOverwriteOldestWhy;
+
+  /// No description provided for @healthRule_radioAutoAddOverwriteOldestFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on overwrite oldest contact.'**
+  String get healthRule_radioAutoAddOverwriteOldestFix;
+
+  /// No description provided for @healthRule_radioClientRepeatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio is repeating other people\'s traffic'**
+  String get healthRule_radioClientRepeatTitle;
+
+  /// No description provided for @healthRule_radioClientRepeatWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Client repeat is on. A phone-connected radio that repeats adds noise to the mesh and drains its battery faster.'**
+  String get healthRule_radioClientRepeatWhy;
+
+  /// No description provided for @healthRule_radioPathHashWidthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio uses 1-byte repeater codes'**
+  String get healthRule_radioPathHashWidthTitle;
+
+  /// No description provided for @healthRule_radioPathHashWidthWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder cannot learn from 1-byte codes because too many repeaters share the same one, so it will not work properly. Switch to 2-byte codes. Repeaters on firmware older than 1.14 do not forward them.'**
+  String get healthRule_radioPathHashWidthWhy;
+
+  /// No description provided for @healthRule_radioPathHashWidthFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch this radio to 2-byte repeater codes.'**
+  String get healthRule_radioPathHashWidthFix;
+
+  /// A Health check finding. version is the oldest firmware version that passes, such as 1.17.1.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio firmware is older than {version}'**
+  String healthRule_radioFirmwareTitle(String version);
+
+  /// No description provided for @healthRule_radioFirmwareWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Newer firmware fixes bugs and adds features this app can use. Updating needs a computer with Chrome or Edge.'**
+  String get healthRule_radioFirmwareWhy;
+
+  /// Health check button that opens the web page that updates a radio's firmware.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the firmware flasher'**
+  String get healthRule_firmwareFlasher;
+
+  /// No description provided for @healthRule_radioTraxFirmwareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio can\'t relay, so TRAX mode won\'t work'**
+  String get healthRule_radioTraxFirmwareTitle;
+
+  /// No description provided for @healthRule_radioTraxFirmwareWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'TRAX mode needs the radio to relay for the group, which takes firmware 1.13 or newer. There\'s no internet in the field to update it, so update before the trip.'**
+  String get healthRule_radioTraxFirmwareWhy;
+
+  /// No description provided for @healthRule_radioClockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio clock is far off'**
+  String get healthRule_radioClockTitle;
+
+  /// No description provided for @healthRule_radioClockWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio puts its own time on its adverts and on when it last heard each contact. When the clock is far off, other radios can show the wrong time for you and may ignore your adverts.'**
+  String get healthRule_radioClockWhy;
+
+  /// No description provided for @healthRule_radioClockFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the radio\'s clock from this device.'**
+  String get healthRule_radioClockFix;
+
+  /// Health check detail under healthRule_radioClockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio\'s clock is ahead of this device. The firmware will not wind a clock back, so the app cannot fix this.'**
+  String get healthRule_radioClockAhead;
+
+  /// No description provided for @healthRule_radioContactsFullTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact table is nearly full'**
+  String get healthRule_radioContactsFullTitle;
+
+  /// No description provided for @healthRule_radioContactsFullWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'When the radio\'s contact list is full, it cannot add anyone new unless it overwrites the oldest contact that is not a favorite.'**
+  String get healthRule_radioContactsFullWhy;
+
+  /// No description provided for @healthRule_radioStorageFullTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio storage is nearly full'**
+  String get healthRule_radioStorageFullTitle;
+
+  /// No description provided for @healthRule_radioStorageFullWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio keeps contacts and settings in a small flash store. When it fills, saves can fail.'**
+  String get healthRule_radioStorageFullWhy;
+
+  /// No description provided for @healthRule_radioBatteryLowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio battery is low'**
+  String get healthRule_radioBatteryLowTitle;
+
+  /// No description provided for @healthRule_radioChannelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel slots need attention'**
+  String get healthRule_radioChannelsTitle;
+
+  /// No description provided for @healthRule_radioChannelsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Two slots share a key, a keyed slot has no name, or two channels look the same on the air. The details are listed below.'**
+  String get healthRule_radioChannelsWhy;
+
+  /// No description provided for @healthRule_radioSecondAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Another app seems to be using this radio'**
+  String get healthRule_radioSecondAppTitle;
+
+  /// No description provided for @healthRule_radioSecondAppWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages and settings can get mixed up. Close the other app. This warning stays until you reconnect.'**
+  String get healthRule_radioSecondAppWhy;
+
+  /// No description provided for @healthRule_regionsNoPlainNearbyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby repeaters only repeat messages in a region'**
+  String get healthRule_regionsNoPlainNearbyTitle;
+
+  /// No description provided for @healthRule_regionsNoPlainNearbyWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The repeaters that answered your Discover lately don\'t pass on messages without a region, like Public. Put your channels in a region they carry: Settings → Regions lists them.'**
+  String get healthRule_regionsNoPlainNearbyWhy;
+
+  /// No description provided for @healthRule_regionsChannelNotCarriedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A channel\'s region isn\'t carried nearby'**
+  String get healthRule_regionsChannelNotCarriedTitle;
+
+  /// No description provided for @healthRule_regionsChannelNotCarriedWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeater that answered your Discover lately carries these regions, so these channels\' messages go no further than radios in range.'**
+  String get healthRule_regionsChannelNotCarriedWhy;
+
+  /// No description provided for @healthRule_appMapWifiOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads allowed on mobile data'**
+  String get healthRule_appMapWifiOnlyTitle;
+
+  /// No description provided for @healthRule_appMapWifiOnlyFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Download on Wi-Fi only.'**
+  String get healthRule_appMapWifiOnlyFix;
+
+  /// No description provided for @healthRule_appMapThemeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Map theme'**
+  String get healthRule_appMapThemeTitle;
+
+  /// No description provided for @healthRule_appMapThemeFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the light map theme.'**
+  String get healthRule_appMapThemeFix;
+
+  /// No description provided for @healthRule_appNotificationsOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off'**
+  String get healthRule_appNotificationsOffTitle;
+
+  /// No description provided for @healthRule_appNotificationsOffWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'You will not hear about new messages unless the app is open.'**
+  String get healthRule_appNotificationsOffWhy;
+
+  /// No description provided for @healthRule_appNotificationsOffFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn notifications on.'**
+  String get healthRule_appNotificationsOffFix;
+
+  /// No description provided for @healthRule_appNotificationsBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is blocking notifications'**
+  String get healthRule_appNotificationsBlockedTitle;
+
+  /// No description provided for @healthRule_appNotificationsBlockedWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are on in MeshTrax, but this device is not allowing all of them, so some or all will not appear.'**
+  String get healthRule_appNotificationsBlockedWhy;
+
+  /// No description provided for @healthRule_appSosDndTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS alerts can\'t get through Do Not Disturb'**
+  String get healthRule_appSosDndTitle;
+
+  /// No description provided for @healthRule_appSosDndWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'If someone in your group sends an SOS at night while this phone is on Do Not Disturb, the phone keeps it silent, or does not show it at all, so it will not wake you. Let SOS alerts override Do Not Disturb.'**
+  String get healthRule_appSosDndWhy;
+
+  /// No description provided for @healthRule_appSosAlarmVolumeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm volume is off or low'**
+  String get healthRule_appSosAlarmVolumeTitle;
+
+  /// No description provided for @healthRule_appSosAlarmVolumeWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'An SOS alert sounds at this phone\'s alarm volume, the one its alarm clock uses, not the ringer or media volume. With it off or low, an SOS at night may not wake you.'**
+  String get healthRule_appSosAlarmVolumeWhy;
+
+  /// No description provided for @healthRule_appNotifyDmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct message notifications are off'**
+  String get healthRule_appNotifyDmTitle;
+
+  /// No description provided for @healthRule_appNotifyDmWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'You will not know someone sent you a direct message unless the app is open.'**
+  String get healthRule_appNotifyDmWhy;
+
+  /// No description provided for @healthRule_appNotifyDmFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on direct message notifications.'**
+  String get healthRule_appNotifyDmFix;
+
+  /// No description provided for @healthRule_appNotifyChannelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel message notifications are off'**
+  String get healthRule_appNotifyChannelTitle;
+
+  /// No description provided for @healthRule_appNotifyChannelWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'You will not know about new messages in your channels unless the app is open. If a channel is too busy, mute that channel instead.'**
+  String get healthRule_appNotifyChannelWhy;
+
+  /// No description provided for @healthRule_appNotifyChannelFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on channel message notifications.'**
+  String get healthRule_appNotifyChannelFix;
+
+  /// No description provided for @healthRule_appNotifyMentionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mention notifications are off'**
+  String get healthRule_appNotifyMentionTitle;
+
+  /// No description provided for @healthRule_appNotifyMentionWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'You will not know when someone mentions you or replies to you. With these on, you hear about it even in channels you have muted.'**
+  String get healthRule_appNotifyMentionWhy;
+
+  /// No description provided for @healthRule_appNotifyMentionFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on mention notifications.'**
+  String get healthRule_appNotifyMentionFix;
+
+  /// No description provided for @healthRule_appNotifyAdvertTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Advert notifications are on'**
+  String get healthRule_appNotifyAdvertTitle;
+
+  /// No description provided for @healthRule_appNotifyAdvertWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'You get a notification each time a new radio or repeater is heard, which adds up quickly on a busy mesh.'**
+  String get healthRule_appNotifyAdvertWhy;
+
+  /// No description provided for @healthRule_appNotifyAdvertFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off advert notifications.'**
+  String get healthRule_appNotifyAdvertFix;
+
+  /// No description provided for @healthRule_appNotifyPublicChannelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The Public channel sends you notifications'**
+  String get healthRule_appNotifyPublicChannelTitle;
+
+  /// No description provided for @healthRule_appNotifyPublicChannelWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone on the mesh can post in Public, so it can notify you often. Mute it, and leave mention notifications on: you will still know when someone is talking to you or about you.'**
+  String get healthRule_appNotifyPublicChannelWhy;
+
+  /// No description provided for @healthRule_appNotifyPublicChannelFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute the Public channel.'**
+  String get healthRule_appNotifyPublicChannelFix;
+
+  /// No description provided for @healthRule_appMessageTracingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Message tracing is off'**
+  String get healthRule_appMessageTracingTitle;
+
+  /// No description provided for @healthRule_appMessageTracingFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn message tracing on.'**
+  String get healthRule_appMessageTracingFix;
+
+  /// No description provided for @healthRule_appDmRetriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct messages get too few tries'**
+  String get healthRule_appDmRetriesTitle;
+
+  /// No description provided for @healthRule_appDmRetriesWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'With fewer than 4 tries, a direct message gets one try on a route before the app floods the whole mesh. With 4 or 5, it can get a second try on a route first, if the app has one to try, so more messages can arrive without flooding. If not, the extra try floods.'**
+  String get healthRule_appDmRetriesWhy;
+
+  /// No description provided for @healthRule_appDmRetriesFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Set direct message tries to 4.'**
+  String get healthRule_appDmRetriesFix;
+
+  /// No description provided for @healthRule_appChannelRetriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel message retries'**
+  String get healthRule_appChannelRetriesTitle;
+
+  /// No description provided for @healthRule_appChannelRetriesFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Set channel message retries to 1.'**
+  String get healthRule_appChannelRetriesFix;
+
+  /// No description provided for @healthRule_appChannelRetriesObserversTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give unheard channel messages more tries'**
+  String get healthRule_appChannelRetriesObserversTitle;
+
+  /// No description provided for @healthRule_appChannelRetriesObserversWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'When your radio hears no repeater pass a channel message on, MeshTrax sends it again at most once. With Check sends with observers on, it asks the observer server first and never resends a message an observer heard, so extra tries only go to messages that really didn\'t get out. Fix sets channel retries to 2.'**
+  String get healthRule_appChannelRetriesObserversWhy;
+
+  /// No description provided for @healthRule_appChannelRetriesObserversFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Set channel message retries to 2.'**
+  String get healthRule_appChannelRetriesObserversFix;
+
+  /// No description provided for @healthRule_appAutoFavoriteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New chats are not set as favorites'**
+  String get healthRule_appAutoFavoriteTitle;
+
+  /// No description provided for @healthRule_appAutoFavoriteWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'When the contact list is full, the radio can overwrite a contact that is not a favorite. Marking people as favorites when you start a chat keeps them on the radio.'**
+  String get healthRule_appAutoFavoriteWhy;
+
+  /// No description provided for @healthRule_appAutoFavoriteFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Set new chats as favorites automatically.'**
+  String get healthRule_appAutoFavoriteFix;
+
+  /// No description provided for @healthRule_appJumpToOldestUnreadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats open at the latest message'**
+  String get healthRule_appJumpToOldestUnreadTitle;
+
+  /// No description provided for @healthRule_appJumpToOldestUnreadWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'A chat with unread messages opens at the newest one, so you can miss the ones before it. Jump to oldest unread starts you at the first one you have not read.'**
+  String get healthRule_appJumpToOldestUnreadWhy;
+
+  /// No description provided for @healthRule_appJumpToOldestUnreadFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on jump to oldest unread.'**
+  String get healthRule_appJumpToOldestUnreadFix;
+
+  /// No description provided for @healthRule_appSenderNameColorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel senders all share one name color'**
+  String get healthRule_appSenderNameColorsTitle;
+
+  /// No description provided for @healthRule_appSenderNameColorsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Giving each sender their own color makes it easier to see who said what in a busy channel.'**
+  String get healthRule_appSenderNameColorsWhy;
+
+  /// No description provided for @healthRule_appSenderNameColorsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on colorful sender names.'**
+  String get healthRule_appSenderNameColorsFix;
+
+  /// No description provided for @healthRule_appTextFormattingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Text formatting is off'**
+  String get healthRule_appTextFormattingTitle;
+
+  /// No description provided for @healthRule_appTextFormattingWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages show the raw characters, such as **bold**, instead of the formatting they stand for.'**
+  String get healthRule_appTextFormattingWhy;
+
+  /// No description provided for @healthRule_appTextFormattingFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn text formatting on.'**
+  String get healthRule_appTextFormattingFix;
+
+  /// No description provided for @healthRule_appAutoConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-connect to the last radio is off'**
+  String get healthRule_appAutoConnectTitle;
+
+  /// No description provided for @healthRule_appAutoConnectFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on auto-connect to the last radio.'**
+  String get healthRule_appAutoConnectFix;
+
+  /// No description provided for @healthRule_appIncrementalSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts download in full on every connect'**
+  String get healthRule_appIncrementalSyncTitle;
+
+  /// No description provided for @healthRule_appIncrementalSyncWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Each time the app connects it downloads your whole contact list, which can take 25 seconds with a few hundred contacts. Incremental sync asks only for what changed, so reconnecting is much faster.'**
+  String get healthRule_appIncrementalSyncWhy;
+
+  /// No description provided for @healthRule_appIncrementalSyncFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on incremental contact sync.'**
+  String get healthRule_appIncrementalSyncFix;
+
+  /// No description provided for @healthRule_appPathfinderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder is off'**
+  String get healthRule_appPathfinderTitle;
+
+  /// No description provided for @healthRule_appPathfinderWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your radio remembers one route to each contact and floods the whole mesh when that route fails. Pathfinder learns routes from everything the radio hears, tries its best ones first, and floods only as a last resort. It needs some hours of listening before it helps, and until it has learned a route, messages to that contact flood.'**
+  String get healthRule_appPathfinderWhy;
+
+  /// No description provided for @healthRule_appPathfinderFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn Pathfinder on.'**
+  String get healthRule_appPathfinderFix;
+
+  /// No description provided for @healthRule_appDebugLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App debug log is on'**
+  String get healthRule_appDebugLogTitle;
+
+  /// No description provided for @healthRule_appDebugLogWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The debug log keeps up to 20,000 lines, in memory and in a file. Turn it off unless you are chasing a problem.'**
+  String get healthRule_appDebugLogWhy;
+
+  /// No description provided for @healthRule_appDebugLogFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the debug log off.'**
+  String get healthRule_appDebugLogFix;
+
+  /// No description provided for @healthRule_appBatterySleepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone may put MeshTrax to sleep'**
+  String get healthRule_appBatterySleepTitle;
+
+  /// No description provided for @healthRule_appBatterySleepWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone can stop apps in the background to save battery, which cuts off your radio. Messages can stop arriving when the screen is off.'**
+  String get healthRule_appBatterySleepWhy;
 }
 
 class _AppLocalizationsDelegate

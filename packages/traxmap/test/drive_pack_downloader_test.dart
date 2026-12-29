@@ -200,10 +200,11 @@ void main() {
       await drive.start(damaged);
       final gone = await settled('gone');
       expect(gone.state, PackDownloadState.failed);
-      expect(gone.error, isNot(DrivePackDownloader.removedError));
+      expect(gone.error, DrivePackDownloader.copyError);
+      expect(gone.detail, contains('gone.pmtiles'));
       final bad = await settled('bad');
       expect(bad.state, PackDownloadState.failed);
-      expect(bad.error, contains('Checksum'));
+      expect(bad.error, PackManager.checksumError);
       expect(await manager.listInstalled(), isEmpty);
       expect(manager.root.listSync(), isEmpty);
     },

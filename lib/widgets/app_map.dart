@@ -13,6 +13,7 @@ import '../services/app_settings_service.dart';
 import '../services/map_packs_service.dart';
 import '../services/routing_service.dart';
 import '../services/water_routing_service.dart';
+import '../utils/app_logger.dart';
 import '../utils/format_bytes.dart';
 import 'charts_notice_dialog.dart';
 
@@ -123,6 +124,9 @@ class _AppMapState extends State<AppMap> {
   double _uncoveredMaxZoom = AppMap.baseMapZoom;
   double _zoom = 0;
   MapStyleState? _style;
+
+  /// The load failure already in the log.
+  Object? _loggedError;
 
   /// Whether the camera has settled at the zoom cap, where the "Download a
   /// region" card explains why the map stops zooming in.
@@ -287,6 +291,13 @@ class _AppMapState extends State<AppMap> {
           onDrag: widget.onDrag,
           onCameraChanged: _onCameraChanged,
           appPlaces: widget.appPlaces,
+          errorBuilder: (context, error) {
+            if (!identical(error, _loggedError)) {
+              _loggedError = error;
+              appLogger.warn('Map failed to load: $error', tag: 'Maps');
+            }
+            return Center(child: Text(context.l10n.map_failedToLoad));
+          },
           hiddenGroups: {if (!settings.mapParks) 'parks'},
           lists: maps.hints?.styleLists ?? const {},
           onCoverageChanged: (covered) => setState(() {

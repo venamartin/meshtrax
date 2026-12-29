@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/health/health_rules.dart';
+import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/region_service.dart';
@@ -21,6 +23,8 @@ class _Radio extends MeshCoreConnector {
   @override
   List<Channel> get channels => [_channel];
 }
+
+final _en = lookupAppLocalizations(const Locale('en'));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -60,7 +64,7 @@ void main() {
     await regions.setChannelRegion(_channel.idKey, 'sf');
     final notCarried = rule('regions_channel_not_carried');
     expect(await notCarried.check(ctx), isTrue);
-    expect(notCarried.details!(ctx), ['#hiking: sf']);
+    expect(notCarried.details!(ctx, _en), ['#hiking: sf']);
 
     await regions.setChannelRegion(_channel.idKey, 'la');
     expect(await notCarried.check(ctx), isFalse);

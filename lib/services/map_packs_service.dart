@@ -84,6 +84,11 @@ class MapPacksService extends ChangeNotifier {
   /// packs are installed (to find updates).
   static const updateCheckInterval = Duration(days: 1);
 
+  /// Why a download failed when the app could not install the file it was
+  /// handed: what the routing, places and model installers tell
+  /// [PackDownloader.finish]. They log what went wrong.
+  static const fileInstallError = 'Could not install the downloaded file';
+
   static bool _never() => false;
   static Future<int?> _unknown() async => null;
 
@@ -554,6 +559,14 @@ class MapPacksService extends ChangeNotifier {
     }
     final verifying =
         _downloads[download.id]?.state == PackDownloadState.verifying;
+    if (download.state == PackDownloadState.failed &&
+        _downloads[download.id]?.state != PackDownloadState.failed) {
+      appLogger.warn(
+        'Download ${download.id} failed: '
+        '${download.detail ?? download.error}',
+        tag: 'Maps',
+      );
+    }
     _downloads[download.id] = download;
     final busy = downloader.drive.downloads.any(
       (d) => switch (d.state) {

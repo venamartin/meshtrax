@@ -1147,7 +1147,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.channel.displayName,
+                    widget.channel.displayNameIn(context.l10n),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 18),
@@ -1862,7 +1862,12 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                               if (enableTracing &&
                                   isOutgoing &&
                                   _isRetrying(context, message))
-                                'Retrying (${message.sendRetryCount}/${settingsService.settings.maxChannelMessageRetries})',
+                                context.l10n.chat_retryingCount(
+                                  message.sendRetryCount,
+                                  settingsService
+                                      .settings
+                                      .maxChannelMessageRetries,
+                                ),
                             ],
                             status: !isOutgoing
                                 ? null
@@ -2076,7 +2081,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                                 ? const EdgeInsets.symmetric(horizontal: 8)
                                 : EdgeInsets.zero,
                             child: Text(
-                              'via ${PathHelper.wrapBetweenHops(displayPathString)}'
+                              '${context.l10n.chat_via(PathHelper.wrapBetweenHops(displayPathString))}'
                               '\u00A0(${PathHelper.hopsIn(displayPathString)})',
                               style: TextStyle(
                                 fontSize: 11,
@@ -2113,7 +2118,12 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                                 const SizedBox(width: 4),
                                 if (_isRetrying(context, message)) ...[
                                   Text(
-                                    'Retrying (${message.sendRetryCount}/${settingsService.settings.maxChannelMessageRetries})',
+                                    context.l10n.chat_retryingCount(
+                                      message.sendRetryCount,
+                                      settingsService
+                                          .settings
+                                          .maxChannelMessageRetries,
+                                    ),
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: Colors.grey[600],
@@ -2743,7 +2753,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
   Future<void> _cancelPublicSos(ChannelMessage sos) async {
     final connector = context.read<MeshCoreConnector>();
     final service = context.read<SosService>();
-    final chat = widget.channel.displayName;
+    final chat = widget.channel.displayNameIn(context.l10n);
     if (!await ActiveSosBar.confirmCancel(context, chat)) return;
     if (!mounted || !_warnIfDisconnected(connector)) return;
     await service.cancelOnce(widget.channel, sos);
@@ -3089,7 +3099,14 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
         children: [
           Icon(Icons.gif_box, size: 14, color: textColor),
           const SizedBox(width: 4),
-          Text('GIF', style: TextStyle(fontSize: 11 * textScale, color: textColor, fontStyle: FontStyle.italic)),
+          Text(
+            context.l10n.tray_gif,
+            style: TextStyle(
+              fontSize: 11 * textScale,
+              color: textColor,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
         ],
       );
     }
@@ -3464,7 +3481,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
       if (!message.isOutgoing) ...[
         MessageAction(
           Icons.flag_outlined,
-          'Report',
+          l10n.photo_report,
           () => PhotoMesh.isPhotoMessage(message)
               ? reportPhoto(
                   context,
@@ -3479,14 +3496,15 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                   timestamp: message.timestamp,
                 ),
         ),
-        MessageAction(Icons.block, 'Block ${message.senderName}', () async {
+        MessageAction(Icons.block, l10n.photo_block(message.senderName),
+            () async {
           await context
               .read<AppSettingsService>()
               .blockSender(message.senderName);
           if (mounted) {
             showDismissibleSnackBar(
               context,
-              content: Text('Blocked ${message.senderName}'),
+              content: Text(l10n.photo_blockedSender(message.senderName)),
             );
           }
         }, risky: Colors.orange),

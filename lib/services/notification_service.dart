@@ -944,15 +944,16 @@ class NotificationService {
   /// strip it so a spoiler never shows on the lock screen.
   static String formatNotificationText(String text, {bool formatting = true}) {
     final trimmed = text.trim();
+    final l10n = NotificationService()._l10n;
     final reaction = ReactionHelper.parseIncomingReaction(trimmed);
     if (reaction != null) {
-      return 'Reacted ${reaction.emoji}';
+      return l10n.notification_reacted(reaction.emoji);
     }
     if (GifHelper.isGifOnly(trimmed)) {
-      return 'Sent a GIF';
+      return l10n.notification_sentGif;
     }
     if (SvgMessage.isDrawing(trimmed)) {
-      return 'Sent a drawing';
+      return l10n.notification_sentDrawing;
     }
     return MarkdownHelper.toPlainText(text, formatting: formatting);
   }

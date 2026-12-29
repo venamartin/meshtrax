@@ -925,7 +925,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usbErrorConnectTimedOut => '连接超时。请确保设备已安装 USB 伴侣固件。';
 
   @override
-  String get usbFallbackDeviceName => 'Web 串流设备';
+  String get usbFallbackDeviceName => 'USB 串口设备';
 
   @override
   String get usbStatus_notConnected => '选择一个 USB 设备';
@@ -5017,7 +5017,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get discoveredContacts_deleteContact => '删除联系人';
 
   @override
-  String get discoveredContacts_deleteContactAll => '删除所有发现的联系人';
+  String get discoveredContacts_deleteContactAll => '删除已发现的联系人';
 
   @override
   String get discoveredContacts_deleteContactAllContent => '您确定要删除所有发现的联系人吗？';
@@ -10386,11 +10386,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '在聊天中为 YouTube 链接显示图片（从 YouTube 获取）';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => '自动播放 GIF';
 
   @override
-  String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+  String get appSettings_autoPlayGifsSubtitle => '关闭：GIF 会显示第一帧，直到您点按它';
 
   @override
   String get alert_warning => '天气警报';
@@ -10862,4 +10861,1239 @@ class AppLocalizationsZh extends AppLocalizations {
   String keyClash_with(String names) {
     return '与 $names 公钥冲突';
   }
+
+  @override
+  String get gif_cantLoad => '无法加载 GIF\n点按重试';
+
+  @override
+  String get gif_tapToLoad => '点按加载 GIF';
+
+  @override
+  String get contacts_clockCorrected => '发送者的时钟不准 — 显示接收时间';
+
+  @override
+  String get appSettings_privacy => '隐私';
+
+  @override
+  String get appSettings_termsOfUse => '使用条款';
+
+  @override
+  String get appSettings_noBlocked => '没有已屏蔽的用户。长按一条消息即可屏蔽或举报发送者。';
+
+  @override
+  String get appSettings_blockedContact => '已屏蔽的联系人';
+
+  @override
+  String get appSettings_blockedChannelSender => '已屏蔽的频道发送者';
+
+  @override
+  String get appSettings_unblock => '取消屏蔽';
+
+  @override
+  String get appSettings_connection => '连接';
+
+  @override
+  String get appSettings_autoConnect => '启动时自动连接';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      '打开应用时自动连接上次使用的蓝牙设备。要选择其他设备，请从菜单断开连接。';
+
+  @override
+  String get appSettings_autoFavorite => '聊天时自动设为收藏';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      '开始聊天时自动将联系人设为收藏。电台可能会覆盖未收藏的联系人，建议保持开启。';
+
+  @override
+  String get appSettings_autoFavoriteOn => '已开启自动收藏';
+
+  @override
+  String get appSettings_autoFavoriteOff => '已关闭自动收藏';
+
+  @override
+  String get appSettings_inlineGifs => '聊天内 GIF';
+
+  @override
+  String get appSettings_inlineGifsSubtitle => '在聊天中将 Giphy 链接显示为动态 GIF';
+
+  @override
+  String get appSettings_gifsAsLinks => '以链接发送 GIF';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      '发送 Giphy https 链接而不是 g: 代码。使用无法识别 g: 代码的应用的人可以点按链接查看 GIF。';
+
+  @override
+  String get signal_wait => '请稍候';
+
+  @override
+  String notification_reacted(String emoji) {
+    return '回应了 $emoji';
+  }
+
+  @override
+  String get notification_sentGif => '发送了一个 GIF';
+
+  @override
+  String get notification_sentDrawing => '发送了一幅绘图';
+
+  @override
+  String get background_title => 'MeshTrax 正在运行';
+
+  @override
+  String get background_text => '正在保持电台连接';
+
+  @override
+  String get background_channelName => 'MeshTrax 后台';
+
+  @override
+  String get background_channelDescription => '让 MeshTrax 在后台保持运行。';
+
+  @override
+  String get discoveredContacts_deleteSubtitle => '从此设备移除已发现的联系人。';
+
+  @override
+  String get discoveredContacts_includeRepeaters => '包括转发节点';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '超过 $days 天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '已删除超过 $days 天的已发现联系人。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => '所有已发现的联系人';
+
+  @override
+  String get discoveredContacts_deletedAll => '已删除所有已发现的联系人。';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$total 项中有 $failed 项失败：$first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return '正在重试 ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return '经 $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return '未知 [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => '例如 ab12';
+
+  @override
+  String get common_unknown => '未知';
+
+  @override
+  String get backup_abortedNotConnected => '备份已中止：电台未连接';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return '备份已中止：$step未能及时完成';
+  }
+
+  @override
+  String get backup_stepChannelSync => '频道同步';
+
+  @override
+  String get backup_stepContactSync => '联系人同步';
+
+  @override
+  String get backup_stepFullContactSync => '完整联系人同步';
+
+  @override
+  String get restore_identityNotAccepted => '电台的身份密钥未被接受';
+
+  @override
+  String restore_notAccepted(String what) {
+    return '$what未被接受';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return '命令“$command”未被接受';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return '命令“$command”没有回应';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return '频道“$name”未被接受';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return '频道槽位 $slot 未被接受';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return '频道槽位 $slot 未被清空';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return '联系人“$name”未被接受';
+  }
+
+  @override
+  String get restore_identityNotConfirmed => '电台未能及时确认恢复的身份';
+
+  @override
+  String get restore_contactsStillSyncing => '恢复完成时，联系人列表仍在同步';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return '槽位 $slot 有密钥但没有名称。';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return '重复的频道：槽位 $slots 使用同一个密钥（$name）。请删除多余的槽位。';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return '频道 $names 的空中哈希相同——消息仍能送达，但解码会更慢，且在旁听者看来流量完全一样。';
+  }
+
+  @override
+  String get restore_whyNotInBackup => '备份中没有';
+
+  @override
+  String get restore_whyUnsupported => '此电台的固件不支持';
+
+  @override
+  String get restore_whyOnOffOnly => '此电台只能整体开启或关闭，而备份只允许部分类型';
+
+  @override
+  String get restore_whyNoWifi => '此电台没有 Wi‑Fi';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what（$why）';
+  }
+
+  @override
+  String get restore_repeatTurnedOff => '已关闭客户端转发：备份中的频率不允许转发';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Wi‑Fi 密码（备份从不保存它：请在 Wi‑Fi 设置中输入，然后重启电台）';
+
+  @override
+  String get restore_labelRadioSettings => '无线电设置';
+
+  @override
+  String get restore_labelTxPower => '发射功率';
+
+  @override
+  String get restore_labelPathHashSize => '路径哈希大小';
+
+  @override
+  String get restore_labelTelemetryAdvert => '遥测和广播设置';
+
+  @override
+  String get restore_labelAutoAddSettings => '自动添加联系人设置';
+
+  @override
+  String get restore_labelFloodScope => '默认泛洪范围';
+
+  @override
+  String get restore_labelTuning => '调优设置';
+
+  @override
+  String restore_labelSetting(String key) {
+    return '设置 $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => '客户端转发';
+
+  @override
+  String get restore_labelTelemetrySharing => '遥测共享';
+
+  @override
+  String get restore_labelAutoAdd => '自动添加联系人';
+
+  @override
+  String get restore_labelAutoAddHops => '自动添加跳数限制';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return '无线电设置 $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => '命令行设置';
+
+  @override
+  String get restore_labelWifi => 'Wi‑Fi';
+
+  @override
+  String get backup_notSavedTelemetry => '遥测共享';
+
+  @override
+  String get backup_notSavedAdvertLocation => '广播中的位置';
+
+  @override
+  String get backup_notSavedMultiAcks => '多重确认';
+
+  @override
+  String get backup_notSavedAutoAdd => '自动添加联系人';
+
+  @override
+  String get backup_notSavedAutoAddHops => '自动添加跳数限制';
+
+  @override
+  String get backup_notSavedClientRepeat => '客户端转发';
+
+  @override
+  String get backup_notSavedPathHash => '路径哈希大小';
+
+  @override
+  String get backup_notSavedFloodScope => '默认泛洪范围';
+
+  @override
+  String get backup_notSavedTuning => '调优';
+
+  @override
+  String get backup_notSavedCli => '命令行设置';
+
+  @override
+  String get settings_infoFirmwareVersion => '固件版本';
+
+  @override
+  String get settings_infoProtocolVersion => '协议版本';
+
+  @override
+  String get settings_infoTransportType => '连接方式';
+
+  @override
+  String get settings_infoCurrentTxPower => '当前发射功率';
+
+  @override
+  String get settings_infoMaxTxPower => '最大发射功率';
+
+  @override
+  String get settings_infoFrequency => '频率';
+
+  @override
+  String get settings_infoSpreadingFactor => '扩频因子（SF）';
+
+  @override
+  String get settings_infoCodingRate => '编码率（CR）';
+
+  @override
+  String get settings_pathHashSize => '路径哈希大小';
+
+  @override
+  String get settings_pathHashSizeSubtitle => '设置路径哈希大小（1-2 字节）';
+
+  @override
+  String get settings_forgetRoutes => '忘记所有路由';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      '按当前路径哈希大小重新学习每条路由。发给每个联系人的下一条消息会泛洪一次。';
+
+  @override
+  String get settings_purgeContacts => '清除联系人';
+
+  @override
+  String get settings_purgeContactsSubtitle => '从设备中删除非收藏联系人';
+
+  @override
+  String get settings_backUp => '备份此电台';
+
+  @override
+  String get settings_backUpSubtitle => '将电台的身份、设置、频道、联系人以及应用设置保存到文件';
+
+  @override
+  String get settings_restore => '恢复此电台';
+
+  @override
+  String get settings_restoreSubtitle => '从备份文件设置电台';
+
+  @override
+  String get settings_noLearnedRoutes => '电台中没有已学习的路由。';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: '电台保存着 $routes 条已学习的路由',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes 字节',
+    );
+    return '$_temp0，每条都保持学习时的哈希大小。忘记后，发给每个联系人的下一条消息会泛洪一次，并以 $_temp1重新学习路由。';
+  }
+
+  @override
+  String get settings_forget => '忘记';
+
+  @override
+  String get settings_forgettingRoutes => '正在忘记路由…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已忘记 $count 条路由。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      '选择每跳的字节数。哈希越大，冲突越少，但最大跳数也越少（1 字节 ≈ 64 跳，2 字节 ≈ 32 跳）。';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 字节',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated => '路径哈希大小已更新。';
+
+  @override
+  String get settings_purgeContactsConfirm => '这会从设备内存中删除联系人。除非有备份，否则无法撤销。';
+
+  @override
+  String get settings_purgeIncludeFavorites => '包括收藏';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle => '勾选后，加星标的联系人也会被删除。';
+
+  @override
+  String get settings_purge => '清除';
+
+  @override
+  String get settings_backUpConfirmTitle => '要备份此电台吗？';
+
+  @override
+  String get settings_backUpConfirm =>
+      '备份会保存电台的身份、名称、无线电设置、频道和联系人，以及本应用的设置。\n\n文件中包含电台的私钥、频道密钥和已保存的中继器密码。任何拿到文件的人都能读取你的消息并以此电台的身份发送，请妥善保管。\n\n只保存此电台固件报告的设置。只存在于电台自身屏幕上的设置（如蜂鸣器）不包括在内。';
+
+  @override
+  String get settings_backUpAction => '备份';
+
+  @override
+  String get settings_backupReadingSettings => '正在读取无线电设置...';
+
+  @override
+  String get settings_backingUp => '正在备份';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return '正在读取联系人 $done/$total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return '备份失败：$error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return '备份已保存到：$path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => '未知版本';
+
+  @override
+  String get settings_backupSavedNoKey => '备份已保存，但不含身份密钥';
+
+  @override
+  String get settings_backupSaved => '备份已保存';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      '此电台的固件不允许导出身份密钥。恢复此备份会让电台使用新身份，你的联系人需要先收到它的信号，才能给它发消息。';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return '此电台的固件（$firmware）不报告以下设置，因此未保存：$settings。恢复此备份时，电台上的这些设置保持不变。';
+  }
+
+  @override
+  String get settings_backupParseFailed => '无法解析备份数据。请确认这是有效的 MeshTrax 备份文件。';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '正在恢复 $count 个联系人...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => '联系人已成功恢复。';
+
+  @override
+  String get settings_restoreConfirmTitle => '要恢复此电台吗？';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts 个联系人',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels 个频道',
+    );
+    return '“$name”的备份，包含 $_temp0和 $_temp1。';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts 个联系人',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels 个频道',
+    );
+    return '“$name”的备份，创建于 $made，包含 $_temp0和 $_temp1。';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      '这会替换所连接电台上的一切——身份、名称、无线电设置、频道和联系人。此操作无法撤销。';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      '这会替换所连接电台上的一切——身份、名称、无线电设置、频道和联系人。你也可以用备份中的设置覆盖本应用的设置。此操作无法撤销。';
+
+  @override
+  String get settings_restoreNoIdentity => '此备份没有身份密钥，因此电台保留当前身份。';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return '此备份来自固件（$backup）比本电台（$radio）更新的电台。本电台没有的设置保持不变。';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => '仅电台';
+
+  @override
+  String get settings_restoreRadioAndApp => '电台 + 应用设置';
+
+  @override
+  String get settings_restoreAction => '恢复';
+
+  @override
+  String get settings_restoreStarting => '正在开始...';
+
+  @override
+  String get settings_restoring => '正在恢复';
+
+  @override
+  String get settings_restoreStepIdentity => '正在恢复身份...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return '正在写入设置（$done/$total）...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return '正在写入频道（$done/$total）...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return '正在删除备份中没有的联系人（$done/$total）...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return '正在写入联系人（$done/$total）...';
+  }
+
+  @override
+  String get settings_restoreStepResync => '正在重新读取电台...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return '恢复失败：$error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts 个联系人',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels 个频道',
+    );
+    return '已恢复 $_temp0和 $_temp1。';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      '电台现在使用备份中的身份。如果原来的电台仍在使用，请只让其中一台开机。';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      '此电台的固件不允许导入身份密钥，因此保留自己的身份。';
+
+  @override
+  String get settings_restoreIdentityMissing => '备份中没有身份密钥，因此电台保留自己的身份。';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已从电台删除 $count 个备份中没有的联系人。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 个频道无法放入此电台，已跳过。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return '问题：\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return '保持不变：\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp => '重启应用以应用所有恢复的应用设置。';
+
+  @override
+  String get settings_restoreFinishedWithProblems => '恢复已完成，但有问题';
+
+  @override
+  String get settings_restoreComplete => '恢复完成';
+
+  @override
+  String get settings_restoreRestartRadio => '重启电台';
+
+  @override
+  String get settings_restoreDone => '完成';
+
+  @override
+  String get nearby_listening => '正在监听...';
+
+  @override
+  String get nearby_repeater => '中继';
+
+  @override
+  String get nearby_up => '↑ 上行';
+
+  @override
+  String get nearby_down => '↓ 下行';
+
+  @override
+  String get nearby_waiting => '正在等待回应...';
+
+  @override
+  String get nearby_noneHeard => '还没有听到中继。';
+
+  @override
+  String get nearby_asking => '正在询问能听到你的中继...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '目前已有 $count 个中继回应...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover => '点按 Discover，询问此刻哪些中继能听到你。';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return '没有中继回应（$ago前）。中继每 2 分钟最多回应 4 次，请稍后再试。';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个中继已回应（$ago前）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return '$ago前回应';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return '$ago前听到';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count 个共用 $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return '最近的 $distance';
+  }
+
+  @override
+  String get nearby_noPosition => '无位置';
+
+  @override
+  String get nearby_notInContacts => '不在联系人中';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '$count 个联系人共用此代码，无法判断是哪一个';
+  }
+
+  @override
+  String get nearby_codeOnly => '只知道它的代码——用 Discover 后再登录';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '已自动将 $name 添加到联系人。';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return '无法将 $name 保存到联系人。';
+  }
+
+  @override
+  String get qr_cameraNotSupported => '不支持相机。\n请使用图库按钮。';
+
+  @override
+  String get qr_cameraPermissionDenied => '相机权限被拒绝。\n请在设置中允许访问相机。';
+
+  @override
+  String get qr_cameraUnsupportedDevice => '此设备不支持相机。';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return '无法启动相机。\n$details';
+  }
+
+  @override
+  String get map_failedToLoad => '无法加载地图。';
+
+  @override
+  String get offlineMaps_startFailed => '无法开始下载';
+
+  @override
+  String get offlineMaps_restartFailed => '无法继续下载';
+
+  @override
+  String get offlineMaps_installFailed => '无法安装地图';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => '驱动器已被移除';
+
+  @override
+  String get terms_title => '社区准则';
+
+  @override
+  String get terms_body =>
+      'MeshTrax 让你通过去中心化的 LoRa 网状网络收发消息。继续即表示你同意我们的使用条款：\n\n• 不得发布令人反感、辱骂、骚扰或违法的内容。\n• 对此类内容和行为零容忍。\n• 你可以在任何消息上举报内容并屏蔽用户。\n\n内容在设备之间直接传递；开发者不托管也不控制这些内容，但会处理举报。完整条款见“设置 → 隐私”。';
+
+  @override
+  String get terms_decline => '拒绝';
+
+  @override
+  String get terms_agree => '同意';
+
+  @override
+  String get report_noEmailApp => '没有可用于发送举报的电子邮件应用。';
+
+  @override
+  String get offlineMaps_fileMissing => '找不到已下载的文件';
+
+  @override
+  String get offlineMaps_checkFailed => '文件未通过检查';
+
+  @override
+  String get offlineMaps_notOnDrive => '驱动器上没有此文件';
+
+  @override
+  String get offlineMaps_copyFailed => '无法从驱动器复制';
+
+  @override
+  String get offlineMaps_couldNotCheck => '无法检查已下载的文件';
+
+  @override
+  String get offlineMaps_noConnection => '无法连接到服务器';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => '存储或网络错误';
+
+  @override
+  String get offlineMaps_badAddress => '下载地址无效';
+
+  @override
+  String get offlineMaps_resumeFailed => '无法从中断处继续下载';
+
+  @override
+  String get offlineMaps_unknownError => '未知错误';
+
+  @override
+  String get offlineMaps_fileInstallFailed => '无法安装已下载的文件';
+
+  @override
+  String get healthRule_radioNameTitle => '电台仍在使用默认名称';
+
+  @override
+  String get healthRule_radioNameWhy => '你的电台仍在使用默认名称，也就是一串字母和数字，别人无法知道你是谁。';
+
+  @override
+  String get healthRule_radioFrequencyTitle => '电台未使用地区预设';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      '电台的设置与应用中的任何地区预设都不匹配。如果你所在的本地网络使用某个预设，你可能听不到它，它也可能听不到你。';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle => '电台仍在使用出厂频率';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      '在欧盟、英国和瑞士以外，请选择你所在地区的预设，这样才能听到本地网络，也能被它听到。如果这已经与你的本地网络一致，请点按“不再显示”。';
+
+  @override
+  String get healthRule_radioPositionTitle => '电台没有位置';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS 已关闭';
+
+  @override
+  String get healthRule_radioGpsFix => '打开 GPS。';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle => '自动添加用户已关闭';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      '你听到的人不会保存到电台中，而电台只能读取已保存联系人的私信。新的人在你添加之前无法联系到你。';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix => '打开自动添加用户。';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle => '自动添加转发节点已开启';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      '每听到一个转发节点，都会占用电台有限的联系人列表中的一个位置，留给人的位置就更少了。应用仍会列出它听到的转发节点，需要时你可以添加。';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix => '关闭自动添加转发节点。';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle => '自动添加房间服务器已开启';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      '每听到一个房间服务器，都会占用电台有限的联系人列表中的一个位置，留给人的位置就更少了。应用仍会列出它听到的房间服务器，你可以只添加自己用的。';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix => '关闭自动添加房间服务器。';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle => '自动添加传感器已开启';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      '每听到一个传感器，都会占用电台有限的联系人列表中的一个位置，留给人的位置就更少了。应用仍会列出它听到的传感器，你可以只添加自己用的。';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix => '关闭自动添加传感器。';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle => '覆盖最旧联系人已关闭';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      '联系人列表满了以后，新联系人不会被保存。此设置会替换最旧的非收藏联系人来腾出位置。被替换的联系人在其消息读完后会从你的聊天中消失，但消息会保留。回复后它会被重新添加。';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix => '打开覆盖最旧联系人。';
+
+  @override
+  String get healthRule_radioClientRepeatTitle => '此电台正在转发其他人的流量';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      '客户端转发已开启。连接手机的电台进行转发，会给网络增加噪声，也会更快耗电。';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle => '电台使用 1 字节转发节点代码';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      '因为太多转发节点共用同一个 1 字节代码，Pathfinder 无法从中学习，所以无法正常工作。请改用 2 字节代码。固件早于 1.14 的转发节点不会转发这种代码。';
+
+  @override
+  String get healthRule_radioPathHashWidthFix => '将此电台改为 2 字节转发节点代码。';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return '电台固件早于 $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      '新固件修复了错误，并增加了本应用可以使用的功能。更新需要一台装有 Chrome 或 Edge 的电脑。';
+
+  @override
+  String get healthRule_firmwareFlasher => '打开固件刷写工具';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle => '此电台无法转发，因此 TRAX 模式无法使用';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'TRAX 模式需要电台为小组转发，这需要 1.13 或更新的固件。野外没有网络可以更新，请在出发前更新。';
+
+  @override
+  String get healthRule_radioClockTitle => '电台时钟偏差很大';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      '电台会在自己的广播和最后一次听到每个联系人的时间上使用自己的时间。时钟偏差很大时，其他电台可能会为你显示错误的时间，还可能忽略你的广播。';
+
+  @override
+  String get healthRule_radioClockFix => '按此设备设置电台时钟。';
+
+  @override
+  String get healthRule_radioClockAhead => '电台时钟比此设备快。固件不会把时钟往回调，所以应用无法修复这一点。';
+
+  @override
+  String get healthRule_radioContactsFullTitle => '联系人表快满了';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      '电台的联系人列表满了以后，除非覆盖最旧的非收藏联系人，否则无法添加任何新的人。';
+
+  @override
+  String get healthRule_radioStorageFullTitle => '电台存储空间快满了';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      '电台把联系人和设置保存在一块很小的闪存中。存满后，保存可能会失败。';
+
+  @override
+  String get healthRule_radioBatteryLowTitle => '电台电量低';
+
+  @override
+  String get healthRule_radioChannelsTitle => '频道槽位需要处理';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      '有两个槽位使用同一个密钥、有密钥的槽位没有名称，或者两个频道在空中看起来一样。详情列在下方。';
+
+  @override
+  String get healthRule_radioSecondAppTitle => '似乎有另一个应用正在使用此电台';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      '消息和设置可能会混乱。请关闭另一个应用。此警告会一直显示，直到你重新连接。';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle => '附近的转发节点只转发带区域的消息';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      '最近回应你的 Discover 的转发节点不会转发没有区域的消息，例如 Public 中的消息。请把你的频道放到它们承载的区域中：设置 → 区域里列出了这些区域。';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle => '频道的区域在附近没有转发';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      '最近回应你的 Discover 的转发节点都不承载这些区域，因此这些频道的消息只能传到范围内的电台。';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle => '允许使用移动数据下载';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => '仅通过 Wi-Fi 下载。';
+
+  @override
+  String get healthRule_appMapThemeTitle => '地图主题';
+
+  @override
+  String get healthRule_appMapThemeFix => '使用浅色地图主题。';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => '通知已关闭';
+
+  @override
+  String get healthRule_appNotificationsOffWhy => '除非应用处于打开状态，否则你不会知道有新消息。';
+
+  @override
+  String get healthRule_appNotificationsOffFix => '打开通知。';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle => '此设备正在阻止通知';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'MeshTrax 中的通知已开启，但此设备没有允许全部通知，因此部分或全部通知不会显示。';
+
+  @override
+  String get healthRule_appSosDndTitle => 'SOS 警报无法穿透勿扰模式';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      '如果小组中有人在夜里发送 SOS，而这部手机处于勿扰模式，手机会让它保持静音，甚至根本不显示，所以不会把你叫醒。请允许 SOS 警报覆盖勿扰模式。';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle => '闹钟音量已关闭或过低';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'SOS 警报使用这部手机的闹钟音量响铃，也就是闹钟所用的音量，而不是铃声或媒体音量。如果它已关闭或过低，夜里的 SOS 可能叫不醒你。';
+
+  @override
+  String get healthRule_appNotifyDmTitle => '私信通知已关闭';
+
+  @override
+  String get healthRule_appNotifyDmWhy => '除非应用处于打开状态，否则你不会知道有人给你发了私信。';
+
+  @override
+  String get healthRule_appNotifyDmFix => '打开私信通知。';
+
+  @override
+  String get healthRule_appNotifyChannelTitle => '频道消息通知已关闭';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      '除非应用处于打开状态，否则你不会知道频道中有新消息。如果某个频道太热闹，请改为将该频道静音。';
+
+  @override
+  String get healthRule_appNotifyChannelFix => '打开频道消息通知。';
+
+  @override
+  String get healthRule_appNotifyMentionTitle => '提及通知已关闭';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      '有人提及你或回复你时，你不会知道。打开后，即使在已静音的频道中你也会收到通知。';
+
+  @override
+  String get healthRule_appNotifyMentionFix => '打开提及通知。';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle => '广播通知已开启';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      '每听到一个新的电台或转发节点，你都会收到通知，在繁忙的网络中很快就会积累很多。';
+
+  @override
+  String get healthRule_appNotifyAdvertFix => '关闭广播通知。';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle => 'Public 频道正在向你发送通知';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      '网络中的任何人都可以在 Public 发帖，所以它可能经常通知你。将它静音，并保持提及通知开启：有人在跟你说话或谈论你时，你仍然会知道。';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix => '将 Public 频道静音。';
+
+  @override
+  String get healthRule_appMessageTracingTitle => '消息追踪已关闭';
+
+  @override
+  String get healthRule_appMessageTracingFix => '打开消息追踪。';
+
+  @override
+  String get healthRule_appDmRetriesTitle => '私信的尝试次数太少';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      '尝试次数少于 4 次时，私信会先按路由尝试一次，然后应用就会向整个网络泛洪。设为 4 或 5 次时，如果应用有可尝试的路由，私信可以先按路由进行第二次尝试，因此会有更多消息无需泛洪即可送达。如果没有，额外的尝试会泛洪。';
+
+  @override
+  String get healthRule_appDmRetriesFix => '将私信尝试次数设为 4 次。';
+
+  @override
+  String get healthRule_appChannelRetriesTitle => '频道消息重试';
+
+  @override
+  String get healthRule_appChannelRetriesFix => '将频道消息重试次数设为 1 次。';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle => '给未被听到的频道消息更多尝试';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      '当你的电台没有听到任何转发节点转发某条频道消息时，MeshTrax 最多会再发送一次。开启“通过观测站确认发送”后，它会先询问观测站服务器，并且从不重发观测站已听到的消息，因此额外的尝试只会用于真正没有发出去的消息。“修复”会把频道重试次数设为 2 次。';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix => '将频道消息重试次数设为 2 次。';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle => '新聊天不会设为收藏';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      '联系人列表满了以后，电台可能会覆盖非收藏的联系人。开始聊天时把对方设为收藏，就能让他们留在电台上。';
+
+  @override
+  String get healthRule_appAutoFavoriteFix => '自动将新聊天设为收藏。';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle => '聊天会在最新消息处打开';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      '有未读消息的聊天会在最新的一条处打开，因此你可能错过之前的消息。跳转到最早的未读消息后，会从你尚未读过的第一条开始。';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix => '打开跳转到最早的未读消息。';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle => '频道中的发送者名称都是同一种颜色';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      '给每个发送者分配自己的颜色，能让你在热闹的频道里更容易看出谁说了什么。';
+
+  @override
+  String get healthRule_appSenderNameColorsFix => '打开彩色发送者名称。';
+
+  @override
+  String get healthRule_appTextFormattingTitle => '文本格式已关闭';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      '消息会显示原始字符，例如 **粗体**，而不是它们所代表的格式。';
+
+  @override
+  String get healthRule_appTextFormattingFix => '打开文本格式。';
+
+  @override
+  String get healthRule_appAutoConnectTitle => '自动连接上次的电台已关闭';
+
+  @override
+  String get healthRule_appAutoConnectFix => '打开自动连接上次的电台。';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle => '每次连接都会完整下载联系人';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      '应用每次连接时都会下载你的完整联系人列表，联系人有几百个时可能需要 25 秒。增量同步只请求变化的部分，所以重新连接会快得多。';
+
+  @override
+  String get healthRule_appIncrementalSyncFix => '打开增量同步联系人。';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder 已关闭';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      '你的电台为每个联系人只记住一条路由，这条路由失败时就会向整个网络泛洪。Pathfinder 会从电台听到的所有内容中学习路由，先尝试最好的路由，只把泛洪作为最后手段。它需要监听几个小时才能发挥作用，在学会某条路由之前，发给该联系人的消息会泛洪。';
+
+  @override
+  String get healthRule_appPathfinderFix => '打开 Pathfinder。';
+
+  @override
+  String get healthRule_appDebugLogTitle => '应用调试日志已开启';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      '调试日志在内存和文件中最多保存 20,000 行。除非你在排查问题，否则请将其关闭。';
+
+  @override
+  String get healthRule_appDebugLogFix => '关闭调试日志。';
+
+  @override
+  String get healthRule_appBatterySleepTitle => '你的手机可能会让 MeshTrax 休眠';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      '这部手机可能会为了省电而停止后台应用，从而断开与电台的连接。屏幕关闭时，消息可能会停止送达。';
 }

@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import '../connector/meshcore_protocol.dart';
 import '../helpers/firmware_version.dart';
+import '../l10n/app_localizations.dart';
+import '../services/notification_service.dart';
 import 'contact.dart';
 import 'contact_note.dart';
 
@@ -222,25 +224,29 @@ class DeviceBackup {
     this.contacts = const [],
   });
 
-  /// Plain-words labels of the settings this backup does not carry.
-  List<String> get notSaved => [
-    if (telemetryBase == null) 'telemetry sharing',
-    if (advertLocPolicy == null) 'location in adverts',
-    if (multiAcks == null) 'multiple acks',
-    if (autoAddChat == null) 'contact auto-add',
-    if (autoAddMaxHops == null) 'auto-add hop limit',
-    if (clientRepeat == null) 'client repeat',
-    if (pathHashMode == null) 'path hash size',
-    if (!hasFloodScope) 'default flood scope',
-    if (tuning == null) 'tuning',
-    if (cliSettings.isEmpty &&
-        firmwareSupports(
-          RadioSetting.cliSettings,
-          firmwareVerCode,
-          firmwareVersion,
-        ))
-      'command-line settings',
-  ];
+  /// Plain-words labels of the settings this backup does not carry, in the
+  /// app's language.
+  List<String> get notSaved {
+    final l10n = lookupAppLocalizations(NotificationService().locale);
+    return [
+      if (telemetryBase == null) l10n.backup_notSavedTelemetry,
+      if (advertLocPolicy == null) l10n.backup_notSavedAdvertLocation,
+      if (multiAcks == null) l10n.backup_notSavedMultiAcks,
+      if (autoAddChat == null) l10n.backup_notSavedAutoAdd,
+      if (autoAddMaxHops == null) l10n.backup_notSavedAutoAddHops,
+      if (clientRepeat == null) l10n.backup_notSavedClientRepeat,
+      if (pathHashMode == null) l10n.backup_notSavedPathHash,
+      if (!hasFloodScope) l10n.backup_notSavedFloodScope,
+      if (tuning == null) l10n.backup_notSavedTuning,
+      if (cliSettings.isEmpty &&
+          firmwareSupports(
+            RadioSetting.cliSettings,
+            firmwareVerCode,
+            firmwareVersion,
+          ))
+        l10n.backup_notSavedCli,
+    ];
+  }
 
   Map<String, dynamic> toJson() => {
     'firmwareVersion': firmwareVersion,

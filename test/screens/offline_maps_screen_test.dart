@@ -11,9 +11,12 @@ import 'package:traxmap/traxmap.dart';
 
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
+import 'package:meshtrax/l10n/l10n.dart';
+import 'package:meshtrax/screens/offline_maps/offline_maps_ui.dart';
 import 'package:meshtrax/screens/offline_maps_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/map_packs_service.dart';
+import 'package:meshtrax/services/routing_service.dart';
 
 import '../../packages/traxmap/test/support/fake_pmtiles.dart';
 import '../helpers/map_fakes.dart';
@@ -87,6 +90,7 @@ void main() {
     WidgetTester tester, {
     required Size size,
     String? region,
+    Locale locale = const Locale('en'),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -103,8 +107,8 @@ void main() {
           ChangeNotifierProvider<MapPacksService>.value(value: maps),
         ],
         child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          locale: locale,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: OfflineMapsScreen(initialRegionPath: region),
         ),
@@ -289,6 +293,135 @@ void main() {
     downloader.emit(PackDownload(osm, PackDownloadState.canceled));
     await tester.pumpAndSettle();
     expect(find.text('Download failed: Not enough storage'), findsNothing);
+  });
+
+  testWidgets('a failed download says why in the app language', (tester) async {
+    final osm = maps.index!.packs.firstWhere(
+      (e) => e.id == 'us-rhode-island-osm',
+    );
+    downloader.emit(
+      PackDownload(
+        osm,
+        PackDownloadState.failed,
+        error: BackgroundPackDownloader.startError,
+      ),
+    );
+    await open(tester, size: const Size(400, 900), locale: const Locale('de'));
+    await tester.tap(find.widgetWithText(Tab, 'Heruntergeladen'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Download fehlgeschlagen: Der Download konnte nicht gestartet werden',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a download with no connection says so in the app language', (
+    tester,
+  ) async {
+    final osm = maps.index!.packs.firstWhere(
+      (e) => e.id == 'us-rhode-island-osm',
+    );
+    downloader.emit(
+      PackDownload(
+        osm,
+        PackDownloadState.failed,
+        error: BackgroundPackDownloader.connectionError,
+      ),
+    );
+    await open(tester, size: const Size(400, 900), locale: const Locale('de'));
+    await tester.tap(find.widgetWithText(Tab, 'Heruntergeladen'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Download fehlgeschlagen: Keine Verbindung zum Server'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a failed pack in a region says why in the app language', (
+    tester,
+  ) async {
+    final osm = maps.index!.packs.firstWhere(
+      (e) => e.id == 'us-rhode-island-osm',
+    );
+    downloader.emit(
+      PackDownload(
+        osm,
+        PackDownloadState.failed,
+        error: BackgroundPackDownloader.fileSystemError,
+      ),
+    );
+    await open(
+      tester,
+      size: const Size(400, 900),
+      region: 'north-america/us/rhode-island',
+      locale: const Locale('de'),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(PackRow),
+        matching: find.text(
+          'Download fehlgeschlagen: Speicher- oder Netzwerkfehler',
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a file that would not install says why in the app language', (
+    tester,
+  ) async {
+    const region = 'north-america/us/rhode-island';
+    downloader.emit(
+      PackDownload(
+        DownloadFile(
+          id: RoutingService.downloadId(region),
+          name: 'Trail routing',
+          region: region,
+          url: Uri.parse('https://maps.example/dev/routing/b1/ri.tar.gz'),
+          bytes: 1000,
+          sha256: '0' * 64,
+          kind: RoutingService.downloadKind,
+        ),
+        PackDownloadState.failed,
+        error: MapPacksService.fileInstallError,
+      ),
+    );
+    await open(tester, size: const Size(400, 900), locale: const Locale('de'));
+    await tester.tap(find.widgetWithText(Tab, 'Heruntergeladen'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Download fehlgeschlagen: '
+        'Die heruntergeladene Datei konnte nicht installiert werden',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  test('each reason the downloaders name is worded in the app language', () {
+    final de = lookupAppLocalizations(const Locale('de'));
+    expect(
+      [
+        for (final error in [
+          BackgroundPackDownloader.checkError,
+          BackgroundPackDownloader.urlError,
+          BackgroundPackDownloader.resumeError,
+          BackgroundPackDownloader.unknownError,
+          'HTTP 416',
+        ])
+          downloadError(de, error),
+      ],
+      [
+        'Die heruntergeladene Datei konnte nicht geprüft werden',
+        'Ungültige Download-Adresse',
+        'Der Download konnte nicht dort fortgesetzt werden, wo er '
+            'unterbrochen wurde',
+        'Unbekannter Fehler',
+        'HTTP 416',
+      ],
+    );
   });
 
   testWidgets('a download with no region shows its name once', (tester) async {

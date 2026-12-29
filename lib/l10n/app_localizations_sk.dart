@@ -1002,7 +1002,7 @@ class AppLocalizationsSk extends AppLocalizations {
       'Pripojenie nebolo úspešné. Uistite sa, že zariadenie má nainštalovaný firmware USB Companion.';
 
   @override
-  String get usbFallbackDeviceName => 'Webový sériový zariadenie';
+  String get usbFallbackDeviceName => 'Sériové zariadenie USB';
 
   @override
   String get usbStatus_notConnected => 'Vyberte USB zariadenie';
@@ -5383,8 +5383,7 @@ class AppLocalizationsSk extends AppLocalizations {
   String get discoveredContacts_deleteContact => 'Zmazať kontakt';
 
   @override
-  String get discoveredContacts_deleteContactAll =>
-      'Zmazať všetky objavené kontakty';
+  String get discoveredContacts_deleteContactAll => 'Zmazať objavené kontakty';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11047,11 +11046,11 @@ class AppLocalizationsSk extends AppLocalizations {
       'Zobrazí obrázok pre odkazy na YouTube v chatoch, stiahnutý z YouTube';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'Automaticky prehrávať GIFy';
 
   @override
   String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+      'Vypnuté: GIF zobrazuje prvý obrázok, kým naň neklepnete';
 
   @override
   String get alert_warning => 'Meteorologická výstraha';
@@ -11545,4 +11544,1387 @@ class AppLocalizationsSk extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Konflikt kľúča s $names';
   }
+
+  @override
+  String get gif_cantLoad => 'GIF sa nedá načítať\nKlepnutím to skúste znova';
+
+  @override
+  String get gif_tapToLoad => 'Klepnutím načítate GIF';
+
+  @override
+  String get contacts_clockCorrected =>
+      'Hodiny odosielateľa idú nesprávne — zobrazuje sa čas prijatia';
+
+  @override
+  String get appSettings_privacy => 'Súkromie';
+
+  @override
+  String get appSettings_termsOfUse => 'Podmienky používania';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Žiadni zablokovaní používatelia. Podržte správu, ak chcete odosielateľa zablokovať alebo nahlásiť.';
+
+  @override
+  String get appSettings_blockedContact => 'Zablokovaný kontakt';
+
+  @override
+  String get appSettings_blockedChannelSender =>
+      'Zablokovaný odosielateľ v kanáli';
+
+  @override
+  String get appSettings_unblock => 'Odblokovať';
+
+  @override
+  String get appSettings_connection => 'Pripojenie';
+
+  @override
+  String get appSettings_autoConnect => 'Automaticky pripojiť pri spustení';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'Po otvorení aplikácie sa automaticky pripojí k poslednému zariadeniu Bluetooth. Ak chcete vybrať iné zariadenie, odpojte sa v ponuke.';
+
+  @override
+  String get appSettings_autoFavorite =>
+      'Automaticky pridať k obľúbeným pri chate';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Pri začatí chatu automaticky označí kontakt ako obľúbený. Rádio môže prepísať kontakt, ktorý nie je obľúbený, preto odporúčame nechať to zapnuté.';
+
+  @override
+  String get appSettings_autoFavoriteOn => 'Automatické obľúbené zapnuté';
+
+  @override
+  String get appSettings_autoFavoriteOff => 'Automatické obľúbené vypnuté';
+
+  @override
+  String get appSettings_inlineGifs => 'GIFy v chate';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'Zobrazí odkazy Giphy v chate ako animované GIFy';
+
+  @override
+  String get appSettings_gifsAsLinks => 'Posielať GIFy ako odkazy';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'Namiesto kódu g: pošle https odkaz na Giphy. Ľudia s aplikáciami, ktoré kódy g: nevedia prečítať, si GIF pozrú klepnutím na odkaz.';
+
+  @override
+  String get signal_wait => 'Čakajte';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Reakcia: $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'Poslal(a) GIF';
+
+  @override
+  String get notification_sentDrawing => 'Poslal(a) kresbu';
+
+  @override
+  String get background_title => 'MeshTrax beží';
+
+  @override
+  String get background_text => 'Udržiava rádio pripojené';
+
+  @override
+  String get background_channelName => 'MeshTrax na pozadí';
+
+  @override
+  String get background_channelDescription =>
+      'Udržiava MeshTrax v chode na pozadí.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Odstráni objavené kontakty z tohto zariadenia.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Vrátane opakovačov';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Staršie ako $days dní',
+      few: 'Staršie ako $days dni',
+      one: 'Staršie ako 1 deň',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Objavené kontakty staršie ako $days dní boli zmazané.',
+      few: 'Objavené kontakty staršie ako $days dni boli zmazané.',
+      one: 'Objavené kontakty staršie ako 1 deň boli zmazané.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Všetky objavené kontakty';
+
+  @override
+  String get discoveredContacts_deletedAll =>
+      'Všetky objavené kontakty boli zmazané.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: 'Zlyhalo $failed z $total: $first',
+      few: 'Zlyhali $failed z $total: $first',
+      one: 'Zlyhala 1 z $total: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Opakuje sa ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return 'cez $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Neznámy [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 'napr. ab12';
+
+  @override
+  String get common_unknown => 'Neznámy';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'Záloha prerušená: rádio nie je pripojené';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'Záloha prerušená: $step sa nedokončila včas';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'synchronizácia kanálov';
+
+  @override
+  String get backup_stepContactSync => 'synchronizácia kontaktov';
+
+  @override
+  String get backup_stepFullContactSync => 'úplná synchronizácia kontaktov';
+
+  @override
+  String get restore_identityNotAccepted => 'Kľúč identity rádia nebol prijatý';
+
+  @override
+  String restore_notAccepted(String what) {
+    return 'Neprijaté: $what';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return 'Príkaz „$command“ nebol prijatý';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'Na príkaz „$command“ neprišla odpoveď';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'Kanál „$name“ nebol prijatý';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'Slot kanála $slot nebol prijatý';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'Slot kanála $slot nebol vyprázdnený';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'Kontakt „$name“ nebol prijatý';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'Rádio včas nepotvrdilo obnovenú identitu';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'Zoznam kontaktov sa ešte synchronizoval, keď sa obnova skončila';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'Slot $slot má kľúč, ale nemá názov.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Duplicitný kanál: sloty $slots majú rovnaký kľúč ($name). Odstráňte nadbytočný slot.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Kanály $names majú rovnaký vysielací hash — doručovanie funguje, ale dekódovanie je pomalšie a pre odpočúvajúcich vyzerá prevádzka rovnako.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'nie je v zálohe';
+
+  @override
+  String get restore_whyUnsupported => 'firmvér tohto rádia to nepodporuje';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'toto rádio ho vie iba zapnúť alebo vypnúť a záloha povoľuje niektoré typy, iné nie';
+
+  @override
+  String get restore_whyNoWifi => 'toto rádio nemá WiFi';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'Opakovanie klientom bolo vypnuté: uložená frekvencia opakovanie nepovoľuje';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Heslo WiFi (zálohy ho nikdy neuchovávajú: zadajte ho v nastaveniach WiFi a potom reštartujte rádio)';
+
+  @override
+  String get restore_labelRadioSettings => 'Nastavenia rádia';
+
+  @override
+  String get restore_labelTxPower => 'Vysielací výkon';
+
+  @override
+  String get restore_labelPathHashSize => 'Veľkosť hashu cesty';
+
+  @override
+  String get restore_labelTelemetryAdvert => 'Nastavenia telemetrie a oznámení';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Nastavenia automatického pridávania kontaktov';
+
+  @override
+  String get restore_labelFloodScope => 'Predvolený región záplavových paketov';
+
+  @override
+  String get restore_labelTuning => 'Nastavenia ladenia';
+
+  @override
+  String restore_labelSetting(String key) {
+    return 'Nastavenie $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Opakovanie klientom';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Zdieľanie telemetrie';
+
+  @override
+  String get restore_labelAutoAdd => 'Automatické pridávanie kontaktov';
+
+  @override
+  String get restore_labelAutoAddHops =>
+      'Limit skokov pre automatické pridávanie';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Nastavenia rádia $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Nastavenia príkazového riadku';
+
+  @override
+  String get restore_labelWifi => 'WiFi';
+
+  @override
+  String get backup_notSavedTelemetry => 'zdieľanie telemetrie';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'poloha v oznámeniach';
+
+  @override
+  String get backup_notSavedMultiAcks => 'viacnásobné potvrdenia';
+
+  @override
+  String get backup_notSavedAutoAdd => 'automatické pridávanie kontaktov';
+
+  @override
+  String get backup_notSavedAutoAddHops =>
+      'limit skokov pre automatické pridávanie';
+
+  @override
+  String get backup_notSavedClientRepeat => 'opakovanie klientom';
+
+  @override
+  String get backup_notSavedPathHash => 'veľkosť hashu cesty';
+
+  @override
+  String get backup_notSavedFloodScope =>
+      'predvolený región záplavových paketov';
+
+  @override
+  String get backup_notSavedTuning => 'ladenie';
+
+  @override
+  String get backup_notSavedCli => 'nastavenia príkazového riadku';
+
+  @override
+  String get settings_infoFirmwareVersion => 'Verzia firmvéru';
+
+  @override
+  String get settings_infoProtocolVersion => 'Verzia protokolu';
+
+  @override
+  String get settings_infoTransportType => 'Typ pripojenia';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Aktuálny vysielací výkon';
+
+  @override
+  String get settings_infoMaxTxPower => 'Maximálny vysielací výkon';
+
+  @override
+  String get settings_infoFrequency => 'Frekvencia';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Rozptylový faktor (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Kódovací pomer (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Veľkosť hashu cesty';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Nastavte veľkosť hashu cesty (1 – 2 bajty)';
+
+  @override
+  String get settings_forgetRoutes => 'Zabudnúť všetky trasy';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Každú trasu sa naučí znova pri aktuálnej veľkosti hashu cesty. Ďalšia správa každému kontaktu raz pôjde záplavou.';
+
+  @override
+  String get settings_purgeContacts => 'Vyčistiť kontakty';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'Odstrániť zo zariadenia kontakty, ktoré nie sú obľúbené';
+
+  @override
+  String get settings_backUp => 'Zálohovať toto rádio';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'Uložiť do súboru identitu, nastavenia, kanály a kontakty rádia aj nastavenia aplikácie';
+
+  @override
+  String get settings_restore => 'Obnoviť toto rádio';
+
+  @override
+  String get settings_restoreSubtitle => 'Nastaviť rádio zo súboru zálohy';
+
+  @override
+  String get settings_noLearnedRoutes => 'Rádio nemá žiadne naučené trasy.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'Rádio uchováva $routes naučených trás',
+      many: 'Rádio uchováva $routes naučenej trasy',
+      few: 'Rádio uchováva $routes naučené trasy',
+      one: 'Rádio uchováva 1 naučenú trasu',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes bajtmi',
+      many: '$bytes bajtu',
+      few: '$bytes bajtmi',
+      one: '1 bajtom',
+    );
+    return '$_temp0, každú s veľkosťou hashu, s akou sa ju naučilo. Ak ich zabudnete, ďalšia správa každému kontaktu raz pôjde záplavou a trasu sa naučí znova s $_temp1.';
+  }
+
+  @override
+  String get settings_forget => 'Zabudnúť';
+
+  @override
+  String get settings_forgettingRoutes => 'Zabúdanie trás…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zabudnutých $count trás.',
+      many: 'Zabudnutých $count trasy.',
+      few: 'Zabudnuté $count trasy.',
+      one: 'Zabudnutá 1 trasa.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Vyberte počet bajtov na skok. Väčší hash znižuje kolízie, ale aj maximálny počet skokov (1 bajt ≈ 64 skokov, 2 bajty ≈ 32 skokov).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bajtov',
+      many: '$count bajtu',
+      few: '$count bajty',
+      one: '1 bajt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated =>
+      'Veľkosť hashu cesty bola aktualizovaná.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'Týmto sa odstránia kontakty z pamäte zariadenia. Bez zálohy sa to nedá vrátiť späť.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Vrátane obľúbených';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Ak je začiarknuté, odstránia sa aj kontakty s hviezdičkou.';
+
+  @override
+  String get settings_purge => 'Vyčistiť';
+
+  @override
+  String get settings_backUpConfirmTitle => 'Zálohovať toto rádio?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'Záloha ukladá identitu, názov, nastavenia rádia, kanály a kontakty rádia a tiež nastavenia tejto aplikácie.\n\nSúbor obsahuje súkromný kľúč rádia, kľúče kanálov a uložené heslá opakovačov. Ktokoľvek so súborom môže čítať vaše správy a odosielať ako toto rádio, preto ho uložte na bezpečné miesto.\n\nUkladajú sa len nastavenia, ktoré hlási firmvér tohto rádia. Nastavenia, ktoré existujú len na vlastnej obrazovke rádia (napríklad bzučiak), zahrnuté nie sú.';
+
+  @override
+  String get settings_backUpAction => 'Zálohovať';
+
+  @override
+  String get settings_backupReadingSettings =>
+      'Načítavajú sa nastavenia rádia...';
+
+  @override
+  String get settings_backingUp => 'Zálohovanie';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Načítava sa kontakt $done z $total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'Zálohovanie zlyhalo: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'Záloha uložená do: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'neznáma verzia';
+
+  @override
+  String get settings_backupSavedNoKey => 'Záloha uložená bez kľúča identity';
+
+  @override
+  String get settings_backupSaved => 'Záloha uložená';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'Firmvér tohto rádia nedovoľuje exportovať kľúč identity. Obnovenie tejto zálohy nastaví rádio s novou identitou a vaše kontakty ho budú musieť najprv počuť, kým mu budú môcť písať.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'Firmvér tohto rádia ($firmware) tieto nastavenia nehlási, preto sa neuložili: $settings. Obnovenie tejto zálohy ich ponechá tak, ako sú v rádiu.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'Údaje zálohy sa nepodarilo načítať. Skontrolujte, či ide o platný súbor zálohy MeshTrax.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Obnovuje sa $count kontaktov...',
+      many: 'Obnovuje sa $count kontaktu...',
+      few: 'Obnovujú sa $count kontakty...',
+      one: 'Obnovuje sa 1 kontakt...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => 'Kontakty boli úspešne obnovené.';
+
+  @override
+  String get settings_restoreConfirmTitle => 'Obnoviť toto rádio?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kontaktmi',
+      many: '$contacts kontaktu',
+      few: '$contacts kontaktmi',
+      one: '1 kontaktom',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanálmi',
+      many: '$channels kanála',
+      few: '$channels kanálmi',
+      one: '1 kanálom',
+    );
+    return 'Záloha „$name“ s $_temp0 a $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kontaktmi',
+      many: '$contacts kontaktu',
+      few: '$contacts kontaktmi',
+      one: '1 kontaktom',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanálmi',
+      many: '$channels kanála',
+      few: '$channels kanálmi',
+      one: '1 kanálom',
+    );
+    return 'Záloha „$name“ z $made s $_temp0 a $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'Toto nahradí všetko v pripojenom rádiu — identitu, názov, nastavenia rádia, kanály a kontakty. Nedá sa to vrátiť späť.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'Toto nahradí všetko v pripojenom rádiu — identitu, názov, nastavenia rádia, kanály a kontakty. Nastavenia tejto aplikácie môžete tiež prepísať tými zo zálohy. Nedá sa to vrátiť späť.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'Táto záloha nemá kľúč identity, preto si rádio ponechá súčasnú identitu.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'Záloha pochádza z rádia s novším firmvérom ($backup) než toto ($radio). Nastavenia, ktoré toto rádio nemá, zostanú bez zmeny.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Len rádio';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Rádio + nastavenia aplikácie';
+
+  @override
+  String get settings_restoreAction => 'Obnoviť';
+
+  @override
+  String get settings_restoreStarting => 'Spúšťa sa...';
+
+  @override
+  String get settings_restoring => 'Obnovovanie';
+
+  @override
+  String get settings_restoreStepIdentity => 'Obnovuje sa identita...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Zapisujú sa nastavenia ($done z $total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Zapisujú sa kanály ($done z $total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'Odstraňujú sa kontakty, ktoré nie sú v zálohe ($done z $total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Zapisujú sa kontakty ($done z $total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'Rádio sa načítava znova...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'Obnova zlyhala: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kontaktov',
+      many: '$contacts kontaktu',
+      few: '$contacts kontakty',
+      one: '1 kontakt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanálov',
+      many: '$channels kanála',
+      few: '$channels kanály',
+      one: '1 kanál',
+    );
+    return 'Obnovené: $_temp0 a $_temp1.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'Rádio teraz používa identitu zo zálohy. Ak je pôvodné rádio stále nastavené, nechajte zapnuté iba jedno z nich.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'Firmvér tohto rádia nedovoľuje importovať kľúč identity, preto si ponechá vlastnú identitu.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'Záloha nemá kľúč identity, preto si rádio ponechá vlastnú identitu.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Z rádia bolo odstránených $count kontaktov, ktoré neboli v zálohe.',
+      many: 'Z rádia bolo odstránených $count kontaktu, ktoré neboli v zálohe.',
+      few: 'Z rádia boli odstránené $count kontakty, ktoré neboli v zálohe.',
+      one: 'Z rádia bol odstránený 1 kontakt, ktorý nebol v zálohe.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kanálov sa do tohto rádia nezmestilo a bolo vynechaných.',
+      many: '$count kanála sa do tohto rádia nezmestilo a bolo vynechaných.',
+      few: '$count kanály sa do tohto rádia nezmestili a boli vynechané.',
+      one: '1 kanál sa do tohto rádia nezmestil a bol vynechaný.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Problémy:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Ponechané bez zmeny:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Reštartujte aplikáciu, aby sa použili všetky obnovené nastavenia.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'Obnova sa skončila s problémami';
+
+  @override
+  String get settings_restoreComplete => 'Obnova dokončená';
+
+  @override
+  String get settings_restoreRestartRadio => 'Reštartovať rádio';
+
+  @override
+  String get settings_restoreDone => 'Hotovo';
+
+  @override
+  String get nearby_listening => 'Počúva sa...';
+
+  @override
+  String get nearby_repeater => 'Opakovač';
+
+  @override
+  String get nearby_up => '↑ Hore';
+
+  @override
+  String get nearby_down => '↓ Dole';
+
+  @override
+  String get nearby_waiting => 'Čaká sa na odpovede...';
+
+  @override
+  String get nearby_noneHeard => 'Zatiaľ nebol počuť žiadny opakovač.';
+
+  @override
+  String get nearby_asking => 'Pýtajú sa opakovače, ktoré vás počujú...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zatiaľ odpovedalo $count opakovačov...',
+      many: 'Zatiaľ odpovedalo $count opakovača...',
+      few: 'Zatiaľ odpovedali $count opakovače...',
+      one: 'Zatiaľ odpovedal 1 opakovač...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Ťuknite na Discover a zistite, ktoré opakovače vás práve počujú.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Neodpovedal žiadny opakovač (pred $ago). Opakovače odpovedajú najviac 4-krát za 2 minúty, preto to skúste o chvíľu znova.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Odpovedalo $count opakovačov (pred $ago)',
+      many: 'Odpovedalo $count opakovača (pred $ago)',
+      few: 'Odpovedali $count opakovače (pred $ago)',
+      one: 'Odpovedal 1 opakovač (pred $ago)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'odpovedal pred $ago';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return 'počutý pred $ago';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count zdieľa $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'najbližší $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'bez polohy';
+
+  @override
+  String get nearby_notInContacts => 'Nie je v kontaktoch';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return 'Tento kód zdieľa $count kontaktov — nedá sa určiť ktorý';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Známy je len jeho kód — prihláste sa cez Discover';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name bol automaticky pridaný do kontaktov.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return '$name sa nepodarilo uložiť do kontaktov.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Kamera nie je podporovaná.\nPoužite tlačidlo galérie.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Prístup ku kamere bol zamietnutý.\nPovoľte prístup ku kamere v nastaveniach.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'Kamera nie je na tomto zariadení podporovaná.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Kameru sa nepodarilo spustiť.\n$details';
+  }
+
+  @override
+  String get map_failedToLoad => 'Mapu sa nepodarilo načítať.';
+
+  @override
+  String get offlineMaps_startFailed => 'Sťahovanie sa nepodarilo spustiť';
+
+  @override
+  String get offlineMaps_restartFailed => 'Sťahovanie sa nepodarilo obnoviť';
+
+  @override
+  String get offlineMaps_installFailed => 'Mapu sa nepodarilo nainštalovať';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'Jednotka bola odpojená';
+
+  @override
+  String get terms_title => 'Pravidlá komunity';
+
+  @override
+  String get terms_body =>
+      'MeshTrax vám umožňuje vymieňať si správy cez decentralizovanú sieť LoRa mesh. Pokračovaním súhlasíte s našimi Podmienkami používania:\n\n• Žiadny nevhodný, urážlivý, obťažujúci ani nezákonný obsah.\n• Voči takému obsahu a správaniu platí nulová tolerancia.\n• Z každej správy môžete nahlásiť obsah a zablokovať používateľa.\n\nObsah putuje priamo medzi zariadeniami; vývojár ho nehostí ani nekontroluje, ale na nahlásenia reaguje. Úplné podmienky nájdete v Nastavenia → Súkromie.';
+
+  @override
+  String get terms_decline => 'Odmietnuť';
+
+  @override
+  String get terms_agree => 'Súhlasím';
+
+  @override
+  String get report_noEmailApp =>
+      'Nie je k dispozícii žiadna e-mailová aplikácia na odoslanie nahlásenia.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Stiahnutý súbor chýba';
+
+  @override
+  String get offlineMaps_checkFailed => 'Súbor neprešiel kontrolou';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Súbor nie je na jednotke';
+
+  @override
+  String get offlineMaps_copyFailed => 'Z jednotky sa nepodarilo kopírovať';
+
+  @override
+  String get offlineMaps_couldNotCheck =>
+      'Stiahnutý súbor sa nepodarilo skontrolovať';
+
+  @override
+  String get offlineMaps_noConnection => 'Žiadne pripojenie k serveru';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Chyba úložiska alebo siete';
+
+  @override
+  String get offlineMaps_badAddress => 'Neplatná adresa na stiahnutie';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'V sťahovaní sa nepodarilo pokračovať tam, kde sa zastavilo';
+
+  @override
+  String get offlineMaps_unknownError => 'Neznáma chyba';
+
+  @override
+  String get offlineMaps_fileInstallFailed =>
+      'Stiahnutý súbor sa nepodarilo nainštalovať';
+
+  @override
+  String get healthRule_radioNameTitle => 'Rádio má stále predvolený názov';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Vaše rádio stále používa predvolený názov, reťazec písmen a číslic, takže nikto nevie, kto ste.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'Rádio nepoužíva regionálnu predvoľbu';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'Nastavenia rádia nezodpovedajú žiadnej regionálnej predvoľbe v aplikácii. Ak vaša miestna sieť používa predvoľbu, možno ju nebudete počuť alebo ona nebude počuť vás.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'Rádio je stále na výrobnej frekvencii';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Mimo EÚ, Spojeného kráľovstva a Švajčiarska si vyberte predvoľbu svojho regiónu, aby ste počuli miestnu sieť a ona počula vás. Ak to už zodpovedá vašej miestnej sieti, ťuknite na „Už nezobrazovať“.';
+
+  @override
+  String get healthRule_radioPositionTitle => 'Rádio nemá polohu';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS je vypnuté';
+
+  @override
+  String get healthRule_radioGpsFix => 'Zapnúť GPS.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'Automatické pridávanie používateľov je vypnuté';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Ľudia, ktorých počujete, sa do rádia neukladajú a rádio dokáže čítať priame správy len od uložených kontaktov. Niekto nový sa k vám nedostane, kým ho nepridáte.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Zapnúť automatické pridávanie používateľov.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'Automatické pridávanie opakovačov je zapnuté';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Každý opakovač, ktorý počujete, zaberie miesto v obmedzenom zozname kontaktov rádia, takže zostane menej miesta pre ľudí. Aplikácia tie, ktoré počuje, aj tak zobrazuje, takže môžete jeden pridať, keď ho budete potrebovať.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Vypnúť automatické pridávanie opakovačov.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'Automatické pridávanie serverov miestností je zapnuté';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Každý server miestnosti, ktorý počujete, zaberie miesto v obmedzenom zozname kontaktov rádia, takže zostane menej miesta pre ľudí. Aplikácia tie, ktoré počuje, aj tak zobrazuje, takže môžete pridať tie, ktoré používate.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Vypnúť automatické pridávanie serverov miestností.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Automatické pridávanie senzorov je zapnuté';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Každý senzor, ktorý počujete, zaberie miesto v obmedzenom zozname kontaktov rádia, takže zostane menej miesta pre ľudí. Aplikácia tie, ktoré počuje, aj tak zobrazuje, takže môžete pridať tie, ktoré používate.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Vypnúť automatické pridávanie senzorov.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'Prepisovanie najstaršieho kontaktu je vypnuté';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Keď je zoznam kontaktov plný, nové kontakty sa neukladajú. Toto nastavenie uvoľní miesto tak, že nahradí najstarší kontakt, ktorý nie je obľúbený. Nahradený kontakt zmizne z vašich četov, keď sú jeho správy prečítané, a správy zostanú. Odpoveď ho pridá späť.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Zapnúť prepisovanie najstaršieho kontaktu.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Toto rádio opakuje prevádzku iných';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'Opakovanie klientom je zapnuté. Rádio pripojené k telefónu, ktoré opakuje, pridáva do siete šum a rýchlejšie vybíja batériu.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'Rádio používa 1-bajtové kódy opakovačov';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder sa nemôže učiť z 1-bajtových kódov, pretože príliš veľa opakovačov má rovnaký, takže nebude fungovať správne. Prejdite na 2-bajtové kódy. Opakovače s firmvérom starším ako 1.14 ich ďalej neposielajú.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Prepnúť toto rádio na 2-bajtové kódy opakovačov.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'Firmvér rádia je starší ako $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Novší firmvér opravuje chyby a pridáva funkcie, ktoré táto aplikácia vie využiť. Na aktualizáciu potrebujete počítač s Chrome alebo Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher =>
+      'Otvoriť nástroj na nahratie firmvéru';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Toto rádio nedokáže preposielať, takže režim TRAX nebude fungovať';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'Režim TRAX potrebuje, aby rádio preposielalo pre skupinu, a na to treba firmvér 1.13 alebo novší. V teréne nie je internet na aktualizáciu, takže ho aktualizujte pred výletom.';
+
+  @override
+  String get healthRule_radioClockTitle => 'Hodiny rádia idú veľmi nepresne';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'Rádio dáva vlastný čas na svoje oznámenia a na údaj, kedy naposledy počulo každý kontakt. Keď hodiny idú veľmi nepresne, iné rádiá môžu pri vás ukazovať nesprávny čas a môžu ignorovať vaše oznámenia.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'Nastaviť hodiny rádia podľa tohto zariadenia.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'Hodiny rádia sa oproti tomuto zariadeniu predchádzajú. Firmvér hodiny späť neposúva, takže aplikácia to nedokáže opraviť.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'Tabuľka kontaktov je takmer plná';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Keď je zoznam kontaktov rádia plný, nedokáže pridať nikoho nového, iba ak prepíše najstarší kontakt, ktorý nie je obľúbený.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'Úložisko rádia je takmer plné';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'Rádio uchováva kontakty a nastavenia v malej pamäti flash. Keď sa zaplní, ukladanie môže zlyhať.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle => 'Batéria rádia je slabá';
+
+  @override
+  String get healthRule_radioChannelsTitle =>
+      'Sloty kanálov si vyžadujú pozornosť';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Dva sloty majú rovnaký kľúč, slot s kľúčom nemá názov alebo dva kanály vyzerajú vo vysielaní rovnako. Podrobnosti sú nižšie.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Zdá sa, že toto rádio používa iná aplikácia';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Správy a nastavenia sa môžu pomiešať. Zatvorte druhú aplikáciu. Toto upozornenie zostane, kým sa znova nepripojíte.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Opakovače v okolí opakujú len správy s regiónom';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'Opakovače, ktoré nedávno odpovedali na váš Discover, neposielajú ďalej správy bez regiónu, napríklad Public. Dajte svoje kanály do regiónu, ktorý nesú: Nastavenia → Regióny ich zobrazia.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'Región kanála sa v okolí nenesie';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Žiadny opakovač, ktorý nedávno odpovedal na váš Discover, tieto regióny nenesie, takže správy týchto kanálov sa nedostanú ďalej ako k rádiám v dosahu.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Sťahovanie je povolené cez mobilné dáta';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Sťahovať len cez Wi-Fi.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Motív mapy';
+
+  @override
+  String get healthRule_appMapThemeFix => 'Použiť svetlý motív mapy.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => 'Upozornenia sú vypnuté';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'O nových správach sa nedozviete, kým nie je aplikácia otvorená.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Zapnúť upozornenia.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Toto zariadenie blokuje upozornenia';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Upozornenia sú v MeshTrax zapnuté, ale toto zariadenie nepovoľuje všetky, takže niektoré alebo všetky sa nezobrazia.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'Upozornenia SOS sa nedostanú cez režim Nerušiť';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Ak niekto z vašej skupiny pošle v noci SOS, keď je tento telefón v režime Nerušiť, telefón ho stíši alebo ho vôbec nezobrazí, takže vás nezobudí. Povoľte upozorneniam SOS obísť režim Nerušiť.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'Hlasitosť budíka je vypnutá alebo nízka';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Upozornenie SOS zvoní hlasitosťou budíka tohto telefónu, tou, ktorú používa jeho budík, nie hlasitosťou zvonenia ani médií. Ak je vypnutá alebo nízka, SOS v noci vás nemusí zobudiť.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Upozornenia na priame správy sú vypnuté';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Nedozviete sa, že vám niekto poslal priamu správu, kým nie je aplikácia otvorená.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Zapnúť upozornenia na priame správy.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Upozornenia na správy v kanáloch sú vypnuté';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'O nových správach vo vašich kanáloch sa nedozviete, kým nie je aplikácia otvorená. Ak je kanál príliš rušný, stlmte radšej tento kanál.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Zapnúť upozornenia na správy v kanáloch.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Upozornenia na zmienky sú vypnuté';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Nedozviete sa, keď vás niekto spomenie alebo vám odpovie. Keď sú zapnuté, dozviete sa o tom aj v kanáloch, ktoré ste stlmili.';
+
+  @override
+  String get healthRule_appNotifyMentionFix => 'Zapnúť upozornenia na zmienky.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Upozornenia na oznámenia sú zapnuté';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Upozornenie dostanete zakaždým, keď je počuť nové rádio alebo opakovač, a v rušnej sieti sa to rýchlo nazbiera.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'Vypnúť upozornenia na oznámenia.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Kanál Public vám posiela upozornenia';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Do Public môže písať každý v sieti, takže vás môže upozorňovať často. Stlmte ho a nechajte upozornenia na zmienky zapnuté: stále sa dozviete, keď sa s vami alebo o vás niekto rozpráva.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix => 'Stlmiť kanál Public.';
+
+  @override
+  String get healthRule_appMessageTracingTitle => 'Sledovanie správ je vypnuté';
+
+  @override
+  String get healthRule_appMessageTracingFix => 'Zapnúť sledovanie správ.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'Priame správy majú príliš málo pokusov';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'Pri menej ako 4 pokusoch dostane priama správa jeden pokus po trase, kým ju aplikácia pošle záplavou do celej siete. Pri 4 alebo 5 môže najprv dostať druhý pokus po trase, ak má aplikácia nejakú na vyskúšanie, takže viac správ dorazí bez záplavy. Ak nie, ďalší pokus ide záplavou.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Nastaviť pokusy pre priame správy na 4.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle => 'Opakovania správ v kanáloch';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Nastaviť opakovania správ v kanáloch na 1.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Dať nepočutým správam v kanáloch viac pokusov';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Keď vaše rádio nepočuje žiadny opakovač posielať ďalej správu v kanáli, MeshTrax ju pošle znova najviac raz. So zapnutým „Kontrolovať odoslanie u pozorovateľov“ sa najprv opýta servera pozorovateľov a nikdy znova nepošle správu, ktorú pozorovateľ počul, takže ďalšie pokusy idú len správam, ktoré naozaj nevyšli. „Opraviť“ nastaví opakovania v kanáloch na 2.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Nastaviť opakovania správ v kanáloch na 2.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Nové čety sa neoznačujú ako obľúbené';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Keď je zoznam kontaktov plný, rádio môže prepísať kontakt, ktorý nie je obľúbený. Ak ľudí označíte ako obľúbených, keď s nimi začnete čet, zostanú v rádiu.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Automaticky označovať nové čety ako obľúbené.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Čety sa otvárajú pri najnovšej správe';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Čet s neprečítanými správami sa otvorí pri najnovšej, takže tie predtým môžete prehliadnuť. Skok na najstaršiu neprečítanú vás privedie k prvej, ktorú ste ešte nečítali.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Zapnúť skok na najstaršiu neprečítanú správu.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Všetci odosielatelia v kanáli majú rovnakú farbu mena';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Keď má každý odosielateľ vlastnú farbu, v rušnom kanáli ľahšie vidíte, kto čo povedal.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Zapnúť farebné mená odosielateľov.';
+
+  @override
+  String get healthRule_appTextFormattingTitle =>
+      'Formátovanie textu je vypnuté';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Správy ukazujú surové znaky, napríklad **tučné**, namiesto formátovania, ktoré predstavujú.';
+
+  @override
+  String get healthRule_appTextFormattingFix => 'Zapnúť formátovanie textu.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Automatické pripojenie k poslednému rádiu je vypnuté';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Zapnúť automatické pripojenie k poslednému rádiu.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Kontakty sa pri každom pripojení sťahujú celé';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Pri každom pripojení aplikácia stiahne celý váš zoznam kontaktov, čo môže pri niekoľkých stovkách kontaktov trvať 25 sekúnd. Prírastková synchronizácia sa pýta len na zmeny, takže opätovné pripojenie je oveľa rýchlejšie.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Zapnúť prírastkovú synchronizáciu kontaktov.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder je vypnutý';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Vaše rádio si pamätá jednu trasu ku každému kontaktu a zaplaví celú sieť, keď táto trasa zlyhá. Pathfinder sa učí trasy zo všetkého, čo rádio počuje, najprv skúša tie najlepšie a záplavu používa len ako poslednú možnosť. Kým začne pomáhať, potrebuje niekoľko hodín počúvania, a kým sa trasu nenaučí, správy pre tento kontakt idú záplavou.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Zapnúť Pathfinder.';
+
+  @override
+  String get healthRule_appDebugLogTitle =>
+      'Ladiaci denník aplikácie je zapnutý';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'Ladiaci denník uchováva až 20 000 riadkov, v pamäti a v súbore. Vypnite ho, ak práve nehľadáte príčinu problému.';
+
+  @override
+  String get healthRule_appDebugLogFix => 'Vypnúť ladiaci denník.';
+
+  @override
+  String get healthRule_appBatterySleepTitle =>
+      'Váš telefón môže MeshTrax uspávať';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Tento telefón môže zastavovať aplikácie na pozadí, aby šetril batériu, a tým odpojí vaše rádio. Pri vypnutej obrazovke môžu správy prestať prichádzať.';
 }

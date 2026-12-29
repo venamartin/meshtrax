@@ -40,6 +40,7 @@ class UsbSerialService {
   Timer? _presenceTimer;
   int _presenceMisses = 0;
   AppDebugLogService? _debugLogService;
+  String _fallbackDeviceName = 'USB Serial Device';
 
   UsbSerialStatus get status => _status;
   String? get activePortKey => _connectedPortKey;
@@ -75,9 +76,13 @@ class UsbSerialService {
     }
     final List<String> ports;
     if (_useAndroidUsbHost) {
-      ports =
+      final listed =
           await _androidMethodChannel.invokeListMethod<String>('listPorts') ??
           <String>[];
+      ports = [
+        for (final entry in listed)
+          entry.replaceFirst(' -  - ', ' - $_fallbackDeviceName - '),
+      ];
     } else if (Platform.isWindows) {
       final windowsPorts = await queryWindowsSerialPorts();
       ports = windowsPorts != null
@@ -95,7 +100,7 @@ class UsbSerialService {
     final vid = port.vid;
     final pid = port.pid;
     if (vid == null || pid == null) return port.port;
-    final name = describeUsbVidPid(vid, pid) ?? 'USB Serial Device';
+    final name = describeUsbVidPid(vid, pid) ?? _fallbackDeviceName;
     return '${port.port} - $name - VID:$vid PID:$pid';
   }
 
@@ -106,7 +111,7 @@ class UsbSerialService {
         knownUsbProductNames['${usb.vid}:${usb.pid}'] ??
         usb.product ??
         describeUsbVidPid(usb.vid, usb.pid) ??
-        'USB Serial Device';
+        _fallbackDeviceName;
     final ids = 'VID:${usb.vid.toUpperCase()} PID:${usb.pid.toUpperCase()}';
     final serialNumber = usb.serialNumber;
     return serialNumber == null
@@ -190,7 +195,7 @@ class UsbSerialService {
       final device = devices[port];
       if (device == null) return entry; // non-USB port, keep as-is
       // "port - name - VID:303A PID:1001 SN:…", as on Linux and Windows.
-      final name = device.name ?? 'USB Serial Device';
+      final name = device.name ?? _fallbackDeviceName;
       return '$port - $name - ${device.hardwareId ?? 'n/a'}';
     }).toList();
   }
@@ -454,8 +459,9 @@ class UsbSerialService {
     // Native implementations do not use a synthetic chooser row.
   }
 
+  /// The name of a port whose device gives none.
   void setFallbackDeviceName(String label) {
-    // Native implementations use OS-provided device names.
+    if (label.trim().isNotEmpty) _fallbackDeviceName = label.trim();
   }
 
   void updateConnectedLabel(String label) {

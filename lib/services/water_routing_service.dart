@@ -291,7 +291,7 @@ class WaterRoutingService extends ChangeNotifier {
         _expected[build]?.removeAll(bundles.keys);
       } on Object catch (e) {
         appLogger.warn('Water routing install failed: $e', tag: 'Routing');
-        error = '$e';
+        error = MapPacksService.fileInstallError;
       }
       for (final MapEntry(key: area, value: (file, _)) in bundles.entries) {
         // Each is finished, whatever happens to the one before it.

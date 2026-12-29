@@ -198,7 +198,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('${repeater.name} automatically added to contacts.'),
+              content: Text(context.l10n.contacts_autoAdded(repeater.name)),
               duration: const Duration(seconds: 2),
             ),
           );

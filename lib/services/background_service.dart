@@ -1,26 +1,35 @@
+import 'dart:ui' show Locale;
+
+import '../l10n/app_localizations.dart';
 import '../utils/app_logger.dart';
 import '../utils/platform_info.dart';
+import 'notification_service.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 class BackgroundService {
   bool _initialized = false;
   bool _wifiLock = false;
+  Locale? _locale;
   ({String title, String text})? _traxNote;
 
-  static const _title = 'MeshTrax running';
-  static const _text = 'Keeping radio connected';
+  static AppLocalizations get _l10n =>
+      lookupAppLocalizations(NotificationService().locale);
+  static String get _title => _l10n.background_title;
+  static String get _text => _l10n.background_text;
 
   /// [wifiLock] holds the WiFi radio awake while the service runs. TCP needs
   /// it: without it the socket stalls once the screen is off. BLE does not,
   /// and the lock costs battery, so it is off by default.
   Future<void> initialize({bool wifiLock = false}) async {
     if (!PlatformInfo.isAndroid) return;
-    if (_initialized && _wifiLock == wifiLock) return;
+    final locale = NotificationService().locale;
+    if (_initialized && _wifiLock == wifiLock && _locale == locale) return;
+    final l10n = _l10n;
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
         channelId: 'meshtrax_background',
-        channelName: 'MeshTrax Background',
-        channelDescription: 'Keeps MeshTrax running in the background.',
+        channelName: l10n.background_channelName,
+        channelDescription: l10n.background_channelDescription,
         channelImportance: NotificationChannelImportance.LOW,
         priority: NotificationPriority.LOW,
       ),
@@ -36,6 +45,7 @@ class BackgroundService {
     );
     _initialized = true;
     _wifiLock = wifiLock;
+    _locale = locale;
   }
 
   Future<void> start({bool wifiLock = false}) async {

@@ -64,7 +64,9 @@ class ChannelJoinHelper {
     if (existing.isNotEmpty) {
       showDismissibleSnackBar(
         context,
-        content: Text(l10n.link_alreadyJoined(existing.first.displayName)),
+        content: Text(
+          l10n.link_alreadyJoined(existing.first.displayNameIn(l10n)),
+        ),
       );
       // Tapped inside that very chat: stay put, don't stack a second copy.
       final here = context.findAncestorWidgetOfExactType<ChannelChatScreen>();

@@ -979,8 +979,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'La connessione è scaduta. Assicurarsi che il dispositivo abbia il firmware USB Companion.';
 
   @override
-  String get usbFallbackDeviceName =>
-      'Dispositivo per comunicazione seriale su rete';
+  String get usbFallbackDeviceName => 'Dispositivo seriale USB';
 
   @override
   String get usbStatus_notConnected => 'Seleziona un dispositivo USB';
@@ -5389,8 +5388,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get discoveredContacts_deleteContact => 'Elimina Contatto';
 
   @override
-  String get discoveredContacts_deleteContactAll =>
-      'Eliminare tutti i contatti scoperti';
+  String get discoveredContacts_deleteContactAll => 'Elimina contatti scoperti';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11035,11 +11033,11 @@ class AppLocalizationsIt extends AppLocalizations {
       'Mostra un\'immagine per i link di YouTube nelle chat, scaricata da YouTube';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'Riproduci GIF automaticamente';
 
   @override
   String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+      'Disattivato: un GIF mostra il primo fotogramma finché non lo tocchi';
 
   @override
   String get alert_warning => 'Allerta meteo';
@@ -11523,4 +11521,1370 @@ class AppLocalizationsIt extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Conflitto di chiave con $names';
   }
+
+  @override
+  String get gif_cantLoad => 'Impossibile caricare la GIF\nTocca per riprovare';
+
+  @override
+  String get gif_tapToLoad => 'Tocca per caricare la GIF';
+
+  @override
+  String get contacts_clockCorrected =>
+      'L\'orologio del mittente è sbagliato: viene mostrata l\'ora di ricezione';
+
+  @override
+  String get appSettings_privacy => 'Privacy';
+
+  @override
+  String get appSettings_termsOfUse => 'Termini di utilizzo';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Nessun utente bloccato. Tieni premuto un messaggio per bloccare o segnalare il mittente.';
+
+  @override
+  String get appSettings_blockedContact => 'Contatto bloccato';
+
+  @override
+  String get appSettings_blockedChannelSender => 'Mittente del canale bloccato';
+
+  @override
+  String get appSettings_unblock => 'Sblocca';
+
+  @override
+  String get appSettings_connection => 'Connessione';
+
+  @override
+  String get appSettings_autoConnect => 'Connessione automatica all\'avvio';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'Si connette automaticamente all\'ultimo dispositivo Bluetooth quando apri l\'app. Disconnettiti dal menu per scegliere un altro dispositivo.';
+
+  @override
+  String get appSettings_autoFavorite => 'Imposta come preferito quando chatti';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Segna automaticamente un contatto come preferito quando inizi una chat. La radio potrebbe sovrascrivere un contatto non preferito, quindi è consigliabile lasciarlo attivo.';
+
+  @override
+  String get appSettings_autoFavoriteOn => 'Preferito automatico attivato';
+
+  @override
+  String get appSettings_autoFavoriteOff => 'Preferito automatico disattivato';
+
+  @override
+  String get appSettings_inlineGifs => 'GIF nella chat';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'Mostra i link di Giphy come GIF animate nella chat';
+
+  @override
+  String get appSettings_gifsAsLinks => 'Invia le GIF come link';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'Invia un link https di Giphy invece di un codice g:. Chi usa app che non leggono i codici g: può toccare il link per vedere la GIF.';
+
+  @override
+  String get signal_wait => 'Attendi';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Ha reagito con $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'Ha inviato una GIF';
+
+  @override
+  String get notification_sentDrawing => 'Ha inviato un disegno';
+
+  @override
+  String get background_title => 'MeshTrax in esecuzione';
+
+  @override
+  String get background_text => 'Mantiene la radio connessa';
+
+  @override
+  String get background_channelName => 'MeshTrax in background';
+
+  @override
+  String get background_channelDescription =>
+      'Mantiene MeshTrax attivo in background.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Rimuove i contatti scoperti da questo dispositivo.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Includi i ripetitori';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Più vecchi di $days giorni',
+      one: 'Più vecchi di 1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Eliminati i contatti scoperti più vecchi di $days giorni.',
+      one: 'Eliminati i contatti scoperti più vecchi di 1 giorno.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Tutti i contatti scoperti';
+
+  @override
+  String get discoveredContacts_deletedAll =>
+      'Eliminati tutti i contatti scoperti.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$failed su $total non riusciti: $first',
+      one: '1 su $total non riuscito: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Nuovo tentativo ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return 'tramite $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Sconosciuto [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 'es. ab12';
+
+  @override
+  String get common_unknown => 'Sconosciuto';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'Backup interrotto: la radio non è connessa';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'Backup interrotto: $step non è terminata in tempo';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'la sincronizzazione dei canali';
+
+  @override
+  String get backup_stepContactSync => 'la sincronizzazione dei contatti';
+
+  @override
+  String get backup_stepFullContactSync =>
+      'la sincronizzazione completa dei contatti';
+
+  @override
+  String get restore_identityNotAccepted =>
+      'La chiave di identità della radio non è stata accettata';
+
+  @override
+  String restore_notAccepted(String what) {
+    return 'Non accettato: $what';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return 'Il comando «$command» non è stato accettato';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'Il comando «$command» non ha ricevuto risposta';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'Il canale «$name» non è stato accettato';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'Lo slot del canale $slot non è stato accettato';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'Lo slot del canale $slot non è stato svuotato';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'Il contatto «$name» non è stato accettato';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'La radio non ha confermato in tempo l\'identità ripristinata';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'L\'elenco dei contatti era ancora in sincronizzazione quando il ripristino è terminato';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'Lo slot $slot ha una chiave ma nessun nome.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Canale duplicato: gli slot $slots condividono la stessa chiave ($name). Elimina lo slot in più.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'I canali $names condividono lo stesso hash in onda: la consegna funziona ancora, ma la decodifica è più lenta e chi ascolta vede un traffico identico.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'non presente nel backup';
+
+  @override
+  String get restore_whyUnsupported =>
+      'non supportato dal firmware di questa radio';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'questa radio può solo attivarlo o disattivarlo, e il backup consente alcuni tipi ma non altri';
+
+  @override
+  String get restore_whyNoWifi => 'questa radio non ha il WiFi';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'La ripetizione del client è stata disattivata: la frequenza salvata non consente la ripetizione';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Password WiFi (i backup non la conservano mai: inseriscila nelle impostazioni WiFi, poi riavvia la radio)';
+
+  @override
+  String get restore_labelRadioSettings => 'Impostazioni radio';
+
+  @override
+  String get restore_labelTxPower => 'Potenza di trasmissione';
+
+  @override
+  String get restore_labelPathHashSize => 'Dimensione dell\'hash del percorso';
+
+  @override
+  String get restore_labelTelemetryAdvert =>
+      'Impostazioni di telemetria e annunci';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Impostazioni di aggiunta automatica dei contatti';
+
+  @override
+  String get restore_labelFloodScope => 'Regione di inondazione predefinita';
+
+  @override
+  String get restore_labelTuning => 'Impostazioni di regolazione';
+
+  @override
+  String restore_labelSetting(String key) {
+    return 'Impostazione $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Ripetizione del client';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Condivisione della telemetria';
+
+  @override
+  String get restore_labelAutoAdd => 'Aggiunta automatica dei contatti';
+
+  @override
+  String get restore_labelAutoAddHops =>
+      'Limite di salti per l\'aggiunta automatica';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Impostazioni radio $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Impostazioni da riga di comando';
+
+  @override
+  String get restore_labelWifi => 'WiFi';
+
+  @override
+  String get backup_notSavedTelemetry => 'condivisione della telemetria';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'posizione negli annunci';
+
+  @override
+  String get backup_notSavedMultiAcks => 'conferme multiple';
+
+  @override
+  String get backup_notSavedAutoAdd => 'aggiunta automatica dei contatti';
+
+  @override
+  String get backup_notSavedAutoAddHops =>
+      'limite di salti per l\'aggiunta automatica';
+
+  @override
+  String get backup_notSavedClientRepeat => 'ripetizione del client';
+
+  @override
+  String get backup_notSavedPathHash => 'dimensione dell\'hash del percorso';
+
+  @override
+  String get backup_notSavedFloodScope => 'regione di inondazione predefinita';
+
+  @override
+  String get backup_notSavedTuning => 'regolazione';
+
+  @override
+  String get backup_notSavedCli => 'impostazioni da riga di comando';
+
+  @override
+  String get settings_infoFirmwareVersion => 'Versione del firmware';
+
+  @override
+  String get settings_infoProtocolVersion => 'Versione del protocollo';
+
+  @override
+  String get settings_infoTransportType => 'Tipo di connessione';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Potenza di trasmissione attuale';
+
+  @override
+  String get settings_infoMaxTxPower => 'Potenza di trasmissione massima';
+
+  @override
+  String get settings_infoFrequency => 'Frequenza';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Fattore di spreading (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Tasso di codifica (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Dimensione dell\'hash del percorso';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Imposta la dimensione dell\'hash del percorso (1-2 byte)';
+
+  @override
+  String get settings_forgetRoutes => 'Dimentica tutti i percorsi';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Reimpara ogni percorso con la dimensione dell\'hash attuale. Il prossimo messaggio a ogni contatto viene inviato una volta per inondazione.';
+
+  @override
+  String get settings_purgeContacts => 'Elimina contatti';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'Rimuovi dal dispositivo i contatti non preferiti';
+
+  @override
+  String get settings_backUp => 'Esegui il backup di questa radio';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'Salva in un file l\'identità, le impostazioni, i canali e i contatti della radio e le impostazioni dell\'app';
+
+  @override
+  String get settings_restore => 'Ripristina questa radio';
+
+  @override
+  String get settings_restoreSubtitle =>
+      'Configura la radio da un file di backup';
+
+  @override
+  String get settings_noLearnedRoutes => 'La radio non ha percorsi appresi.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'La radio conserva $routes percorsi appresi',
+      one: 'La radio conserva 1 percorso appreso',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes byte',
+      one: '1 byte',
+    );
+    return '$_temp0, ognuno con la dimensione dell\'hash con cui è stato appreso. Dimenticarli fa sì che il prossimo messaggio a ogni contatto venga inviato una volta per inondazione e reimpari il percorso a $_temp1.';
+  }
+
+  @override
+  String get settings_forget => 'Dimentica';
+
+  @override
+  String get settings_forgettingRoutes => 'Eliminazione dei percorsi…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count percorsi dimenticati.',
+      one: '1 percorso dimenticato.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Scegli il numero di byte per salto. Hash più grandi riducono le collisioni ma diminuiscono il numero massimo di salti (1 byte ≈ 64 salti, 2 byte ≈ 32 salti).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count byte',
+      one: '1 byte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated =>
+      'Dimensione dell\'hash del percorso aggiornata.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'Questo rimuoverà i contatti dalla memoria del dispositivo. Non si può annullare se non hai un backup.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Includi i preferiti';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Se selezionato, verranno rimossi anche i contatti con la stella.';
+
+  @override
+  String get settings_purge => 'Elimina';
+
+  @override
+  String get settings_backUpConfirmTitle =>
+      'Eseguire il backup di questa radio?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'Il backup salva l\'identità, il nome, le impostazioni radio, i canali e i contatti della radio, oltre alle impostazioni di questa app.\n\nIl file contiene la chiave privata della radio, le chiavi dei canali e le password salvate dei ripetitori. Chiunque abbia il file può leggere i tuoi messaggi e inviare come questa radio, quindi conservalo in un posto sicuro.\n\nVengono salvate solo le impostazioni che il firmware di questa radio comunica. Quelle che esistono solo sullo schermo della radio stessa (come il cicalino) non sono incluse.';
+
+  @override
+  String get settings_backUpAction => 'Esegui backup';
+
+  @override
+  String get settings_backupReadingSettings =>
+      'Lettura delle impostazioni radio...';
+
+  @override
+  String get settings_backingUp => 'Backup in corso';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Lettura del contatto $done di $total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'Backup non riuscito: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'Backup salvato in: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'versione sconosciuta';
+
+  @override
+  String get settings_backupSavedNoKey =>
+      'Backup salvato senza la chiave di identità';
+
+  @override
+  String get settings_backupSaved => 'Backup salvato';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'Il firmware di questa radio non consente di esportare la chiave di identità. Ripristinando questo backup la radio avrà una nuova identità, e i tuoi contatti dovranno prima riceverla prima di poterle scrivere.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'Il firmware di questa radio ($firmware) non comunica queste impostazioni, quindi non sono state salvate: $settings. Ripristinando questo backup restano come sono sulla radio.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'Impossibile leggere i dati del backup. Assicurati che sia un file di backup MeshTrax valido.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ripristino di $count contatti...',
+      one: 'Ripristino di 1 contatto...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored =>
+      'Contatti ripristinati correttamente.';
+
+  @override
+  String get settings_restoreConfirmTitle => 'Ripristinare questa radio?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts contatti',
+      one: '1 contatto',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels canali',
+      one: '1 canale',
+    );
+    return 'Backup di «$name», con $_temp0 e $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts contatti',
+      one: '1 contatto',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels canali',
+      one: '1 canale',
+    );
+    return 'Backup di «$name», creato il $made, con $_temp0 e $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'Questo sostituisce tutto sulla radio connessa: identità, nome, impostazioni radio, canali e contatti. Non si può annullare.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'Questo sostituisce tutto sulla radio connessa: identità, nome, impostazioni radio, canali e contatti. Puoi anche sovrascrivere le impostazioni di questa app con quelle del backup. Non si può annullare.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'Questo backup non ha la chiave di identità, quindi la radio mantiene l\'identità attuale.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'Il backup proviene da una radio con firmware più recente ($backup) di questa ($radio). Le impostazioni che questa radio non ha restano come sono.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Solo la radio';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Radio + impostazioni dell\'app';
+
+  @override
+  String get settings_restoreAction => 'Ripristina';
+
+  @override
+  String get settings_restoreStarting => 'Avvio...';
+
+  @override
+  String get settings_restoring => 'Ripristino in corso';
+
+  @override
+  String get settings_restoreStepIdentity => 'Ripristino dell\'identità...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Scrittura delle impostazioni ($done di $total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Scrittura dei canali ($done di $total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'Rimozione dei contatti non presenti nel backup ($done di $total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Scrittura dei contatti ($done di $total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'Rilettura della radio...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'Ripristino non riuscito: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts contatti',
+      one: '1 contatto',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels canali',
+      one: '1 canale',
+    );
+    return '$_temp0 e $_temp1 ripristinati.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'La radio ora usa l\'identità del backup. Se la radio originale è ancora configurata, tieni accesa solo una delle due.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'Il firmware di questa radio non consente di importare una chiave di identità, quindi mantiene la propria.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'Il backup non ha la chiave di identità, quindi la radio mantiene la propria.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count contatti non presenti nel backup sono stati rimossi dalla radio.',
+      one: '1 contatto non presente nel backup è stato rimosso dalla radio.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count canali non entravano in questa radio e sono stati saltati.',
+      one: '1 canale non entrava in questa radio ed è stato saltato.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Problemi:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Lasciato invariato:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Riavvia l\'app per applicare tutte le impostazioni ripristinate.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'Ripristino terminato con problemi';
+
+  @override
+  String get settings_restoreComplete => 'Ripristino completato';
+
+  @override
+  String get settings_restoreRestartRadio => 'Riavvia la radio';
+
+  @override
+  String get settings_restoreDone => 'Fatto';
+
+  @override
+  String get nearby_listening => 'In ascolto...';
+
+  @override
+  String get nearby_repeater => 'Ripetitore';
+
+  @override
+  String get nearby_up => '↑ Su';
+
+  @override
+  String get nearby_down => '↓ Giù';
+
+  @override
+  String get nearby_waiting => 'In attesa di risposte...';
+
+  @override
+  String get nearby_noneHeard => 'Nessun ripetitore sentito finora.';
+
+  @override
+  String get nearby_asking => 'Richiesta ai ripetitori che ti sentono...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Finora hanno risposto $count ripetitori...',
+      one: 'Finora ha risposto 1 ripetitore...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Tocca Discover per chiedere quali ripetitori ti sentono in questo momento.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Nessun ripetitore ha risposto ($ago fa). I ripetitori rispondono al massimo 4 volte ogni 2 minuti, quindi riprova tra poco.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Hanno risposto $count ripetitori ($ago fa)',
+      one: 'Ha risposto 1 ripetitore ($ago fa)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'ha risposto $ago fa';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return 'sentito $ago fa';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count condividono $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'il più vicino a $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'nessuna posizione';
+
+  @override
+  String get nearby_notInContacts => 'Non è nei contatti';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '$count contatti condividono questo codice: impossibile sapere quale';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Se ne conosce solo il codice: usa Discover per accedere';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name è stato aggiunto automaticamente ai contatti.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return 'Impossibile salvare $name nei contatti.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Fotocamera non supportata.\nUsa il pulsante della galleria.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Permesso fotocamera negato.\nAttiva l\'accesso alla fotocamera nelle impostazioni.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'Fotocamera non supportata su questo dispositivo.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Impossibile avviare la fotocamera.\n$details';
+  }
+
+  @override
+  String get map_failedToLoad => 'Impossibile caricare la mappa.';
+
+  @override
+  String get offlineMaps_startFailed => 'Impossibile avviare il download';
+
+  @override
+  String get offlineMaps_restartFailed => 'Impossibile riprendere il download';
+
+  @override
+  String get offlineMaps_installFailed => 'Impossibile installare la mappa';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'L\'unità è stata rimossa';
+
+  @override
+  String get terms_title => 'Linee guida della community';
+
+  @override
+  String get terms_body =>
+      'MeshTrax ti permette di scambiare messaggi su una rete mesh LoRa decentralizzata. Continuando accetti i nostri Termini d\'uso:\n\n• Nessun contenuto discutibile, offensivo, molesto o illegale.\n• Tolleranza zero per questi contenuti e comportamenti.\n• Puoi segnalare contenuti e bloccare utenti da qualsiasi messaggio.\n\nI contenuti viaggiano da dispositivo a dispositivo; lo sviluppatore non li ospita né li controlla, ma interviene sulle segnalazioni. Trovi i Termini completi in Impostazioni → Privacy.';
+
+  @override
+  String get terms_decline => 'Rifiuta';
+
+  @override
+  String get terms_agree => 'Accetto';
+
+  @override
+  String get report_noEmailApp =>
+      'Nessuna app email disponibile per inviare la segnalazione.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Il file scaricato non si trova';
+
+  @override
+  String get offlineMaps_checkFailed => 'Il file non ha superato la verifica';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Il file non è sull\'unità';
+
+  @override
+  String get offlineMaps_copyFailed => 'Impossibile copiare dall\'unità';
+
+  @override
+  String get offlineMaps_couldNotCheck =>
+      'Impossibile verificare il file scaricato';
+
+  @override
+  String get offlineMaps_noConnection => 'Nessuna connessione al server';
+
+  @override
+  String get offlineMaps_storageOrNetworkError =>
+      'Errore di archiviazione o di rete';
+
+  @override
+  String get offlineMaps_badAddress => 'Indirizzo di download non valido';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Impossibile continuare il download da dove si era interrotto';
+
+  @override
+  String get offlineMaps_unknownError => 'Errore sconosciuto';
+
+  @override
+  String get offlineMaps_fileInstallFailed =>
+      'Impossibile installare il file scaricato';
+
+  @override
+  String get healthRule_radioNameTitle =>
+      'La radio ha ancora il nome predefinito';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'La tua radio usa ancora il nome predefinito, una sequenza di lettere e numeri, quindi nessuno capisce chi sei.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'La radio non usa una preimpostazione regionale';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'Le impostazioni della radio non corrispondono a nessuna preimpostazione regionale dell\'app. Se la tua rete locale usa una preimpostazione, potresti non sentirla o non essere sentito.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'La radio è ancora sulla frequenza di fabbrica';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Fuori da UE, Regno Unito e Svizzera, scegli la preimpostazione della tua regione per sentire la tua rete locale ed essere sentito. Se corrisponde già alla tua rete locale, tocca «Non mostrare più».';
+
+  @override
+  String get healthRule_radioPositionTitle => 'La radio non ha una posizione';
+
+  @override
+  String get healthRule_radioGpsTitle => 'Il GPS è spento';
+
+  @override
+  String get healthRule_radioGpsFix => 'Accendi il GPS.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'L\'aggiunta automatica degli utenti è disattivata';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Le persone che senti non vengono salvate sulla radio, che può leggere i messaggi diretti solo dai contatti salvati. Una persona nuova non può raggiungerti finché non la aggiungi.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Attiva l\'aggiunta automatica degli utenti.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'L\'aggiunta automatica dei ripetitori è attiva';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Ogni ripetitore che senti occupa un posto nell\'elenco dei contatti limitato della radio, lasciando meno spazio alle persone. L\'app elenca comunque quelli che sente, quindi puoi aggiungerne uno quando ti serve.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Disattiva l\'aggiunta automatica dei ripetitori.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'L\'aggiunta automatica dei server delle stanze è attiva';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Ogni server delle stanze che senti occupa un posto nell\'elenco dei contatti limitato della radio, lasciando meno spazio alle persone. L\'app elenca comunque quelli che sente, quindi puoi aggiungere quelli che usi.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Disattiva l\'aggiunta automatica dei server delle stanze.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'L\'aggiunta automatica dei sensori è attiva';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Ogni sensore che senti occupa un posto nell\'elenco dei contatti limitato della radio, lasciando meno spazio alle persone. L\'app elenca comunque quelli che sente, quindi puoi aggiungere quelli che usi.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Disattiva l\'aggiunta automatica dei sensori.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'La sostituzione del contatto più vecchio è disattivata';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Quando l\'elenco dei contatti è pieno, i nuovi contatti non vengono salvati. Questa impostazione fa spazio sostituendo il contatto più vecchio che non è tra i preferiti. Un contatto sostituito esce dalle tue chat quando i suoi messaggi sono stati letti, e i messaggi restano. Rispondergli lo aggiunge di nuovo.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Attiva la sostituzione del contatto più vecchio.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Questa radio ripete il traffico degli altri';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'La ripetizione client è attiva. Una radio collegata al telefono che ripete aggiunge rumore alla rete e consuma la batteria più in fretta.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'La radio usa codici ripetitore da 1 byte';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder non può imparare dai codici da 1 byte perché troppi ripetitori hanno lo stesso, quindi non funzionerà bene. Passa ai codici da 2 byte. I ripetitori con firmware precedente alla 1.14 non li inoltrano.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Passa questa radio ai codici ripetitore da 2 byte.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'Il firmware della radio è precedente alla $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Un firmware più recente corregge errori e aggiunge funzioni che questa app può usare. Per aggiornarlo serve un computer con Chrome o Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher => 'Apri il flasher del firmware';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Questa radio non può inoltrare, quindi la modalità TRAX non funzionerà';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'La modalità TRAX ha bisogno che la radio inoltri per il gruppo, e per questo serve il firmware 1.13 o più recente. Sul campo non c\'è internet per aggiornarla, quindi aggiornala prima del viaggio.';
+
+  @override
+  String get healthRule_radioClockTitle =>
+      'L\'orologio della radio è molto sbagliato';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'La radio mette la propria ora sui suoi annunci e sul momento in cui ha sentito per l\'ultima volta ogni contatto. Quando l\'orologio è molto sbagliato, le altre radio possono mostrare per te un\'ora sbagliata e potrebbero ignorare i tuoi annunci.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'Imposta l\'orologio della radio da questo dispositivo.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'L\'orologio della radio è avanti rispetto a questo dispositivo. Il firmware non porta indietro un orologio, quindi l\'app non può correggerlo.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'La tabella dei contatti è quasi piena';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Quando l\'elenco dei contatti della radio è pieno, non può aggiungere nessuno di nuovo, a meno che non sostituisca il contatto più vecchio che non è tra i preferiti.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'La memoria della radio è quasi piena';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'La radio conserva contatti e impostazioni in una piccola memoria flash. Quando si riempie, i salvataggi possono non riuscire.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle =>
+      'La batteria della radio è scarica';
+
+  @override
+  String get healthRule_radioChannelsTitle =>
+      'Gli slot dei canali richiedono attenzione';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Due slot hanno la stessa chiave, uno slot con chiave non ha nome, oppure due canali sembrano uguali in onda. I dettagli sono qui sotto.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Un\'altra app sembra usare questa radio';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Messaggi e impostazioni possono confondersi. Chiudi l\'altra app. Questo avviso resta finché non ti riconnetti.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'I ripetitori vicini ripetono solo i messaggi con una regione';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'I ripetitori che hanno risposto di recente al tuo Discover non inoltrano i messaggi senza regione, come Public. Metti i tuoi canali in una regione che inoltrano: Impostazioni → Regioni le elenca.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'La regione di un canale non viene inoltrata qui vicino';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Nessun ripetitore che ha risposto di recente al tuo Discover inoltra queste regioni, quindi i messaggi di questi canali non vanno oltre le radio a portata.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Download consentiti con i dati mobili';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Scarica solo con Wi-Fi.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Tema della mappa';
+
+  @override
+  String get healthRule_appMapThemeFix => 'Usa il tema chiaro della mappa.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle =>
+      'Le notifiche sono disattivate';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'Non saprai dei nuovi messaggi se l\'app non è aperta.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Attiva le notifiche.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Questo dispositivo blocca le notifiche';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Le notifiche sono attive in MeshTrax, ma questo dispositivo non le consente tutte, quindi alcune o tutte non compariranno.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'Gli avvisi SOS non superano Non disturbare';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Se qualcuno del tuo gruppo invia un SOS di notte mentre questo telefono è in Non disturbare, il telefono lo tiene in silenzio o non lo mostra affatto, quindi non ti sveglierà. Consenti agli avvisi SOS di ignorare Non disturbare.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'Il volume della sveglia è spento o basso';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Un avviso SOS suona al volume della sveglia di questo telefono, quello che usa la sua sveglia, non al volume della suoneria o dei contenuti multimediali. Se è spento o basso, un SOS di notte potrebbe non svegliarti.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Le notifiche dei messaggi diretti sono disattivate';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Non saprai che qualcuno ti ha inviato un messaggio diretto se l\'app non è aperta.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Attiva le notifiche dei messaggi diretti.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Le notifiche dei messaggi dei canali sono disattivate';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'Non saprai dei nuovi messaggi nei tuoi canali se l\'app non è aperta. Se un canale è troppo attivo, silenzia invece quel canale.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Attiva le notifiche dei messaggi dei canali.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Le notifiche delle menzioni sono disattivate';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Non saprai quando qualcuno ti menziona o ti risponde. Con queste attive, lo vieni a sapere anche nei canali che hai silenziato.';
+
+  @override
+  String get healthRule_appNotifyMentionFix =>
+      'Attiva le notifiche delle menzioni.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Le notifiche degli annunci sono attive';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Ricevi una notifica ogni volta che si sente una nuova radio o un nuovo ripetitore, e su una rete affollata si accumulano in fretta.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'Disattiva le notifiche degli annunci.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Il canale Public ti invia notifiche';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Chiunque sulla rete può scrivere in Public, quindi può notificarti spesso. Silenzialo e lascia attive le notifiche delle menzioni: saprai comunque quando qualcuno parla con te o di te.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix =>
+      'Silenzia il canale Public.';
+
+  @override
+  String get healthRule_appMessageTracingTitle =>
+      'Il tracciamento dei messaggi è disattivato';
+
+  @override
+  String get healthRule_appMessageTracingFix =>
+      'Attiva il tracciamento dei messaggi.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'I messaggi diretti hanno troppo pochi tentativi';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'Con meno di 4 tentativi, un messaggio diretto ha un tentativo su un percorso prima che l\'app lo mandi in inondazione su tutta la rete. Con 4 o 5 può avere prima un secondo tentativo su un percorso, se l\'app ne ha uno da provare, così più messaggi arrivano senza inondazione. Altrimenti il tentativo in più va in inondazione.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Imposta i tentativi dei messaggi diretti a 4.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle =>
+      'Ripetizioni dei messaggi dei canali';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Imposta le ripetizioni dei messaggi dei canali a 1.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Dai più tentativi ai messaggi dei canali non sentiti';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Quando la tua radio non sente nessun ripetitore inoltrare un messaggio di canale, MeshTrax lo invia di nuovo al massimo una volta. Con «Verifica gli invii con gli osservatori» attivo, chiede prima al server degli osservatori e non reinvia mai un messaggio che un osservatore ha sentito, quindi i tentativi in più vanno solo ai messaggi che davvero non sono partiti. «Correggi» imposta le ripetizioni dei canali a 2.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Imposta le ripetizioni dei messaggi dei canali a 2.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Le nuove chat non vengono messe tra i preferiti';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Quando l\'elenco dei contatti è pieno, la radio può sostituire un contatto che non è tra i preferiti. Mettere le persone tra i preferiti quando inizi una chat le tiene sulla radio.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Metti automaticamente le nuove chat tra i preferiti.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Le chat si aprono all\'ultimo messaggio';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Una chat con messaggi non letti si apre al più recente, quindi puoi perdere quelli precedenti. Con «Vai al messaggio più vecchio non letto» parti dal primo che non hai letto.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Attiva «Vai al messaggio più vecchio non letto».';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Tutti i mittenti del canale hanno lo stesso colore del nome';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Dare a ogni mittente il proprio colore rende più facile vedere chi ha detto cosa in un canale affollato.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Attiva i nomi mittente colorati.';
+
+  @override
+  String get healthRule_appTextFormattingTitle =>
+      'La formattazione del testo è disattivata';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'I messaggi mostrano i caratteri grezzi, come **grassetto**, invece della formattazione che indicano.';
+
+  @override
+  String get healthRule_appTextFormattingFix =>
+      'Attiva la formattazione del testo.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'La connessione automatica all\'ultima radio è disattivata';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Attiva la connessione automatica all\'ultima radio.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'I contatti vengono scaricati per intero a ogni connessione';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Ogni volta che l\'app si connette scarica tutto l\'elenco dei contatti, il che può richiedere 25 secondi con qualche centinaio di contatti. La sincronizzazione incrementale chiede solo ciò che è cambiato, quindi riconnettersi è molto più veloce.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Attiva la sincronizzazione incrementale dei contatti.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder è disattivato';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'La tua radio ricorda un percorso per ogni contatto e manda in inondazione tutta la rete quando quel percorso non funziona. Pathfinder impara i percorsi da tutto ciò che la radio sente, prova prima i migliori e ricorre all\'inondazione solo come ultima risorsa. Ha bisogno di qualche ora di ascolto prima di aiutare, e finché non ha imparato un percorso, i messaggi a quel contatto vanno in inondazione.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Attiva Pathfinder.';
+
+  @override
+  String get healthRule_appDebugLogTitle =>
+      'Il log di debug dell\'app è attivo';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'Il log di debug conserva fino a 20.000 righe, in memoria e in un file. Disattivalo, a meno che tu non stia cercando la causa di un problema.';
+
+  @override
+  String get healthRule_appDebugLogFix => 'Disattiva il log di debug.';
+
+  @override
+  String get healthRule_appBatterySleepTitle =>
+      'Il telefono potrebbe mettere MeshTrax in sospensione';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Questo telefono può fermare le app in background per risparmiare batteria, e così interrompe la radio. I messaggi possono smettere di arrivare a schermo spento.';
 }

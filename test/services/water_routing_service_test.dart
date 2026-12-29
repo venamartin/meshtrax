@@ -228,6 +228,23 @@ void main() {
     expect(downloader.started, isEmpty);
   });
 
+  test('a bundle that will not install is reported', () async {
+    final water = waterRouting(_chart['sha256'] as String);
+    files['water-routing/wrm-2/$_build/test/watsonville-test.tar.gz'] =
+        Uint8List.fromList(utf8.encode('not gzip'));
+    final (service, downloader) = await services(water);
+
+    await service.download({_area});
+    await service.idle;
+
+    final failed = downloader.downloads.firstWhere(
+      (d) => d.id == WaterRoutingService.downloadId(_area),
+    );
+    expect(failed.state, PackDownloadState.failed);
+    expect(failed.error, MapPacksService.fileInstallError);
+    expect(service.installedRegions, isEmpty);
+  });
+
   // Review, 2026-12-22: one step that threw stopped every install and
   // remove queued after it, until the app started again.
   test('a step that fails leaves the queue going', () async {

@@ -38,6 +38,9 @@ class PackDownload {
   /// Why it failed, for [PackDownloadState.failed].
   final String? error;
 
+  /// What went wrong underneath [error], for the app's log.
+  final String? detail;
+
   /// Where the checked file waits, for [PackDownloadState.downloaded].
   final String? path;
 
@@ -46,6 +49,7 @@ class PackDownload {
     this.state, {
     this.progress,
     this.error,
+    this.detail,
     this.path,
   });
 
@@ -75,6 +79,7 @@ class PackDownload {
     state ?? this.state,
     progress: progress ?? this.progress,
     error: error ?? this.error,
+    detail: detail,
     path: path,
   );
 

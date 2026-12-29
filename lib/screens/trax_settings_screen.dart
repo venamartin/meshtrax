@@ -104,7 +104,7 @@ class TraxSettingsScreen extends StatelessWidget {
               leading: const Icon(Icons.forum_outlined),
               title: Text(l10n.trax_tripChannel),
               subtitle: Text(
-                '${channel?.displayName ?? l10n.trax_none} · '
+                '${channel?.displayNameIn(l10n) ?? l10n.trax_none} · '
                 '${l10n.trax_tripChannelHint}',
               ),
               onTap: () => _pickChannel(context, trax),

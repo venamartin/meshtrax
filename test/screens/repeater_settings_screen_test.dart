@@ -50,6 +50,7 @@ Future<FakeCliNode> _open(
   Contact node,
   Map<String, String> answers, {
   AppDebugLogService? log,
+  Locale locale = const Locale('en'),
 }) async {
   tester.view.physicalSize = const Size(800, 3000);
   tester.view.devicePixelRatio = 1;
@@ -68,7 +69,7 @@ Future<FakeCliNode> _open(
       child: MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('en'),
+        locale: locale,
         home: RepeaterSettingsScreen(repeater: node, password: 'admin'),
       ),
     ),
@@ -734,6 +735,36 @@ void main() {
       hasLength(1),
     );
     expect(log.entries.where((e) => e.message.contains('hunter2')), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a save that partly failed says so in the app language', (
+    tester,
+  ) async {
+    final radio = await _open(tester, _room, {
+      'ver': _v119,
+      'get repeat': '> off',
+      'get allow.read.only': '> off',
+      ..._adverts,
+      'password hunter2': 'Error, must differ from guest and ro passwords',
+    }, locale: const Locale('de'));
+    await tester.pump(_read);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Admin-Passwort'),
+      'hunter2',
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Speichern'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(radio.sent.last, 'password hunter2');
+    expect(
+      _snackBarText(tester),
+      startsWith(
+        'Fehler beim Speichern der Einstellungen: 1 von 1 fehlgeschlagen: '
+        'password → Error',
+      ),
+    );
     await tester.pumpWidget(const SizedBox());
   });
 

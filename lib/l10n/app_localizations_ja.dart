@@ -936,7 +936,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '接続がタイムアウトしました。デバイスにUSBコンパニオンファームウェアがインストールされていることを確認してください。';
 
   @override
-  String get usbFallbackDeviceName => 'ウェブシリアルデバイス';
+  String get usbFallbackDeviceName => 'USBシリアルデバイス';
 
   @override
   String get usbStatus_notConnected => 'USBデバイスを選択する';
@@ -5134,7 +5134,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get discoveredContacts_deleteContact => '発見された連絡先を削除';
 
   @override
-  String get discoveredContacts_deleteContactAll => '発見されたすべての連絡先を削除';
+  String get discoveredContacts_deleteContactAll => '発見した連絡先を削除';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -10546,11 +10546,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'チャット内のYouTubeリンクに画像を表示します（YouTubeから取得）';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'GIFを自動再生';
 
   @override
-  String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+  String get appSettings_autoPlayGifsSubtitle => 'オフ：タップするまでGIFは最初の画像を表示します';
 
   @override
   String get alert_warning => '気象警報';
@@ -11022,4 +11021,1259 @@ class AppLocalizationsJa extends AppLocalizations {
   String keyClash_with(String names) {
     return '$namesと鍵が衝突しています';
   }
+
+  @override
+  String get gif_cantLoad => 'GIFを読み込めません\nタップして再試行';
+
+  @override
+  String get gif_tapToLoad => 'タップしてGIFを読み込む';
+
+  @override
+  String get contacts_clockCorrected => '送信者の時計がずれています — 受信時刻を表示しています';
+
+  @override
+  String get appSettings_privacy => 'プライバシー';
+
+  @override
+  String get appSettings_termsOfUse => '利用規約';
+
+  @override
+  String get appSettings_noBlocked =>
+      'ブロック中のユーザーはいません。メッセージを長押しすると送信者をブロックまたは報告できます。';
+
+  @override
+  String get appSettings_blockedContact => 'ブロック中の連絡先';
+
+  @override
+  String get appSettings_blockedChannelSender => 'ブロック中のチャンネル送信者';
+
+  @override
+  String get appSettings_unblock => 'ブロック解除';
+
+  @override
+  String get appSettings_connection => '接続';
+
+  @override
+  String get appSettings_autoConnect => '起動時に自動接続';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'アプリを開いたときに最後のBluetoothデバイスへ自動的に接続します。別のデバイスを選ぶには、メニューから切断してください。';
+
+  @override
+  String get appSettings_autoFavorite => 'チャット時に自動でお気に入りに追加';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'チャットを始めたときに連絡先を自動でお気に入りにします。無線機はお気に入りでない連絡先を上書きすることがあるため、オンのままにすることをおすすめします。';
+
+  @override
+  String get appSettings_autoFavoriteOn => '自動お気に入りをオンにしました';
+
+  @override
+  String get appSettings_autoFavoriteOff => '自動お気に入りをオフにしました';
+
+  @override
+  String get appSettings_inlineGifs => 'チャット内のGIF';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'GiphyのリンクをチャットでアニメーションGIFとして表示します';
+
+  @override
+  String get appSettings_gifsAsLinks => 'GIFをリンクとして送信';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'g:コードの代わりにGiphyのhttpsリンクを送信します。g:コードを読めないアプリの人も、リンクをタップするとGIFを見られます。';
+
+  @override
+  String get signal_wait => '待機中';
+
+  @override
+  String notification_reacted(String emoji) {
+    return '$emoji でリアクションしました';
+  }
+
+  @override
+  String get notification_sentGif => 'GIFを送信しました';
+
+  @override
+  String get notification_sentDrawing => '絵を送信しました';
+
+  @override
+  String get background_title => 'MeshTrax 実行中';
+
+  @override
+  String get background_text => '無線機との接続を維持しています';
+
+  @override
+  String get background_channelName => 'MeshTrax バックグラウンド';
+
+  @override
+  String get background_channelDescription => 'MeshTrax をバックグラウンドで動作させ続けます。';
+
+  @override
+  String get discoveredContacts_deleteSubtitle => '発見した連絡先をこのデバイスから削除します。';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'リピーターも含める';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days日より前',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days日より前に発見した連絡先を削除しました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => '発見したすべての連絡先';
+
+  @override
+  String get discoveredContacts_deletedAll => '発見したすべての連絡先を削除しました。';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$total件中$failed件が失敗しました: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return '再試行中 ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return '$path 経由';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return '不明 [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => '例: ab12';
+
+  @override
+  String get common_unknown => '不明';
+
+  @override
+  String get backup_abortedNotConnected => 'バックアップを中止しました: 無線機が接続されていません';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'バックアップを中止しました: $stepが時間内に終わりませんでした';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'チャンネルの同期';
+
+  @override
+  String get backup_stepContactSync => '連絡先の同期';
+
+  @override
+  String get backup_stepFullContactSync => '連絡先の完全同期';
+
+  @override
+  String get restore_identityNotAccepted => '無線機のIDキーが受け付けられませんでした';
+
+  @override
+  String restore_notAccepted(String what) {
+    return '$whatが受け付けられませんでした';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return '「$command」が受け付けられませんでした';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return '「$command」に応答がありませんでした';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'チャンネル「$name」が受け付けられませんでした';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'チャンネルスロット$slotが受け付けられませんでした';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'チャンネルスロット$slotを空にできませんでした';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return '連絡先「$name」が受け付けられませんでした';
+  }
+
+  @override
+  String get restore_identityNotConfirmed => '無線機が復元したIDを時間内に確認しませんでした';
+
+  @override
+  String get restore_contactsStillSyncing => '復元の完了時に、連絡先リストはまだ同期中でした';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'スロット$slotにはキーがありますが、名前がありません。';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return '重複したチャンネル: スロット$slotsが同じキー（$name）を使っています。余分なスロットを削除してください。';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'チャンネル$namesは電波上のハッシュが同じです。配信はできますが、復号が遅くなり、傍受する人には同じに見える通信になります。';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'バックアップにありません';
+
+  @override
+  String get restore_whyUnsupported => 'この無線機のファームウェアは非対応';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'この無線機はオン／オフしかできず、バックアップでは一部の種類だけが許可されています';
+
+  @override
+  String get restore_whyNoWifi => 'この無線機にはWi‑Fiがありません';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what（$why）';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'クライアントの中継をオフにしました: バックアップの周波数では中継できません';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Wi‑Fiのパスワード（バックアップには保存されません。Wi‑Fi設定で入力してから無線機を再起動してください）';
+
+  @override
+  String get restore_labelRadioSettings => '無線設定';
+
+  @override
+  String get restore_labelTxPower => '送信出力';
+
+  @override
+  String get restore_labelPathHashSize => 'パスハッシュのサイズ';
+
+  @override
+  String get restore_labelTelemetryAdvert => 'テレメトリとアドバートの設定';
+
+  @override
+  String get restore_labelAutoAddSettings => '連絡先の自動追加の設定';
+
+  @override
+  String get restore_labelFloodScope => '既定のフラッド範囲';
+
+  @override
+  String get restore_labelTuning => 'チューニング設定';
+
+  @override
+  String restore_labelSetting(String key) {
+    return '設定 $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'クライアントの中継';
+
+  @override
+  String get restore_labelTelemetrySharing => 'テレメトリの共有';
+
+  @override
+  String get restore_labelAutoAdd => '連絡先の自動追加';
+
+  @override
+  String get restore_labelAutoAddHops => '自動追加のホップ数上限';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return '無線設定 $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'コマンドライン設定';
+
+  @override
+  String get restore_labelWifi => 'Wi‑Fi';
+
+  @override
+  String get backup_notSavedTelemetry => 'テレメトリの共有';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'アドバートの位置情報';
+
+  @override
+  String get backup_notSavedMultiAcks => '複数のACK';
+
+  @override
+  String get backup_notSavedAutoAdd => '連絡先の自動追加';
+
+  @override
+  String get backup_notSavedAutoAddHops => '自動追加のホップ数上限';
+
+  @override
+  String get backup_notSavedClientRepeat => 'クライアントの中継';
+
+  @override
+  String get backup_notSavedPathHash => 'パスハッシュのサイズ';
+
+  @override
+  String get backup_notSavedFloodScope => '既定のフラッド範囲';
+
+  @override
+  String get backup_notSavedTuning => 'チューニング';
+
+  @override
+  String get backup_notSavedCli => 'コマンドライン設定';
+
+  @override
+  String get settings_infoFirmwareVersion => 'ファームウェアのバージョン';
+
+  @override
+  String get settings_infoProtocolVersion => 'プロトコルのバージョン';
+
+  @override
+  String get settings_infoTransportType => '接続方式';
+
+  @override
+  String get settings_infoCurrentTxPower => '現在の送信出力';
+
+  @override
+  String get settings_infoMaxTxPower => '最大送信出力';
+
+  @override
+  String get settings_infoFrequency => '周波数';
+
+  @override
+  String get settings_infoSpreadingFactor => '拡散率（SF）';
+
+  @override
+  String get settings_infoCodingRate => '符号化率（CR）';
+
+  @override
+  String get settings_pathHashSize => 'パスハッシュのサイズ';
+
+  @override
+  String get settings_pathHashSizeSubtitle => 'パスハッシュのサイズを設定（1〜2バイト）';
+
+  @override
+  String get settings_forgetRoutes => 'すべての経路を消去';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'すべての経路を現在のパスハッシュのサイズで覚え直します。各連絡先への次のメッセージは一度だけフラッドで送られます。';
+
+  @override
+  String get settings_purgeContacts => '連絡先を一括削除';
+
+  @override
+  String get settings_purgeContactsSubtitle => 'お気に入り以外の連絡先をデバイスから削除';
+
+  @override
+  String get settings_backUp => 'この無線機をバックアップ';
+
+  @override
+  String get settings_backUpSubtitle => '無線機のID、設定、チャンネル、連絡先とアプリの設定をファイルに保存';
+
+  @override
+  String get settings_restore => 'この無線機を復元';
+
+  @override
+  String get settings_restoreSubtitle => 'バックアップファイルから無線機を設定';
+
+  @override
+  String get settings_noLearnedRoutes => '無線機に学習済みの経路はありません。';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: '無線機には学習済みの経路が$routes件あり',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytesバイト',
+    );
+    return '$_temp0、それぞれ学習したときのハッシュサイズのままです。消去すると、各連絡先への次のメッセージは一度フラッドで送られ、経路を$_temp1で覚え直します。';
+  }
+
+  @override
+  String get settings_forget => '消去';
+
+  @override
+  String get settings_forgettingRoutes => '経路を消去しています…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件の経路を消去しました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      '1ホップあたりのバイト数を選んでください。ハッシュが大きいほど衝突は減りますが、最大ホップ数も減ります（1バイト≈64ホップ、2バイト≈32ホップ）。';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countバイト',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated => 'パスハッシュのサイズを更新しました。';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'デバイスのメモリから連絡先を削除します。バックアップがない限り元に戻せません。';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'お気に入りも含める';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'オンにすると、スター付きの連絡先も削除されます。';
+
+  @override
+  String get settings_purge => '削除';
+
+  @override
+  String get settings_backUpConfirmTitle => 'この無線機をバックアップしますか？';
+
+  @override
+  String get settings_backUpConfirm =>
+      'バックアップには、無線機のID、名前、無線設定、チャンネル、連絡先と、このアプリの設定が保存されます。\n\nファイルには無線機の秘密鍵、チャンネルの鍵、保存済みのリピーターのパスワードが含まれます。ファイルを持つ人は誰でもあなたのメッセージを読み、この無線機として送信できるため、安全な場所に保管してください。\n\n保存されるのは、この無線機のファームウェアが報告する設定だけです。無線機本体の画面にしかない設定（ブザーなど）は含まれません。';
+
+  @override
+  String get settings_backUpAction => 'バックアップ';
+
+  @override
+  String get settings_backupReadingSettings => '無線設定を読み込み中...';
+
+  @override
+  String get settings_backingUp => 'バックアップ中';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return '連絡先を読み込み中（$done/$total）...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'バックアップに失敗しました: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'バックアップの保存先: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => '不明なバージョン';
+
+  @override
+  String get settings_backupSavedNoKey => 'IDキーなしでバックアップを保存しました';
+
+  @override
+  String get settings_backupSaved => 'バックアップを保存しました';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'この無線機のファームウェアはIDキーの書き出しに対応していません。このバックアップを復元すると無線機は新しいIDになり、連絡先がメッセージを送れるのは、その無線機からの信号を受け取った後になります。';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'この無線機のファームウェア（$firmware）は次の設定を報告しないため、保存されませんでした: $settings。このバックアップを復元しても、無線機上のこれらの設定はそのままです。';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'バックアップデータを読み取れませんでした。有効なMeshTraxのバックアップファイルか確認してください。';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件の連絡先を復元中...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => '連絡先を復元しました。';
+
+  @override
+  String get settings_restoreConfirmTitle => 'この無線機を復元しますか？';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts件',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels個',
+    );
+    return '「$name」のバックアップ（連絡先$_temp0、チャンネル$_temp1）。';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts件',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels個',
+    );
+    return '「$name」のバックアップ（$made作成、連絡先$_temp0、チャンネル$_temp1）。';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      '接続中の無線機のID、名前、無線設定、チャンネル、連絡先がすべて置き換えられます。元に戻すことはできません。';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      '接続中の無線機のID、名前、無線設定、チャンネル、連絡先がすべて置き換えられます。このアプリの設定もバックアップのもので上書きできます。元に戻すことはできません。';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'このバックアップにはIDキーがないため、無線機は現在のIDのままです。';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'このバックアップは、この無線機（$radio）より新しいファームウェア（$backup）の無線機のものです。この無線機にない設定はそのままになります。';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => '無線機のみ';
+
+  @override
+  String get settings_restoreRadioAndApp => '無線機＋アプリの設定';
+
+  @override
+  String get settings_restoreAction => '復元';
+
+  @override
+  String get settings_restoreStarting => '開始しています...';
+
+  @override
+  String get settings_restoring => '復元中';
+
+  @override
+  String get settings_restoreStepIdentity => 'IDを復元中...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return '設定を書き込み中（$done/$total）...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'チャンネルを書き込み中（$done/$total）...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'バックアップにない連絡先を削除中（$done/$total）...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return '連絡先を書き込み中（$done/$total）...';
+  }
+
+  @override
+  String get settings_restoreStepResync => '無線機を再読み込み中...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return '復元に失敗しました: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts件',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels個',
+    );
+    return '連絡先$_temp0とチャンネル$_temp1を復元しました。';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      '無線機はバックアップのIDを使うようになりました。元の無線機がまだ設定されている場合は、どちらか一方だけ電源を入れておいてください。';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'この無線機のファームウェアはIDキーの取り込みに対応していないため、無線機自身のIDのままです。';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'バックアップにIDキーがないため、無線機自身のIDのままです。';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'バックアップにない連絡先$count件を無線機から削除しました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'チャンネル$count個がこの無線機に収まらず、スキップされました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return '問題:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return '変更しなかった項目:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      '復元したアプリの設定をすべて反映するには、アプリを再起動してください。';
+
+  @override
+  String get settings_restoreFinishedWithProblems => '復元は完了しましたが問題がありました';
+
+  @override
+  String get settings_restoreComplete => '復元が完了しました';
+
+  @override
+  String get settings_restoreRestartRadio => '無線機を再起動';
+
+  @override
+  String get settings_restoreDone => '完了';
+
+  @override
+  String get nearby_listening => '受信待ち...';
+
+  @override
+  String get nearby_repeater => 'リピーター';
+
+  @override
+  String get nearby_up => '↑ 上り';
+
+  @override
+  String get nearby_down => '↓ 下り';
+
+  @override
+  String get nearby_waiting => '応答を待っています...';
+
+  @override
+  String get nearby_noneHeard => 'まだリピーターを受信していません。';
+
+  @override
+  String get nearby_asking => 'あなたを受信できるリピーターに問い合わせています...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'これまでに$count台のリピーターが応答...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover => 'Discoverをタップすると、今あなたを受信できるリピーターを問い合わせます。';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return '応答したリピーターはありません（$ago前）。リピーターの応答は2分ごとに最大4回までなので、少ししてからもう一度お試しください。';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count台のリピーターが応答（$ago前）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return '$ago前に応答';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return '$ago前に受信';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count件が$codeを共有';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return '最寄り $distance';
+  }
+
+  @override
+  String get nearby_noPosition => '位置不明';
+
+  @override
+  String get nearby_notInContacts => '連絡先にありません';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '$count件の連絡先がこのコードを共有しているため、どれか分かりません';
+  }
+
+  @override
+  String get nearby_codeOnly => 'コードしか分かりません。ログインするにはDiscoverを使ってください';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$nameを連絡先に自動で追加しました。';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return '$nameを連絡先に保存できませんでした。';
+  }
+
+  @override
+  String get qr_cameraNotSupported => 'カメラに対応していません。\nギャラリーボタンを使ってください。';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'カメラの使用が許可されていません。\n設定でカメラへのアクセスを許可してください。';
+
+  @override
+  String get qr_cameraUnsupportedDevice => 'この端末ではカメラに対応していません。';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'カメラを起動できませんでした。\n$details';
+  }
+
+  @override
+  String get map_failedToLoad => '地図を読み込めませんでした。';
+
+  @override
+  String get offlineMaps_startFailed => 'ダウンロードを開始できませんでした';
+
+  @override
+  String get offlineMaps_restartFailed => 'ダウンロードを再開できませんでした';
+
+  @override
+  String get offlineMaps_installFailed => '地図をインストールできませんでした';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'ドライブが取り外されました';
+
+  @override
+  String get terms_title => 'コミュニティガイドライン';
+
+  @override
+  String get terms_body =>
+      'MeshTraxでは、分散型のLoRaメッシュでメッセージをやり取りできます。続行すると、利用規約に同意したことになります。\n\n• 不快・侮辱的・嫌がらせ・違法なコンテンツは禁止です。\n• そうしたコンテンツや行為は一切容認されません。\n• どのメッセージからでも、コンテンツの報告とユーザーのブロックができます。\n\nコンテンツは端末同士で直接届きます。開発者はそれを保管も管理もしませんが、報告には対応します。規約の全文は「設定 → プライバシー」で確認できます。';
+
+  @override
+  String get terms_decline => '同意しない';
+
+  @override
+  String get terms_agree => '同意する';
+
+  @override
+  String get report_noEmailApp => '報告を送信できるメールアプリがありません。';
+
+  @override
+  String get offlineMaps_fileMissing => 'ダウンロードしたファイルが見つかりません';
+
+  @override
+  String get offlineMaps_checkFailed => 'ファイルの確認に失敗しました';
+
+  @override
+  String get offlineMaps_notOnDrive => 'ファイルがドライブにありません';
+
+  @override
+  String get offlineMaps_copyFailed => 'ドライブからコピーできませんでした';
+
+  @override
+  String get offlineMaps_couldNotCheck => 'ダウンロードしたファイルを確認できませんでした';
+
+  @override
+  String get offlineMaps_noConnection => 'サーバーに接続できません';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'ストレージまたはネットワークのエラー';
+
+  @override
+  String get offlineMaps_badAddress => 'ダウンロードのアドレスが無効です';
+
+  @override
+  String get offlineMaps_resumeFailed => '中断したところからダウンロードを続けられませんでした';
+
+  @override
+  String get offlineMaps_unknownError => '不明なエラー';
+
+  @override
+  String get offlineMaps_fileInstallFailed => 'ダウンロードしたファイルをインストールできませんでした';
+
+  @override
+  String get healthRule_radioNameTitle => '無線機の名前が初期設定のままです';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      '無線機が初期設定の名前（英数字の羅列）のままなので、相手にはあなたが誰か分かりません。';
+
+  @override
+  String get healthRule_radioFrequencyTitle => '無線機が地域のプリセットに合っていません';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      '無線機の設定が、アプリにあるどの地域プリセットとも一致しません。地元のメッシュがプリセットを使っている場合、その電波が聞こえなかったり、こちらの電波が届かなかったりすることがあります。';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle => '無線機が工場出荷時の周波数のままです';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'EU、英国、スイス以外では、地元のメッシュを受信でき、相手にも届くよう、お住まいの地域のプリセットを選んでください。すでに地元のメッシュに合っている場合は、「今後表示しない」をタップしてください。';
+
+  @override
+  String get healthRule_radioPositionTitle => '無線機に位置情報がありません';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPSがオフです';
+
+  @override
+  String get healthRule_radioGpsFix => 'GPSをオンにします。';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle => 'ユーザーの自動追加がオフです';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      '受信した相手が無線機に保存されません。無線機は保存済みの連絡先からのダイレクトメッセージしか読めないため、新しい相手はあなたが追加するまで連絡できません。';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix => 'ユーザーの自動追加をオンにします。';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle => 'リピーターの自動追加がオンです';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      '受信したリピーターがすべて無線機の限られた連絡先リストの枠を使うため、人のための枠が減ります。アプリは受信したリピーターを一覧に表示し続けるので、必要なときに追加できます。';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix => 'リピーターの自動追加をオフにします。';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle => 'ルームサーバーの自動追加がオンです';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      '受信したルームサーバーがすべて無線機の限られた連絡先リストの枠を使うため、人のための枠が減ります。アプリは受信したものを一覧に表示し続けるので、使うものだけ追加できます。';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix => 'ルームサーバーの自動追加をオフにします。';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle => 'センサーの自動追加がオンです';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      '受信したセンサーがすべて無線機の限られた連絡先リストの枠を使うため、人のための枠が減ります。アプリは受信したものを一覧に表示し続けるので、使うものだけ追加できます。';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix => 'センサーの自動追加をオフにします。';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle => '最も古い連絡先の上書きがオフです';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      '連絡先リストがいっぱいになると、新しい連絡先は保存されません。この設定は、お気に入りでない最も古い連絡先を置き換えて空きを作ります。置き換えられた連絡先は、メッセージを読み終えるとチャットから消えますが、メッセージは残ります。返信するとまた追加されます。';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix => '最も古い連絡先の上書きをオンにします。';
+
+  @override
+  String get healthRule_radioClientRepeatTitle => 'この無線機は他の人の通信を中継しています';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'クライアントリピートがオンです。スマートフォンにつないだ無線機が中継すると、メッシュにノイズが増え、電池の減りも早くなります。';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle => '無線機が1バイトのリピーターコードを使っています';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      '1バイトのコードは多くのリピーターで重複するため、Pathfinderはそこから学習できず、正しく動作しません。2バイトのコードに切り替えてください。ファームウェアが1.14より古いリピーターは、それを転送しません。';
+
+  @override
+  String get healthRule_radioPathHashWidthFix => 'この無線機を2バイトのリピーターコードに切り替えます。';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return '無線機のファームウェアが$versionより古いです';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      '新しいファームウェアでは不具合が直り、このアプリで使える機能が追加されます。更新にはChromeかEdgeが入ったパソコンが必要です。';
+
+  @override
+  String get healthRule_firmwareFlasher => 'ファームウェア書き込みツールを開く';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'この無線機は中継できないため、TRAXモードは使えません';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'TRAXモードでは無線機がグループのために中継する必要があり、それにはファームウェア1.13以降が必要です。現地ではインターネットで更新できないので、出発前に更新してください。';
+
+  @override
+  String get healthRule_radioClockTitle => '無線機の時計が大きくずれています';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      '無線機は自分のアドバートと、各連絡先を最後に受信した時刻に、自分の時計の時刻を付けます。時計が大きくずれていると、ほかの無線機であなたの時刻が誤って表示されたり、アドバートが無視されたりすることがあります。';
+
+  @override
+  String get healthRule_radioClockFix => '無線機の時計をこの端末に合わせます。';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      '無線機の時計がこの端末より進んでいます。ファームウェアは時計を戻さないため、アプリではこれを直せません。';
+
+  @override
+  String get healthRule_radioContactsFullTitle => '連絡先テーブルがほぼいっぱいです';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      '無線機の連絡先リストがいっぱいになると、お気に入りでない最も古い連絡先を上書きしない限り、新しい相手を追加できません。';
+
+  @override
+  String get healthRule_radioStorageFullTitle => '無線機のストレージがほぼいっぱいです';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      '無線機は連絡先と設定を小さなフラッシュメモリに保存しています。いっぱいになると、保存に失敗することがあります。';
+
+  @override
+  String get healthRule_radioBatteryLowTitle => '無線機の電池残量が少なくなっています';
+
+  @override
+  String get healthRule_radioChannelsTitle => 'チャンネルスロットの確認が必要です';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      '2つのスロットが同じキーを使っている、キーのあるスロットに名前がない、または2つのチャンネルが電波上で同じに見えます。詳細は下に表示されています。';
+
+  @override
+  String get healthRule_radioSecondAppTitle => '別のアプリがこの無線機を使っているようです';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'メッセージや設定が混ざることがあります。もう一方のアプリを閉じてください。この警告は再接続するまで表示されます。';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      '近くのリピーターはリージョン付きのメッセージしか中継しません';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      '最近あなたのDiscoverに応答したリピーターは、Publicのようにリージョンのないメッセージを中継しません。チャンネルを、それらが扱うリージョンに入れてください。設定 → リージョンに一覧があります。';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'チャンネルのリージョンが近くで中継されていません';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      '最近あなたのDiscoverに応答したリピーターのどれも、これらのリージョンを扱っていないため、これらのチャンネルのメッセージは電波の届く範囲の無線機までしか届きません。';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle => 'モバイルデータでのダウンロードが許可されています';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Wi-Fiでのみダウンロードします。';
+
+  @override
+  String get healthRule_appMapThemeTitle => '地図のテーマ';
+
+  @override
+  String get healthRule_appMapThemeFix => '地図を明るいテーマにします。';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => '通知がオフです';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'アプリを開いていないと、新しいメッセージに気づけません。';
+
+  @override
+  String get healthRule_appNotificationsOffFix => '通知をオンにします。';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle => 'この端末が通知をブロックしています';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'MeshTraxでは通知がオンですが、この端末がすべての通知を許可していないため、一部またはすべてが表示されません。';
+
+  @override
+  String get healthRule_appSosDndTitle => 'SOS通知がサイレントモードを通過できません';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'この電話がサイレントモードのときに、グループの誰かが夜にSOSを送ると、電話はそれを鳴らさないか、まったく表示しないため、あなたは目を覚ましません。SOS通知がサイレントモードを無視できるようにしてください。';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle => 'アラームの音量がオフか小さくなっています';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'SOS通知は、着信音やメディアの音量ではなく、この電話のアラーム音量（目覚まし時計が使う音量）で鳴ります。オフや小さい音量だと、夜のSOSで目を覚まさないかもしれません。';
+
+  @override
+  String get healthRule_appNotifyDmTitle => 'ダイレクトメッセージの通知がオフです';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'アプリを開いていないと、誰かからダイレクトメッセージが届いても気づけません。';
+
+  @override
+  String get healthRule_appNotifyDmFix => 'ダイレクトメッセージの通知をオンにします。';
+
+  @override
+  String get healthRule_appNotifyChannelTitle => 'チャンネルメッセージの通知がオフです';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'アプリを開いていないと、チャンネルの新しいメッセージに気づけません。にぎやかすぎるチャンネルは、そのチャンネルだけミュートしてください。';
+
+  @override
+  String get healthRule_appNotifyChannelFix => 'チャンネルメッセージの通知をオンにします。';
+
+  @override
+  String get healthRule_appNotifyMentionTitle => 'メンションの通知がオフです';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      '誰かがあなたをメンションしたり返信したりしても気づけません。オンにすると、ミュートしたチャンネルでも通知されます。';
+
+  @override
+  String get healthRule_appNotifyMentionFix => 'メンションの通知をオンにします。';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle => 'アドバートの通知がオンです';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      '新しい無線機やリピーターを受信するたびに通知が届き、にぎやかなメッシュではすぐに数が増えます。';
+
+  @override
+  String get healthRule_appNotifyAdvertFix => 'アドバートの通知をオフにします。';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle => 'Publicチャンネルから通知が届きます';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Publicにはメッシュ上の誰でも投稿できるため、通知が頻繁に届くことがあります。ミュートして、メンションの通知はオンのままにしておけば、誰かがあなたに話しかけたり、あなたのことを話したりしたときには分かります。';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix => 'Publicチャンネルをミュートします。';
+
+  @override
+  String get healthRule_appMessageTracingTitle => 'メッセージの追跡がオフです';
+
+  @override
+  String get healthRule_appMessageTracingFix => 'メッセージの追跡をオンにします。';
+
+  @override
+  String get healthRule_appDmRetriesTitle => 'ダイレクトメッセージの試行回数が少なすぎます';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      '試行回数が4回未満だと、ダイレクトメッセージはルートで1回試したあと、アプリがメッシュ全体にフラッドします。4回か5回なら、試せるルートがあれば先にルートで2回目を試せるので、フラッドせずに届くメッセージが増えます。ルートがなければ、追加の試行はフラッドになります。';
+
+  @override
+  String get healthRule_appDmRetriesFix => 'ダイレクトメッセージの試行回数を4回にします。';
+
+  @override
+  String get healthRule_appChannelRetriesTitle => 'チャンネルメッセージの再送回数';
+
+  @override
+  String get healthRule_appChannelRetriesFix => 'チャンネルメッセージの再送回数を1回にします。';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      '受信されなかったチャンネルメッセージの試行を増やしましょう';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'チャンネルメッセージをリピーターが中継するのを無線機が受信しなかった場合、MeshTraxはそのメッセージを最大1回だけ再送します。「オブザーバーで送信を確認」がオンなら、まずオブザーバーサーバーに問い合わせ、オブザーバーが受信したメッセージは再送しないため、追加の試行は本当に届かなかったメッセージだけに使われます。「修正」でチャンネルの再送回数を2回にします。';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'チャンネルメッセージの再送回数を2回にします。';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle => '新しいチャットがお気に入りになりません';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      '連絡先リストがいっぱいになると、無線機はお気に入りでない連絡先を上書きすることがあります。チャットを始めるときに相手をお気に入りにしておくと、無線機に残ります。';
+
+  @override
+  String get healthRule_appAutoFavoriteFix => '新しいチャットを自動でお気に入りにします。';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle => 'チャットが最新のメッセージで開きます';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      '未読メッセージのあるチャットは最新のメッセージで開くため、それより前のものを見逃すことがあります。最も古い未読へ移動すると、まだ読んでいない最初のメッセージから表示されます。';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix => '最も古い未読への移動をオンにします。';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle => 'チャンネルの送信者名がすべて同じ色です';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      '送信者ごとに色を分けると、にぎやかなチャンネルで誰が何を言ったか分かりやすくなります。';
+
+  @override
+  String get healthRule_appSenderNameColorsFix => '送信者名の色分けをオンにします。';
+
+  @override
+  String get healthRule_appTextFormattingTitle => 'テキストの書式設定がオフです';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'メッセージが、書式ではなく **太字** のような元の文字のまま表示されます。';
+
+  @override
+  String get healthRule_appTextFormattingFix => 'テキストの書式設定をオンにします。';
+
+  @override
+  String get healthRule_appAutoConnectTitle => '最後の無線機への自動接続がオフです';
+
+  @override
+  String get healthRule_appAutoConnectFix => '最後の無線機への自動接続をオンにします。';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle => '接続のたびに連絡先をすべてダウンロードしています';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'アプリは接続するたびに連絡先リスト全体をダウンロードするため、連絡先が数百件あると25秒かかることがあります。差分同期なら変更分だけを取得するので、再接続がずっと速くなります。';
+
+  @override
+  String get healthRule_appIncrementalSyncFix => '連絡先の差分同期をオンにします。';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinderがオフです';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      '無線機は連絡先ごとにルートを1つだけ覚えていて、そのルートが失敗するとメッシュ全体にフラッドします。Pathfinderは無線機が受信するすべてからルートを学習し、最も良いルートから試して、フラッドは最後の手段にします。役立つまでには数時間の受信が必要で、ルートを学習するまでは、その連絡先へのメッセージはフラッドになります。';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Pathfinderをオンにします。';
+
+  @override
+  String get healthRule_appDebugLogTitle => 'アプリのデバッグログがオンです';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'デバッグログはメモリとファイルに最大20,000行を保存します。問題を調べているとき以外はオフにしてください。';
+
+  @override
+  String get healthRule_appDebugLogFix => 'デバッグログをオフにします。';
+
+  @override
+  String get healthRule_appBatterySleepTitle => '電話がMeshTraxをスリープさせることがあります';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'この電話は電池を節約するためにバックグラウンドのアプリを止めることがあり、そうなると無線機との接続が切れます。画面がオフの間、メッセージが届かなくなることがあります。';
 }

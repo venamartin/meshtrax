@@ -81,6 +81,27 @@ void main() {
     expect(drags, 1);
   });
 
+  testWidgets('a style that fails to load shows what the app gives', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OfflineMapView(
+          styleId: 'missing',
+          packs: const [],
+          initialCamera: camera,
+          styleRegistry: StyleRegistry(_MemoryStyles({})),
+          errorBuilder: (context, error) => const Text('Karte fehlt'),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Karte fehlt'), findsOneWidget);
+    expect(find.textContaining('missing'), findsNothing);
+  });
+
   testWidgets('onStyleLoaded hands the app credits and disclaimer', (
     tester,
   ) async {

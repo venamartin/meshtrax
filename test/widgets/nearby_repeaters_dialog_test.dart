@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
+import 'package:meshtrax/l10n/l10n.dart';
 import 'package:meshtrax/models/channel_load.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/storage/app_database.dart';
@@ -13,6 +14,8 @@ import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/widgets/nearby_repeaters_dialog.dart';
 import 'package:meshtrax/widgets/snr_indicator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+final _english = lookupAppLocalizations(const Locale('en'));
 
 class _Connector extends MeshCoreConnector {
   _Connector(
@@ -60,11 +63,16 @@ DirectRepeater _repeater(int seed, double snr, {double? up, int? scan}) {
   return r;
 }
 
-Future<void> _open(WidgetTester tester, MeshCoreConnector c) async {
+Future<void> _open(
+  WidgetTester tester,
+  MeshCoreConnector c, {
+  Locale? locale,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
       home: Scaffold(body: NearbyRepeatersDialog(connector: c)),
     ),
   );
@@ -87,7 +95,10 @@ void main() {
       final hearsMe = _repeater(0x30, 2.0, up: 6.5, scan: 2);
       final hearsMeLess = _repeater(0x50, 4.0, up: 1.0, scan: 2);
       final c = _Connector([loud, hearsMeLess, hearsMe], scan: 2);
-      expect(SNRIndicator.textsFor(c).repeaters, startsWith('3: 3031:'));
+      expect(
+        SNRIndicator.textsFor(c, _english).repeaters,
+        startsWith('3: 3031:'),
+      );
     });
 
     test('the one heard loudest when none answered the latest Discover', () {
@@ -95,7 +106,10 @@ void main() {
         [_repeater(0x10, 9.0), _repeater(0x50, 4.0, up: 8.0, scan: 1)],
         scan: 2,
       );
-      expect(SNRIndicator.textsFor(c).repeaters, startsWith('2: 1011:'));
+      expect(
+        SNRIndicator.textsFor(c, _english).repeaters,
+        startsWith('2: 1011:'),
+      );
     });
   });
 
@@ -163,6 +177,33 @@ void main() {
     expect(tester.takeException(), isNull);
     await _open(tester, _Connector([]));
     expect(tester.takeException(), isNull, reason: 'empty state too');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the list reads in the app language', (tester) async {
+    final c = _Connector(
+      [
+        _repeater(0x30, 2.0, up: 6.5, scan: 2),
+        _repeater(0x50, 4.0, up: 1.0, scan: 2),
+      ],
+      scan: 2,
+      startedAt: DateTime.now().subtract(const Duration(minutes: 1)),
+    );
+    await _open(tester, c, locale: const Locale('de'));
+
+    expect(find.text('2 Repeater haben geantwortet (vor 1m)'), findsOneWidget);
+    expect(find.text('↑ Auf'), findsOneWidget);
+    expect(find.text('↓ Ab'), findsOneWidget);
+
+    await _open(tester, _Connector([]), locale: const Locale('de'));
+    expect(
+      find.text(
+        'Tippen Sie auf Discover, um zu fragen, welche Repeater Sie gerade '
+        'hören.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Noch keine Repeater gehört.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

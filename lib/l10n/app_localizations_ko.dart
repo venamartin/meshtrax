@@ -937,7 +937,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '연결이 시간 초과되었습니다. 장치가 USB Companion 펌웨어를 가지고 있는지 확인해 주세요.';
 
   @override
-  String get usbFallbackDeviceName => '웹 시리얼 장치';
+  String get usbFallbackDeviceName => 'USB 시리얼 장치';
 
   @override
   String get usbStatus_notConnected => 'USB 장치를 선택합니다.';
@@ -5146,7 +5146,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get discoveredContacts_deleteContact => '발견된 연락처 삭제';
 
   @override
-  String get discoveredContacts_deleteContactAll => '발견된 모든 연락처 삭제';
+  String get discoveredContacts_deleteContactAll => '발견된 연락처 삭제';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -10581,11 +10581,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '채팅의 YouTube 링크에 이미지를 표시합니다(YouTube에서 가져옴)';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'GIF 자동 재생';
 
   @override
-  String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+  String get appSettings_autoPlayGifsSubtitle => '꺼짐: 탭할 때까지 GIF의 첫 이미지가 표시됩니다';
 
   @override
   String get alert_warning => '기상경보';
@@ -11057,4 +11056,1259 @@ class AppLocalizationsKo extends AppLocalizations {
   String keyClash_with(String names) {
     return '키 충돌: $names';
   }
+
+  @override
+  String get gif_cantLoad => 'GIF를 불러올 수 없습니다\n탭하여 다시 시도';
+
+  @override
+  String get gif_tapToLoad => '탭하여 GIF 불러오기';
+
+  @override
+  String get contacts_clockCorrected => '보낸 사람의 시계가 틀렸습니다 — 받은 시각을 표시합니다';
+
+  @override
+  String get appSettings_privacy => '개인정보';
+
+  @override
+  String get appSettings_termsOfUse => '이용 약관';
+
+  @override
+  String get appSettings_noBlocked =>
+      '차단한 사용자가 없습니다. 메시지를 길게 눌러 보낸 사람을 차단하거나 신고하세요.';
+
+  @override
+  String get appSettings_blockedContact => '차단한 연락처';
+
+  @override
+  String get appSettings_blockedChannelSender => '차단한 채널 발신자';
+
+  @override
+  String get appSettings_unblock => '차단 해제';
+
+  @override
+  String get appSettings_connection => '연결';
+
+  @override
+  String get appSettings_autoConnect => '시작 시 자동 연결';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      '앱을 열면 마지막 Bluetooth 기기에 자동으로 연결합니다. 다른 기기를 선택하려면 메뉴에서 연결을 끊으세요.';
+
+  @override
+  String get appSettings_autoFavorite => '채팅 시 자동으로 즐겨찾기에 추가';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      '채팅을 시작하면 연락처를 자동으로 즐겨찾기로 표시합니다. 무전기는 즐겨찾기가 아닌 연락처를 덮어쓸 수 있으므로 켜 두는 것이 좋습니다.';
+
+  @override
+  String get appSettings_autoFavoriteOn => '자동 즐겨찾기 켜짐';
+
+  @override
+  String get appSettings_autoFavoriteOff => '자동 즐겨찾기 꺼짐';
+
+  @override
+  String get appSettings_inlineGifs => '채팅 내 GIF';
+
+  @override
+  String get appSettings_inlineGifsSubtitle => 'Giphy 링크를 채팅에서 움직이는 GIF로 표시합니다';
+
+  @override
+  String get appSettings_gifsAsLinks => 'GIF를 링크로 보내기';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'g: 코드 대신 Giphy https 링크를 보냅니다. g: 코드를 읽지 못하는 앱을 쓰는 사람도 링크를 탭하면 GIF를 볼 수 있습니다.';
+
+  @override
+  String get signal_wait => '대기';
+
+  @override
+  String notification_reacted(String emoji) {
+    return '$emoji(으)로 반응함';
+  }
+
+  @override
+  String get notification_sentGif => 'GIF를 보냄';
+
+  @override
+  String get notification_sentDrawing => '그림을 보냄';
+
+  @override
+  String get background_title => 'MeshTrax 실행 중';
+
+  @override
+  String get background_text => '무전기 연결 유지 중';
+
+  @override
+  String get background_channelName => 'MeshTrax 백그라운드';
+
+  @override
+  String get background_channelDescription => 'MeshTrax를 백그라운드에서 계속 실행합니다.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle => '이 기기에서 발견된 연락처를 제거합니다.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => '리피터 포함';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days일 이전',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days일 이전에 발견된 연락처를 삭제했습니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => '발견된 모든 연락처';
+
+  @override
+  String get discoveredContacts_deletedAll => '발견된 모든 연락처를 삭제했습니다.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$total개 중 $failed개 실패: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return '재시도 중 ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return '$path 경유';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return '알 수 없음 [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => '예: ab12';
+
+  @override
+  String get common_unknown => '알 수 없음';
+
+  @override
+  String get backup_abortedNotConnected => '백업이 중단되었습니다: 무전기가 연결되어 있지 않습니다';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return '백업이 중단되었습니다: $step가 제시간에 끝나지 않았습니다';
+  }
+
+  @override
+  String get backup_stepChannelSync => '채널 동기화';
+
+  @override
+  String get backup_stepContactSync => '연락처 동기화';
+
+  @override
+  String get backup_stepFullContactSync => '전체 연락처 동기화';
+
+  @override
+  String get restore_identityNotAccepted => '무전기의 신원 키가 적용되지 않았습니다';
+
+  @override
+  String restore_notAccepted(String what) {
+    return '$what이(가) 적용되지 않았습니다';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return '\"$command\" 명령이 적용되지 않았습니다';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return '\"$command\" 명령에 응답이 없었습니다';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return '채널 \"$name\"이(가) 적용되지 않았습니다';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return '채널 슬롯 $slot이(가) 적용되지 않았습니다';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return '채널 슬롯 $slot을(를) 비우지 못했습니다';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return '연락처 \"$name\"이(가) 적용되지 않았습니다';
+  }
+
+  @override
+  String get restore_identityNotConfirmed => '무전기가 복원된 신원을 제시간에 확인하지 않았습니다';
+
+  @override
+  String get restore_contactsStillSyncing => '복원이 끝났을 때 연락처 목록이 아직 동기화 중이었습니다';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return '슬롯 $slot에 키는 있지만 이름이 없습니다.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return '중복 채널: 슬롯 $slots이(가) 같은 키($name)를 쓰고 있습니다. 남는 슬롯을 삭제하세요.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return '채널 $names의 전파상 해시가 같습니다. 전달은 되지만 복호화가 느려지고, 엿듣는 사람에게는 트래픽이 똑같아 보입니다.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => '백업에 없음';
+
+  @override
+  String get restore_whyUnsupported => '이 무전기의 펌웨어가 지원하지 않음';
+
+  @override
+  String get restore_whyOnOffOnly => '이 무전기는 켜거나 끄기만 할 수 있는데, 백업은 일부 유형만 허용합니다';
+
+  @override
+  String get restore_whyNoWifi => '이 무전기에는 Wi‑Fi가 없음';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff => '클라이언트 중계를 껐습니다: 백업된 주파수에서는 중계할 수 없습니다';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Wi‑Fi 비밀번호 (백업에는 저장되지 않습니다. Wi‑Fi 설정에서 입력한 뒤 무전기를 다시 시작하세요)';
+
+  @override
+  String get restore_labelRadioSettings => '무선 설정';
+
+  @override
+  String get restore_labelTxPower => '송신 출력';
+
+  @override
+  String get restore_labelPathHashSize => '경로 해시 크기';
+
+  @override
+  String get restore_labelTelemetryAdvert => '텔레메트리 및 광고 설정';
+
+  @override
+  String get restore_labelAutoAddSettings => '연락처 자동 추가 설정';
+
+  @override
+  String get restore_labelFloodScope => '기본 플러드 범위';
+
+  @override
+  String get restore_labelTuning => '튜닝 설정';
+
+  @override
+  String restore_labelSetting(String key) {
+    return '설정 $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => '클라이언트 중계';
+
+  @override
+  String get restore_labelTelemetrySharing => '텔레메트리 공유';
+
+  @override
+  String get restore_labelAutoAdd => '연락처 자동 추가';
+
+  @override
+  String get restore_labelAutoAddHops => '자동 추가 홉 제한';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return '무선 설정 $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => '명령줄 설정';
+
+  @override
+  String get restore_labelWifi => 'Wi‑Fi';
+
+  @override
+  String get backup_notSavedTelemetry => '텔레메트리 공유';
+
+  @override
+  String get backup_notSavedAdvertLocation => '광고의 위치';
+
+  @override
+  String get backup_notSavedMultiAcks => '다중 ACK';
+
+  @override
+  String get backup_notSavedAutoAdd => '연락처 자동 추가';
+
+  @override
+  String get backup_notSavedAutoAddHops => '자동 추가 홉 제한';
+
+  @override
+  String get backup_notSavedClientRepeat => '클라이언트 중계';
+
+  @override
+  String get backup_notSavedPathHash => '경로 해시 크기';
+
+  @override
+  String get backup_notSavedFloodScope => '기본 플러드 범위';
+
+  @override
+  String get backup_notSavedTuning => '튜닝';
+
+  @override
+  String get backup_notSavedCli => '명령줄 설정';
+
+  @override
+  String get settings_infoFirmwareVersion => '펌웨어 버전';
+
+  @override
+  String get settings_infoProtocolVersion => '프로토콜 버전';
+
+  @override
+  String get settings_infoTransportType => '연결 방식';
+
+  @override
+  String get settings_infoCurrentTxPower => '현재 송신 출력';
+
+  @override
+  String get settings_infoMaxTxPower => '최대 송신 출력';
+
+  @override
+  String get settings_infoFrequency => '주파수';
+
+  @override
+  String get settings_infoSpreadingFactor => '확산 계수(SF)';
+
+  @override
+  String get settings_infoCodingRate => '코딩 레이트(CR)';
+
+  @override
+  String get settings_pathHashSize => '경로 해시 크기';
+
+  @override
+  String get settings_pathHashSizeSubtitle => '경로 해시 크기 설정(1~2바이트)';
+
+  @override
+  String get settings_forgetRoutes => '모든 경로 잊기';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      '현재 경로 해시 크기로 모든 경로를 다시 학습합니다. 각 연락처에 보내는 다음 메시지는 한 번 플러드로 전송됩니다.';
+
+  @override
+  String get settings_purgeContacts => '연락처 일괄 삭제';
+
+  @override
+  String get settings_purgeContactsSubtitle => '즐겨찾기가 아닌 연락처를 장치에서 삭제';
+
+  @override
+  String get settings_backUp => '이 무전기 백업';
+
+  @override
+  String get settings_backUpSubtitle => '무전기의 신원, 설정, 채널, 연락처와 앱 설정을 파일로 저장';
+
+  @override
+  String get settings_restore => '이 무전기 복원';
+
+  @override
+  String get settings_restoreSubtitle => '백업 파일로 무전기 설정';
+
+  @override
+  String get settings_noLearnedRoutes => '무전기에 학습된 경로가 없습니다.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: '무전기에 학습된 경로가 $routes개 있으며',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes바이트',
+    );
+    return '$_temp0, 각각 학습할 때의 해시 크기로 저장되어 있습니다. 잊으면 각 연락처에 보내는 다음 메시지가 한 번 플러드로 전송되고 경로를 $_temp1로 다시 학습합니다.';
+  }
+
+  @override
+  String get settings_forget => '잊기';
+
+  @override
+  String get settings_forgettingRoutes => '경로를 잊는 중…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '경로 $count개를 잊었습니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      '홉당 바이트 수를 선택하세요. 해시가 클수록 충돌은 줄지만 최대 홉 수도 줄어듭니다(1바이트 ≈ 64홉, 2바이트 ≈ 32홉).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count바이트',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated => '경로 해시 크기를 업데이트했습니다.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      '장치 메모리에서 연락처를 삭제합니다. 백업이 없으면 되돌릴 수 없습니다.';
+
+  @override
+  String get settings_purgeIncludeFavorites => '즐겨찾기 포함';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle => '선택하면 별표한 연락처도 삭제됩니다.';
+
+  @override
+  String get settings_purge => '삭제';
+
+  @override
+  String get settings_backUpConfirmTitle => '이 무전기를 백업할까요?';
+
+  @override
+  String get settings_backUpConfirm =>
+      '백업에는 무전기의 신원, 이름, 무선 설정, 채널, 연락처와 이 앱의 설정이 저장됩니다.\n\n파일에는 무전기의 개인 키, 채널 키, 저장된 리피터 비밀번호가 들어 있습니다. 파일을 가진 사람은 누구나 메시지를 읽고 이 무전기로 보낼 수 있으니 안전한 곳에 보관하세요.\n\n이 무전기의 펌웨어가 알려 주는 설정만 저장됩니다. 무전기 자체 화면에만 있는 설정(예: 부저)은 포함되지 않습니다.';
+
+  @override
+  String get settings_backUpAction => '백업';
+
+  @override
+  String get settings_backupReadingSettings => '무선 설정을 읽는 중...';
+
+  @override
+  String get settings_backingUp => '백업 중';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return '연락처 읽는 중 ($done/$total)...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return '백업 실패: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return '백업 저장 위치: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => '알 수 없는 버전';
+
+  @override
+  String get settings_backupSavedNoKey => '신원 키 없이 백업을 저장했습니다';
+
+  @override
+  String get settings_backupSaved => '백업을 저장했습니다';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      '이 무전기의 펌웨어는 신원 키 내보내기를 허용하지 않습니다. 이 백업을 복원하면 무전기가 새 신원으로 설정되며, 연락처가 메시지를 보내려면 먼저 이 무전기의 신호를 받아야 합니다.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return '이 무전기의 펌웨어($firmware)가 다음 설정을 알려 주지 않아 저장되지 않았습니다: $settings. 이 백업을 복원해도 무전기의 해당 설정은 그대로 유지됩니다.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      '백업 데이터를 읽지 못했습니다. 올바른 MeshTrax 백업 파일인지 확인하세요.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '연락처 $count개 복원 중...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => '연락처를 복원했습니다.';
+
+  @override
+  String get settings_restoreConfirmTitle => '이 무전기를 복원할까요?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts개',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels개',
+    );
+    return '\"$name\"의 백업(연락처 $_temp0, 채널 $_temp1).';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts개',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels개',
+    );
+    return '\"$name\"의 백업($made 생성, 연락처 $_temp0, 채널 $_temp1).';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      '연결된 무전기의 신원, 이름, 무선 설정, 채널, 연락처가 모두 바뀝니다. 되돌릴 수 없습니다.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      '연결된 무전기의 신원, 이름, 무선 설정, 채널, 연락처가 모두 바뀝니다. 이 앱의 설정도 백업에 있는 설정으로 덮어쓸 수 있습니다. 되돌릴 수 없습니다.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      '이 백업에는 신원 키가 없으므로 무전기는 현재 신원을 유지합니다.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return '이 백업은 이 무전기($radio)보다 새 펌웨어($backup)를 쓰는 무전기에서 만들었습니다. 이 무전기에 없는 설정은 그대로 둡니다.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => '무전기만';
+
+  @override
+  String get settings_restoreRadioAndApp => '무전기 + 앱 설정';
+
+  @override
+  String get settings_restoreAction => '복원';
+
+  @override
+  String get settings_restoreStarting => '시작하는 중...';
+
+  @override
+  String get settings_restoring => '복원 중';
+
+  @override
+  String get settings_restoreStepIdentity => '신원 복원 중...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return '설정 쓰는 중 ($done/$total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return '채널 쓰는 중 ($done/$total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return '백업에 없는 연락처 삭제 중 ($done/$total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return '연락처 쓰는 중 ($done/$total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => '무전기를 다시 읽는 중...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return '복원 실패: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts개',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels개',
+    );
+    return '연락처 $_temp0와 채널 $_temp1를 복원했습니다.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      '이제 무전기가 백업된 신원을 사용합니다. 원래 무전기가 아직 설정되어 있다면 둘 중 하나만 켜 두세요.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      '이 무전기의 펌웨어는 신원 키 가져오기를 허용하지 않으므로 자체 신원을 유지합니다.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      '백업에 신원 키가 없으므로 무전기는 자체 신원을 유지합니다.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '백업에 없던 연락처 $count개를 무전기에서 삭제했습니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '채널 $count개가 이 무전기에 들어가지 않아 건너뛰었습니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return '문제:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return '변경하지 않음:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp => '복원한 앱 설정을 모두 적용하려면 앱을 다시 시작하세요.';
+
+  @override
+  String get settings_restoreFinishedWithProblems => '복원이 끝났지만 문제가 있습니다';
+
+  @override
+  String get settings_restoreComplete => '복원 완료';
+
+  @override
+  String get settings_restoreRestartRadio => '무전기 다시 시작';
+
+  @override
+  String get settings_restoreDone => '완료';
+
+  @override
+  String get nearby_listening => '듣는 중...';
+
+  @override
+  String get nearby_repeater => '리피터';
+
+  @override
+  String get nearby_up => '↑ 상향';
+
+  @override
+  String get nearby_down => '↓ 하향';
+
+  @override
+  String get nearby_waiting => '응답을 기다리는 중...';
+
+  @override
+  String get nearby_noneHeard => '아직 들린 리피터가 없습니다.';
+
+  @override
+  String get nearby_asking => '내 신호를 들을 수 있는 리피터에 묻는 중...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '지금까지 리피터 $count개가 응답...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover => 'Discover를 누르면 지금 내 신호를 들을 수 있는 리피터를 묻습니다.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return '응답한 리피터가 없습니다($ago 전). 리피터는 2분마다 최대 4번만 응답하므로 잠시 후 다시 시도하세요.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '리피터 $count개가 응답함($ago 전)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return '$ago 전 응답';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return '$ago 전 수신';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count개가 $code 공유';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return '가장 가까운 것 $distance';
+  }
+
+  @override
+  String get nearby_noPosition => '위치 없음';
+
+  @override
+  String get nearby_notInContacts => '연락처에 없음';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '연락처 $count개가 이 코드를 공유해 어느 것인지 알 수 없습니다';
+  }
+
+  @override
+  String get nearby_codeOnly => '코드만 알려져 있습니다. 로그인하려면 Discover를 쓰세요';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name을(를) 연락처에 자동으로 추가했습니다.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return '$name을(를) 연락처에 저장하지 못했습니다.';
+  }
+
+  @override
+  String get qr_cameraNotSupported => '카메라를 지원하지 않습니다.\n갤러리 버튼을 사용하세요.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      '카메라 권한이 거부되었습니다.\n설정에서 카메라 접근을 허용하세요.';
+
+  @override
+  String get qr_cameraUnsupportedDevice => '이 기기에서는 카메라를 지원하지 않습니다.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return '카메라를 시작하지 못했습니다.\n$details';
+  }
+
+  @override
+  String get map_failedToLoad => '지도를 불러오지 못했습니다.';
+
+  @override
+  String get offlineMaps_startFailed => '다운로드를 시작하지 못했습니다';
+
+  @override
+  String get offlineMaps_restartFailed => '다운로드를 다시 시작하지 못했습니다';
+
+  @override
+  String get offlineMaps_installFailed => '지도를 설치하지 못했습니다';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => '드라이브가 제거되었습니다';
+
+  @override
+  String get terms_title => '커뮤니티 가이드라인';
+
+  @override
+  String get terms_body =>
+      'MeshTrax로 분산형 LoRa 메시에서 메시지를 주고받을 수 있습니다. 계속하면 이용 약관에 동의하게 됩니다.\n\n• 불쾌하거나 모욕적이거나 괴롭히거나 불법적인 콘텐츠는 금지됩니다.\n• 그런 콘텐츠와 행동은 절대 용납되지 않습니다.\n• 어떤 메시지에서든 콘텐츠를 신고하고 사용자를 차단할 수 있습니다.\n\n콘텐츠는 기기 사이에서 직접 전달되며, 개발자는 이를 호스팅하거나 관리하지 않지만 신고에는 대응합니다. 전체 약관은 설정 → 개인정보에서 볼 수 있습니다.';
+
+  @override
+  String get terms_decline => '거부';
+
+  @override
+  String get terms_agree => '동의';
+
+  @override
+  String get report_noEmailApp => '신고를 보낼 이메일 앱이 없습니다.';
+
+  @override
+  String get offlineMaps_fileMissing => '다운로드한 파일이 없습니다';
+
+  @override
+  String get offlineMaps_checkFailed => '파일 확인에 실패했습니다';
+
+  @override
+  String get offlineMaps_notOnDrive => '파일이 드라이브에 없습니다';
+
+  @override
+  String get offlineMaps_copyFailed => '드라이브에서 복사하지 못했습니다';
+
+  @override
+  String get offlineMaps_couldNotCheck => '다운로드한 파일을 확인하지 못했습니다';
+
+  @override
+  String get offlineMaps_noConnection => '서버에 연결할 수 없습니다';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => '저장 공간 또는 네트워크 오류';
+
+  @override
+  String get offlineMaps_badAddress => '다운로드 주소가 올바르지 않습니다';
+
+  @override
+  String get offlineMaps_resumeFailed => '멈춘 곳부터 다운로드를 이어 가지 못했습니다';
+
+  @override
+  String get offlineMaps_unknownError => '알 수 없는 오류';
+
+  @override
+  String get offlineMaps_fileInstallFailed => '다운로드한 파일을 설치하지 못했습니다';
+
+  @override
+  String get healthRule_radioNameTitle => '무전기가 아직 기본 이름을 쓰고 있습니다';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      '무전기가 아직 문자와 숫자로 된 기본 이름을 쓰고 있어서, 다른 사람들이 당신이 누구인지 알 수 없습니다.';
+
+  @override
+  String get healthRule_radioFrequencyTitle => '무전기가 지역 프리셋을 쓰고 있지 않습니다';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      '무전기 설정이 앱의 어떤 지역 프리셋과도 맞지 않습니다. 지역 메시가 프리셋을 쓴다면, 그 메시를 듣지 못하거나 상대가 내 무전기를 듣지 못할 수 있습니다.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle => '무전기가 아직 공장 출고 주파수입니다';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'EU, 영국, 스위스 밖에서는 지역 메시를 듣고 상대도 나를 들을 수 있도록 내 지역의 프리셋을 고르세요. 이미 지역 메시와 맞는다면 \'다시 표시 안 함\'을 누르세요.';
+
+  @override
+  String get healthRule_radioPositionTitle => '무전기에 위치가 없습니다';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS가 꺼져 있습니다';
+
+  @override
+  String get healthRule_radioGpsFix => 'GPS를 켭니다.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle => '사용자 자동 추가가 꺼져 있습니다';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      '수신한 사람들이 무전기에 저장되지 않으며, 무전기는 저장된 연락처의 다이렉트 메시지만 읽을 수 있습니다. 새로운 사람은 내가 추가하기 전까지 연락할 수 없습니다.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix => '사용자 자동 추가를 켭니다.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle => '리피터 자동 추가가 켜져 있습니다';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      '수신한 리피터마다 무전기의 제한된 연락처 목록에서 자리를 차지해, 사람을 위한 자리가 줄어듭니다. 앱은 수신한 리피터를 계속 목록에 보여 주므로, 필요할 때 하나를 추가하면 됩니다.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix => '리피터 자동 추가를 끕니다.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle => '방 서버 자동 추가가 켜져 있습니다';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      '수신한 방 서버마다 무전기의 제한된 연락처 목록에서 자리를 차지해, 사람을 위한 자리가 줄어듭니다. 앱은 수신한 방 서버를 계속 목록에 보여 주므로, 사용하는 것만 추가하면 됩니다.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix => '방 서버 자동 추가를 끕니다.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle => '센서 자동 추가가 켜져 있습니다';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      '수신한 센서마다 무전기의 제한된 연락처 목록에서 자리를 차지해, 사람을 위한 자리가 줄어듭니다. 앱은 수신한 센서를 계속 목록에 보여 주므로, 사용하는 것만 추가하면 됩니다.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix => '센서 자동 추가를 끕니다.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      '가장 오래된 연락처 덮어쓰기가 꺼져 있습니다';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      '연락처 목록이 가득 차면 새 연락처가 저장되지 않습니다. 이 설정은 즐겨찾기가 아닌 가장 오래된 연락처를 바꿔서 자리를 만듭니다. 바뀐 연락처는 메시지를 다 읽으면 채팅에서 사라지지만, 메시지는 남아 있습니다. 답장하면 다시 추가됩니다.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      '가장 오래된 연락처 덮어쓰기를 켭니다.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      '이 무전기가 다른 사람의 트래픽을 중계하고 있습니다';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      '클라이언트 리피트가 켜져 있습니다. 휴대폰에 연결된 무전기가 중계하면 메시에 잡음이 늘고 배터리도 더 빨리 닳습니다.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle => '무전기가 1바이트 리피터 코드를 쓰고 있습니다';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      '1바이트 코드는 너무 많은 리피터가 같은 코드를 쓰기 때문에 Pathfinder가 학습할 수 없어 제대로 작동하지 않습니다. 2바이트 코드로 바꾸세요. 펌웨어가 1.14보다 오래된 리피터는 이 코드를 전달하지 않습니다.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix => '이 무전기를 2바이트 리피터 코드로 바꿉니다.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return '무전기 펌웨어가 $version보다 오래되었습니다';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      '새 펌웨어는 버그를 고치고 이 앱이 쓸 수 있는 기능을 더합니다. 업데이트하려면 Chrome이나 Edge가 있는 컴퓨터가 필요합니다.';
+
+  @override
+  String get healthRule_firmwareFlasher => '펌웨어 플래셔 열기';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      '이 무전기는 중계할 수 없어 TRAX 모드가 작동하지 않습니다';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'TRAX 모드에서는 무전기가 그룹을 위해 중계해야 하며, 여기에는 펌웨어 1.13 이상이 필요합니다. 현장에서는 업데이트할 인터넷이 없으니 출발 전에 업데이트하세요.';
+
+  @override
+  String get healthRule_radioClockTitle => '무전기 시계가 많이 틀립니다';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      '무전기는 자신의 광고와 각 연락처를 마지막으로 수신한 시각에 자신의 시간을 붙입니다. 시계가 많이 틀리면 다른 무전기에서 내 시간이 잘못 보이거나 내 광고가 무시될 수 있습니다.';
+
+  @override
+  String get healthRule_radioClockFix => '이 기기에 맞춰 무전기 시계를 설정합니다.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      '무전기 시계가 이 기기보다 빠릅니다. 펌웨어는 시계를 되돌리지 않으므로 앱에서 고칠 수 없습니다.';
+
+  @override
+  String get healthRule_radioContactsFullTitle => '연락처 테이블이 거의 가득 찼습니다';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      '무전기의 연락처 목록이 가득 차면, 즐겨찾기가 아닌 가장 오래된 연락처를 덮어쓰지 않는 한 새로운 사람을 추가할 수 없습니다.';
+
+  @override
+  String get healthRule_radioStorageFullTitle => '무전기 저장 공간이 거의 가득 찼습니다';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      '무전기는 연락처와 설정을 작은 플래시 저장소에 보관합니다. 가득 차면 저장이 실패할 수 있습니다.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle => '무전기 배터리가 부족합니다';
+
+  @override
+  String get healthRule_radioChannelsTitle => '채널 슬롯을 확인해야 합니다';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      '두 슬롯이 같은 키를 쓰거나, 키가 있는 슬롯에 이름이 없거나, 두 채널이 전파상으로 똑같아 보입니다. 자세한 내용은 아래에 있습니다.';
+
+  @override
+  String get healthRule_radioSecondAppTitle => '다른 앱이 이 무전기를 쓰고 있는 것 같습니다';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      '메시지와 설정이 뒤섞일 수 있습니다. 다른 앱을 닫으세요. 이 경고는 다시 연결할 때까지 남아 있습니다.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      '근처 리피터가 지역이 있는 메시지만 중계합니다';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      '최근 내 Discover에 응답한 리피터는 Public처럼 지역이 없는 메시지를 전달하지 않습니다. 채널을 그 리피터들이 전달하는 지역에 넣으세요. 설정 → 지역에서 목록을 볼 수 있습니다.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      '채널의 지역이 근처에서 전달되지 않습니다';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      '최근 내 Discover에 응답한 리피터 중 이 지역들을 전달하는 리피터가 없어서, 이 채널들의 메시지는 범위 안의 무전기까지만 갑니다.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle => '모바일 데이터로 다운로드가 허용되어 있습니다';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Wi-Fi에서만 다운로드합니다.';
+
+  @override
+  String get healthRule_appMapThemeTitle => '지도 테마';
+
+  @override
+  String get healthRule_appMapThemeFix => '밝은 지도 테마를 씁니다.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => '알림이 꺼져 있습니다';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      '앱이 열려 있지 않으면 새 메시지를 알 수 없습니다.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => '알림을 켭니다.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle => '이 기기가 알림을 차단하고 있습니다';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'MeshTrax에서는 알림이 켜져 있지만 이 기기가 일부 알림을 허용하지 않아, 일부 또는 전부가 표시되지 않습니다.';
+
+  @override
+  String get healthRule_appSosDndTitle => 'SOS 알림이 방해 금지 모드를 통과하지 못합니다';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      '이 휴대폰이 방해 금지 모드일 때 그룹의 누군가가 밤에 SOS를 보내면, 휴대폰이 소리를 내지 않거나 아예 표시하지 않아 잠에서 깨지 못합니다. SOS 알림이 방해 금지 모드를 무시하도록 허용하세요.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle => '알람 볼륨이 꺼져 있거나 낮습니다';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'SOS 알림은 벨소리나 미디어 볼륨이 아니라 이 휴대폰의 알람 볼륨, 즉 알람 시계가 쓰는 볼륨으로 울립니다. 꺼져 있거나 낮으면 밤의 SOS에 깨지 못할 수 있습니다.';
+
+  @override
+  String get healthRule_appNotifyDmTitle => '다이렉트 메시지 알림이 꺼져 있습니다';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      '앱이 열려 있지 않으면 누군가 다이렉트 메시지를 보내도 알 수 없습니다.';
+
+  @override
+  String get healthRule_appNotifyDmFix => '다이렉트 메시지 알림을 켭니다.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle => '채널 메시지 알림이 꺼져 있습니다';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      '앱이 열려 있지 않으면 내 채널의 새 메시지를 알 수 없습니다. 너무 붐비는 채널은 그 채널만 음소거하세요.';
+
+  @override
+  String get healthRule_appNotifyChannelFix => '채널 메시지 알림을 켭니다.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle => '멘션 알림이 꺼져 있습니다';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      '누군가 나를 멘션하거나 내게 답장해도 알 수 없습니다. 켜 두면 음소거한 채널에서도 알 수 있습니다.';
+
+  @override
+  String get healthRule_appNotifyMentionFix => '멘션 알림을 켭니다.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle => '광고 알림이 켜져 있습니다';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      '새 무전기나 리피터가 수신될 때마다 알림이 와서, 붐비는 메시에서는 금방 쌓입니다.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix => '광고 알림을 끕니다.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Public 채널이 알림을 보내고 있습니다';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      '메시의 누구나 Public에 글을 올릴 수 있어 알림이 자주 올 수 있습니다. 음소거하고 멘션 알림은 켜 두세요. 그러면 누군가 나에게 또는 나에 대해 이야기할 때는 알 수 있습니다.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix => 'Public 채널을 음소거합니다.';
+
+  @override
+  String get healthRule_appMessageTracingTitle => '메시지 추적이 꺼져 있습니다';
+
+  @override
+  String get healthRule_appMessageTracingFix => '메시지 추적을 켭니다.';
+
+  @override
+  String get healthRule_appDmRetriesTitle => '다이렉트 메시지의 시도 횟수가 너무 적습니다';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      '시도 횟수가 4회 미만이면 다이렉트 메시지는 경로로 한 번 시도한 뒤 앱이 메시 전체로 플러드합니다. 4회나 5회면 앱에 시도할 경로가 있을 때 먼저 경로로 두 번째 시도를 할 수 있어, 플러드 없이 도착하는 메시지가 늘어납니다. 경로가 없으면 추가 시도는 플러드로 보냅니다.';
+
+  @override
+  String get healthRule_appDmRetriesFix => '다이렉트 메시지 시도 횟수를 4회로 설정합니다.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle => '채널 메시지 재시도';
+
+  @override
+  String get healthRule_appChannelRetriesFix => '채널 메시지 재시도를 1회로 설정합니다.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      '수신되지 않은 채널 메시지에 시도를 더 주세요';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      '내 무전기가 채널 메시지를 전달하는 리피터를 듣지 못하면, MeshTrax는 그 메시지를 최대 한 번 다시 보냅니다. \'옵저버로 전송 확인\'을 켜면 먼저 옵저버 서버에 묻고 옵저버가 들은 메시지는 다시 보내지 않으므로, 추가 시도는 정말 나가지 못한 메시지에만 쓰입니다. \'수정\'은 채널 재시도를 2회로 설정합니다.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      '채널 메시지 재시도를 2회로 설정합니다.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle => '새 채팅이 즐겨찾기로 설정되지 않습니다';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      '연락처 목록이 가득 차면 무전기는 즐겨찾기가 아닌 연락처를 덮어쓸 수 있습니다. 채팅을 시작할 때 상대를 즐겨찾기로 표시하면 무전기에 남아 있습니다.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix => '새 채팅을 자동으로 즐겨찾기로 설정합니다.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle => '채팅이 최신 메시지에서 열립니다';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      '읽지 않은 메시지가 있는 채팅은 가장 최근 메시지에서 열려서 그 이전 메시지를 놓칠 수 있습니다. 가장 오래된 읽지 않은 메시지로 이동하면 아직 읽지 않은 첫 메시지부터 시작합니다.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      '가장 오래된 읽지 않은 메시지로 이동을 켭니다.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle => '채널 보낸 사람 이름이 모두 같은 색입니다';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      '보낸 사람마다 색을 다르게 하면 붐비는 채널에서 누가 무엇을 말했는지 보기 쉬워집니다.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix => '보낸 사람 이름 색상을 켭니다.';
+
+  @override
+  String get healthRule_appTextFormattingTitle => '텍스트 서식이 꺼져 있습니다';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      '메시지가 서식 대신 **굵게** 같은 원래 문자 그대로 표시됩니다.';
+
+  @override
+  String get healthRule_appTextFormattingFix => '텍스트 서식을 켭니다.';
+
+  @override
+  String get healthRule_appAutoConnectTitle => '마지막 무전기 자동 연결이 꺼져 있습니다';
+
+  @override
+  String get healthRule_appAutoConnectFix => '마지막 무전기 자동 연결을 켭니다.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle => '연결할 때마다 연락처를 전부 다운로드합니다';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      '앱이 연결할 때마다 연락처 목록 전체를 다운로드하므로, 연락처가 수백 개면 25초가 걸릴 수 있습니다. 증분 동기화는 바뀐 것만 요청하므로 다시 연결하는 속도가 훨씬 빨라집니다.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix => '연락처 증분 동기화를 켭니다.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder가 꺼져 있습니다';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      '무전기는 연락처마다 경로를 하나만 기억하고, 그 경로가 실패하면 메시 전체로 플러드합니다. Pathfinder는 무전기가 듣는 모든 것에서 경로를 학습하고, 가장 좋은 경로부터 시도하며, 플러드는 마지막 수단으로만 씁니다. 도움이 되려면 몇 시간 동안 들어야 하며, 경로를 학습하기 전까지 그 연락처로 가는 메시지는 플러드로 보냅니다.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Pathfinder를 켭니다.';
+
+  @override
+  String get healthRule_appDebugLogTitle => '앱 디버그 로그가 켜져 있습니다';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      '디버그 로그는 메모리와 파일에 최대 20,000줄을 보관합니다. 문제를 조사하는 중이 아니라면 꺼 두세요.';
+
+  @override
+  String get healthRule_appDebugLogFix => '디버그 로그를 끕니다.';
+
+  @override
+  String get healthRule_appBatterySleepTitle => '휴대폰이 MeshTrax를 잠재울 수 있습니다';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      '이 휴대폰은 배터리를 아끼려고 백그라운드 앱을 멈출 수 있으며, 그러면 무전기와의 연결이 끊깁니다. 화면이 꺼져 있을 때 메시지가 더 이상 오지 않을 수 있습니다.';
 }

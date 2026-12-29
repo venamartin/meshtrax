@@ -14,9 +14,14 @@ import 'pmtiles_header.dart';
 /// Thrown when a pack cannot be installed or read.
 class PackException implements Exception {
   final String message;
-  const PackException(this.message);
+
+  /// What went wrong underneath, kept out of [message].
+  final Object? cause;
+
+  const PackException(this.message, {this.cause});
   @override
-  String toString() => 'PackException: $message';
+  String toString() =>
+      'PackException: $message${cause == null ? '' : ': $cause'}';
 }
 
 /// Manages PMTiles packs stored in a single directory on the device.
@@ -35,6 +40,12 @@ class PackException implements Exception {
 /// The map then reloads without it and lets go of the file, which is
 /// deleted on a retry.
 class PackManager {
+  /// Why an install failed; the [PackException.cause] says what went wrong.
+  static const installError = 'Could not install the pack';
+
+  /// Why a file was rejected: its SHA-256 is not the one expected.
+  static const checksumError = 'Checksum mismatch';
+
   static const String extension = '.pmtiles';
   static const String _partial = '.part';
   static const String _deleted = '.deleted';
@@ -157,7 +168,10 @@ class PackManager {
   }) async {
     id ??= p.basenameWithoutExtension(source.path);
     if (id.isEmpty || id.contains(RegExp(r'[/\\@]'))) {
-      throw PackException('Invalid pack id "$id"');
+      throw PackException(
+        installError,
+        cause: ArgumentError.value(id, 'id', 'Invalid pack id'),
+      );
     }
     await root.create(recursive: true);
     final sha = sha256?.toLowerCase();
@@ -179,14 +193,14 @@ class PackManager {
       }
       await PmTilesHeader.read(temp);
       if (sha256 != null && !await matchesSha256(temp, sha256)) {
-        throw PackException('Checksum mismatch for "$id"');
+        throw const PackException(checksumError);
       }
       await temp.rename(target.path);
       await _deleteQuietly(File('${target.path}$_deleted'));
     } catch (e) {
       if (await temp.exists()) await temp.delete();
       if (e is PackException) rethrow;
-      throw PackException('Could not install "$id": $e');
+      throw PackException(installError, cause: e);
     }
     final pack = await open(target);
     await for (final entity in root.list()) {

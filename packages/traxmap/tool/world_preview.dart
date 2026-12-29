@@ -57,6 +57,8 @@ Future<void> main() async {
                       styleRegistry: styles,
                       packs: packs,
                       initialCamera: MapCamera(center: s.center, zoom: s.zoom),
+                      errorBuilder: (context, error) =>
+                          Center(child: Text('Map failed to load: $error')),
                     ),
                   ),
                 ),

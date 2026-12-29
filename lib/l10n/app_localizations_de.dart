@@ -973,7 +973,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Verbindung konnte nicht hergestellt werden. Stellen Sie sicher, dass das Gerät die entsprechende USB-Firmware enthält.';
 
   @override
-  String get usbFallbackDeviceName => 'Web-Serielle Geräte';
+  String get usbFallbackDeviceName => 'Serielles USB-Gerät';
 
   @override
   String get usbStatus_notConnected => 'Wählen Sie ein USB-Gerät aus';
@@ -5385,7 +5385,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get discoveredContacts_deleteContactAll =>
-      'Alle entdeckten Kontakte löschen';
+      'Entdeckte Kontakte löschen';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11047,11 +11047,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zeigt ein Bild zu YouTube-Links in Chats, von YouTube geladen';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'GIFs automatisch abspielen';
 
   @override
   String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+      'Aus: Ein GIF zeigt sein erstes Bild, bis Sie darauf tippen';
 
   @override
   String get alert_warning => 'Wetterwarnung';
@@ -11536,4 +11536,1381 @@ class AppLocalizationsDe extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Schlüsselkonflikt mit $names';
   }
+
+  @override
+  String get gif_cantLoad =>
+      'GIF kann nicht geladen werden\nZum Wiederholen tippen';
+
+  @override
+  String get gif_tapToLoad => 'Tippen, um das GIF zu laden';
+
+  @override
+  String get contacts_clockCorrected =>
+      'Die Uhr des Absenders geht falsch – angezeigt wird die Empfangszeit';
+
+  @override
+  String get appSettings_privacy => 'Datenschutz';
+
+  @override
+  String get appSettings_termsOfUse => 'Nutzungsbedingungen';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Keine blockierten Nutzer. Halten Sie eine Nachricht gedrückt, um den Absender zu blockieren oder zu melden.';
+
+  @override
+  String get appSettings_blockedContact => 'Blockierter Kontakt';
+
+  @override
+  String get appSettings_blockedChannelSender => 'Blockierter Kanal-Absender';
+
+  @override
+  String get appSettings_unblock => 'Freigeben';
+
+  @override
+  String get appSettings_connection => 'Verbindung';
+
+  @override
+  String get appSettings_autoConnect => 'Beim Start automatisch verbinden';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'Beim Öffnen der App automatisch mit dem zuletzt verwendeten Bluetooth-Gerät verbinden. Trennen Sie die Verbindung über das Menü, um ein anderes Gerät zu wählen.';
+
+  @override
+  String get appSettings_autoFavorite =>
+      'Beim Chatten automatisch als Favorit markieren';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Markiert einen Kontakt automatisch als Favorit, wenn Sie einen Chat beginnen. Das Funkgerät überschreibt womöglich Kontakte, die keine Favoriten sind; daher wird empfohlen, dies eingeschaltet zu lassen.';
+
+  @override
+  String get appSettings_autoFavoriteOn =>
+      'Automatische Favoriten eingeschaltet';
+
+  @override
+  String get appSettings_autoFavoriteOff =>
+      'Automatische Favoriten ausgeschaltet';
+
+  @override
+  String get appSettings_inlineGifs => 'GIFs im Chat';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'Zeigt Giphy-Links im Chat als animierte GIFs';
+
+  @override
+  String get appSettings_gifsAsLinks => 'GIFs als Links senden';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'Sendet einen https-Link zu Giphy statt eines g:-Codes. Wer eine App nutzt, die g:-Codes nicht lesen kann, tippt auf den Link, um das GIF zu sehen.';
+
+  @override
+  String get signal_wait => 'Warten';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Hat mit $emoji reagiert';
+  }
+
+  @override
+  String get notification_sentGif => 'Hat ein GIF gesendet';
+
+  @override
+  String get notification_sentDrawing => 'Hat eine Zeichnung gesendet';
+
+  @override
+  String get background_title => 'MeshTrax läuft';
+
+  @override
+  String get background_text => 'Hält die Verbindung zum Funkgerät';
+
+  @override
+  String get background_channelName => 'MeshTrax im Hintergrund';
+
+  @override
+  String get background_channelDescription =>
+      'Hält MeshTrax im Hintergrund am Laufen.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Entdeckte Kontakte von diesem Gerät entfernen.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Repeater einbeziehen';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Älter als $days Tage',
+      one: 'Älter als 1 Tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Entdeckte Kontakte älter als $days Tage gelöscht.',
+      one: 'Entdeckte Kontakte älter als 1 Tag gelöscht.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Alle entdeckten Kontakte';
+
+  @override
+  String get discoveredContacts_deletedAll =>
+      'Alle entdeckten Kontakte gelöscht.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$failed von $total fehlgeschlagen: $first',
+      one: '1 von $total fehlgeschlagen: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Neuer Versuch ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return 'über $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Unbekannt [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 'z. B. ab12';
+
+  @override
+  String get common_unknown => 'Unbekannt';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'Sicherung abgebrochen: Das Funkgerät ist nicht verbunden';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'Sicherung abgebrochen: Zeitüberschreitung beim $step';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'Synchronisieren der Kanäle';
+
+  @override
+  String get backup_stepContactSync => 'Synchronisieren der Kontakte';
+
+  @override
+  String get backup_stepFullContactSync =>
+      'vollständigen Synchronisieren der Kontakte';
+
+  @override
+  String get restore_identityNotAccepted =>
+      'Der Identitätsschlüssel des Funkgeräts wurde nicht angenommen';
+
+  @override
+  String restore_notAccepted(String what) {
+    return '$what wurde nicht angenommen';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return '„$command“ wurde nicht angenommen';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'Keine Antwort auf „$command“';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'Kanal „$name“ wurde nicht angenommen';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'Kanalplatz $slot wurde nicht angenommen';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'Kanalplatz $slot wurde nicht geleert';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'Kontakt „$name“ wurde nicht angenommen';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'Das Funkgerät hat die wiederhergestellte Identität nicht rechtzeitig bestätigt';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'Die Kontaktliste wurde noch synchronisiert, als die Wiederherstellung fertig war';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'Platz $slot hat einen Schlüssel, aber keinen Namen.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Doppelter Kanal: Die Plätze $slots haben denselben Schlüssel ($name). Löschen Sie den überzähligen Platz.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Die Kanäle $names haben denselben Funk-Hash – die Zustellung funktioniert weiter, aber das Entschlüsseln dauert länger, und für Mithörende sieht der Verkehr gleich aus.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'nicht in der Sicherung';
+
+  @override
+  String get restore_whyUnsupported =>
+      'von der Firmware dieses Funkgeräts nicht unterstützt';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'dieses Funkgerät kann es nur ein- oder ausschalten, und die Sicherung erlaubt manche Typen, andere nicht';
+
+  @override
+  String get restore_whyNoWifi => 'dieses Funkgerät hat kein WLAN';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'Die Weiterleitung durch das Funkgerät wurde ausgeschaltet: Auf der gesicherten Frequenz ist Weiterleiten nicht erlaubt';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'WLAN-Passwort (Sicherungen enthalten es nie: Geben Sie es in den WLAN-Einstellungen ein und starten Sie dann das Funkgerät neu)';
+
+  @override
+  String get restore_labelRadioSettings => 'Funkeinstellungen';
+
+  @override
+  String get restore_labelTxPower => 'Sendeleistung';
+
+  @override
+  String get restore_labelPathHashSize => 'Pfad-Hash-Größe';
+
+  @override
+  String get restore_labelTelemetryAdvert =>
+      'Telemetrie- und Ankündigungseinstellungen';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Einstellungen zum automatischen Hinzufügen von Kontakten';
+
+  @override
+  String get restore_labelFloodScope => 'Standardregion für geflutete Pakete';
+
+  @override
+  String get restore_labelTuning => 'Feinabstimmung';
+
+  @override
+  String restore_labelSetting(String key) {
+    return 'Einstellung $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Weiterleitung durch das Funkgerät';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Telemetrie-Freigabe';
+
+  @override
+  String get restore_labelAutoAdd => 'Kontakte automatisch hinzufügen';
+
+  @override
+  String get restore_labelAutoAddHops =>
+      'Hop-Grenze für automatisches Hinzufügen';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Funkeinstellungen $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Befehlszeilen-Einstellungen';
+
+  @override
+  String get restore_labelWifi => 'WLAN';
+
+  @override
+  String get backup_notSavedTelemetry => 'Telemetrie-Freigabe';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'Standort in Ankündigungen';
+
+  @override
+  String get backup_notSavedMultiAcks => 'Mehrfachbestätigungen';
+
+  @override
+  String get backup_notSavedAutoAdd => 'automatisches Hinzufügen von Kontakten';
+
+  @override
+  String get backup_notSavedAutoAddHops =>
+      'Hop-Grenze für automatisches Hinzufügen';
+
+  @override
+  String get backup_notSavedClientRepeat => 'Weiterleitung durch das Funkgerät';
+
+  @override
+  String get backup_notSavedPathHash => 'Pfad-Hash-Größe';
+
+  @override
+  String get backup_notSavedFloodScope => 'Standardregion für geflutete Pakete';
+
+  @override
+  String get backup_notSavedTuning => 'Feinabstimmung';
+
+  @override
+  String get backup_notSavedCli => 'Befehlszeilen-Einstellungen';
+
+  @override
+  String get settings_infoFirmwareVersion => 'Firmware-Version';
+
+  @override
+  String get settings_infoProtocolVersion => 'Protokollversion';
+
+  @override
+  String get settings_infoTransportType => 'Verbindungsart';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Aktuelle Sendeleistung';
+
+  @override
+  String get settings_infoMaxTxPower => 'Maximale Sendeleistung';
+
+  @override
+  String get settings_infoFrequency => 'Frequenz';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Spreizfaktor (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Kodierrate (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Pfad-Hash-Größe';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Pfad-Hash-Größe festlegen (1–2 Bytes)';
+
+  @override
+  String get settings_forgetRoutes => 'Alle Routen vergessen';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Lernt jede Route mit der aktuellen Pfad-Hash-Größe neu. Die nächste Nachricht an jeden Kontakt wird einmal geflutet.';
+
+  @override
+  String get settings_purgeContacts => 'Kontakte bereinigen';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'Nicht favorisierte Kontakte vom Gerät entfernen';
+
+  @override
+  String get settings_backUp => 'Dieses Funkgerät sichern';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'Identität, Einstellungen, Kanäle und Kontakte des Funkgeräts sowie die App-Einstellungen in einer Datei speichern';
+
+  @override
+  String get settings_restore => 'Dieses Funkgerät wiederherstellen';
+
+  @override
+  String get settings_restoreSubtitle =>
+      'Funkgerät aus einer Sicherungsdatei einrichten';
+
+  @override
+  String get settings_noLearnedRoutes =>
+      'Das Funkgerät hat keine gelernten Routen.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'Das Funkgerät kennt $routes gelernte Routen',
+      one: 'Das Funkgerät kennt 1 gelernte Route',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes Bytes',
+      one: '1 Byte',
+    );
+    return '$_temp0, jede mit der Hash-Größe, mit der sie gelernt wurde. Wenn Sie sie vergessen, wird die nächste Nachricht an jeden Kontakt einmal geflutet und lernt die Route mit $_temp1 neu.';
+  }
+
+  @override
+  String get settings_forget => 'Vergessen';
+
+  @override
+  String get settings_forgettingRoutes => 'Routen werden vergessen…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Routen vergessen.',
+      one: '1 Route vergessen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Wählen Sie die Anzahl Bytes pro Hop. Größere Hashes verringern Kollisionen, aber auch die maximale Hop-Zahl (1 Byte ≈ 64 Hops, 2 Bytes ≈ 32 Hops).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Bytes',
+      one: '1 Byte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated => 'Pfad-Hash-Größe aktualisiert.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'Dadurch werden Kontakte aus dem Gerätespeicher entfernt. Ohne Sicherung lässt sich das nicht rückgängig machen.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Favoriten einbeziehen';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Wenn aktiviert, werden auch markierte Kontakte entfernt.';
+
+  @override
+  String get settings_purge => 'Bereinigen';
+
+  @override
+  String get settings_backUpConfirmTitle => 'Dieses Funkgerät sichern?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'Die Sicherung speichert Identität, Namen, Funkeinstellungen, Kanäle und Kontakte des Funkgeräts sowie die Einstellungen dieser App.\n\nDie Datei enthält den privaten Schlüssel des Funkgeräts, die Kanalschlüssel und gespeicherte Repeater-Passwörter. Wer die Datei hat, kann Ihre Nachrichten lesen und als dieses Funkgerät senden. Bewahren Sie sie daher sicher auf.\n\nGespeichert werden nur Einstellungen, die die Firmware dieses Funkgeräts meldet. Einstellungen, die es nur auf dem eigenen Bildschirm des Funkgeräts gibt (etwa der Summer), sind nicht enthalten.';
+
+  @override
+  String get settings_backUpAction => 'Sichern';
+
+  @override
+  String get settings_backupReadingSettings =>
+      'Funkeinstellungen werden gelesen...';
+
+  @override
+  String get settings_backingUp => 'Sicherung läuft';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Kontakt $done von $total wird gelesen...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'Sicherung fehlgeschlagen: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'Sicherung gespeichert unter: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'unbekannte Version';
+
+  @override
+  String get settings_backupSavedNoKey =>
+      'Sicherung ohne Identitätsschlüssel gespeichert';
+
+  @override
+  String get settings_backupSaved => 'Sicherung gespeichert';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'Die Firmware dieses Funkgeräts erlaubt nicht, den Identitätsschlüssel zu exportieren. Beim Wiederherstellen dieser Sicherung erhält das Funkgerät eine neue Identität, und Ihre Kontakte müssen erst von ihm hören, bevor sie ihm schreiben können.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'Die Firmware dieses Funkgeräts ($firmware) meldet diese Einstellungen nicht, daher wurden sie nicht gespeichert: $settings. Beim Wiederherstellen dieser Sicherung bleiben sie auf dem Funkgerät, wie sie sind.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'Die Sicherungsdaten konnten nicht gelesen werden. Stellen Sie sicher, dass es eine gültige MeshTrax-Sicherungsdatei ist.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Kontakte werden wiederhergestellt...',
+      one: '1 Kontakt wird wiederhergestellt...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored =>
+      'Kontakte erfolgreich wiederhergestellt.';
+
+  @override
+  String get settings_restoreConfirmTitle =>
+      'Dieses Funkgerät wiederherstellen?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts Kontakten',
+      one: '1 Kontakt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels Kanälen',
+      one: '1 Kanal',
+    );
+    return 'Sicherung von „$name“ mit $_temp0 und $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts Kontakten',
+      one: '1 Kontakt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels Kanälen',
+      one: '1 Kanal',
+    );
+    return 'Sicherung von „$name“ vom $made mit $_temp0 und $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'Dadurch wird alles auf dem verbundenen Funkgerät ersetzt – Identität, Name, Funkeinstellungen, Kanäle und Kontakte. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'Dadurch wird alles auf dem verbundenen Funkgerät ersetzt – Identität, Name, Funkeinstellungen, Kanäle und Kontakte. Sie können auch die Einstellungen dieser App mit denen aus der Sicherung überschreiben. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'Diese Sicherung enthält keinen Identitätsschlüssel, daher behält das Funkgerät seine jetzige Identität.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'Die Sicherung stammt von einem Funkgerät mit neuerer Firmware ($backup) als dieses ($radio). Einstellungen, die dieses Funkgerät nicht hat, bleiben, wie sie sind.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Nur Funkgerät';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Funkgerät + App-Einstellungen';
+
+  @override
+  String get settings_restoreAction => 'Wiederherstellen';
+
+  @override
+  String get settings_restoreStarting => 'Wird gestartet...';
+
+  @override
+  String get settings_restoring => 'Wiederherstellung läuft';
+
+  @override
+  String get settings_restoreStepIdentity =>
+      'Identität wird wiederhergestellt...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Einstellungen werden geschrieben ($done von $total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Kanäle werden geschrieben ($done von $total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'Kontakte, die nicht in der Sicherung sind, werden entfernt ($done von $total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Kontakte werden geschrieben ($done von $total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'Funkgerät wird neu eingelesen...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'Wiederherstellung fehlgeschlagen: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts Kontakte',
+      one: '1 Kontakt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels Kanäle',
+      one: '1 Kanal',
+    );
+    return '$_temp0 und $_temp1 wiederhergestellt.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'Das Funkgerät nutzt jetzt die gesicherte Identität. Ist das ursprüngliche Funkgerät noch eingerichtet, lassen Sie nur eines von beiden eingeschaltet.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'Die Firmware dieses Funkgeräts erlaubt keinen Import eines Identitätsschlüssels, daher behält es seine eigene Identität.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'Die Sicherung enthält keinen Identitätsschlüssel, daher behält das Funkgerät seine eigene Identität.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Kontakte, die nicht in der Sicherung waren, wurden vom Funkgerät entfernt.',
+      one: '1 Kontakt, der nicht in der Sicherung war, wurde vom Funkgerät entfernt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Kanäle passten nicht auf dieses Funkgerät und wurden übersprungen.',
+      one: '1 Kanal passte nicht auf dieses Funkgerät und wurde übersprungen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Probleme:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Unverändert:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Starten Sie die App neu, damit alle wiederhergestellten App-Einstellungen wirksam werden.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'Wiederherstellung mit Problemen abgeschlossen';
+
+  @override
+  String get settings_restoreComplete => 'Wiederherstellung abgeschlossen';
+
+  @override
+  String get settings_restoreRestartRadio => 'Funkgerät neu starten';
+
+  @override
+  String get settings_restoreDone => 'Fertig';
+
+  @override
+  String get nearby_listening => 'Hört zu...';
+
+  @override
+  String get nearby_repeater => 'Repeater';
+
+  @override
+  String get nearby_up => '↑ Auf';
+
+  @override
+  String get nearby_down => '↓ Ab';
+
+  @override
+  String get nearby_waiting => 'Warten auf Antworten...';
+
+  @override
+  String get nearby_noneHeard => 'Noch keine Repeater gehört.';
+
+  @override
+  String get nearby_asking => 'Die Repeater, die Sie hören, werden gefragt...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bisher haben $count Repeater geantwortet...',
+      one: 'Bisher hat 1 Repeater geantwortet...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Tippen Sie auf Discover, um zu fragen, welche Repeater Sie gerade hören.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Kein Repeater hat geantwortet (vor $ago). Repeater antworten höchstens 4-mal alle 2 Minuten, versuchen Sie es also gleich noch einmal.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Repeater haben geantwortet (vor $ago)',
+      one: '1 Repeater hat geantwortet (vor $ago)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'hat vor $ago geantwortet';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return 'vor $ago gehört';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count teilen $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'nächster $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'kein Standort';
+
+  @override
+  String get nearby_notInContacts => 'Nicht in den Kontakten';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '$count Kontakte teilen diesen Code – nicht erkennbar, welcher';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Nur sein Code ist bekannt – Discover, um sich anzumelden';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name wurde automatisch zu den Kontakten hinzugefügt.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return '$name konnte nicht in den Kontakten gespeichert werden.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Kamera wird nicht unterstützt.\nVerwenden Sie die Galerie-Schaltfläche.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Kamerazugriff verweigert.\nBitte erlauben Sie den Kamerazugriff in den Einstellungen.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'Die Kamera wird auf diesem Gerät nicht unterstützt.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Kamera konnte nicht gestartet werden.\n$details';
+  }
+
+  @override
+  String get map_failedToLoad => 'Die Karte konnte nicht geladen werden.';
+
+  @override
+  String get offlineMaps_startFailed =>
+      'Der Download konnte nicht gestartet werden';
+
+  @override
+  String get offlineMaps_restartFailed =>
+      'Der Download konnte nicht fortgesetzt werden';
+
+  @override
+  String get offlineMaps_installFailed =>
+      'Die Karte konnte nicht installiert werden';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'Das Laufwerk wurde entfernt';
+
+  @override
+  String get terms_title => 'Community-Richtlinien';
+
+  @override
+  String get terms_body =>
+      'Mit MeshTrax tauschen Sie Nachrichten über ein dezentrales LoRa-Mesh aus. Wenn Sie fortfahren, stimmen Sie unseren Nutzungsbedingungen zu:\n\n• Keine anstößigen, beleidigenden, belästigenden oder illegalen Inhalte.\n• Für solche Inhalte und solches Verhalten gilt null Toleranz.\n• Sie können Inhalte melden und Nutzer über jede Nachricht blockieren.\n\nInhalte gehen direkt von Gerät zu Gerät; der Entwickler hostet oder kontrolliert sie nicht, geht aber Meldungen nach. Die vollständigen Bedingungen finden Sie unter Einstellungen → Datenschutz.';
+
+  @override
+  String get terms_decline => 'Ablehnen';
+
+  @override
+  String get terms_agree => 'Zustimmen';
+
+  @override
+  String get report_noEmailApp =>
+      'Keine E-Mail-App zum Senden der Meldung vorhanden.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Die heruntergeladene Datei fehlt';
+
+  @override
+  String get offlineMaps_checkFailed =>
+      'Die Datei hat die Prüfung nicht bestanden';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Die Datei ist nicht auf dem Laufwerk';
+
+  @override
+  String get offlineMaps_copyFailed =>
+      'Die Datei konnte nicht vom Laufwerk kopiert werden';
+
+  @override
+  String get offlineMaps_couldNotCheck =>
+      'Die heruntergeladene Datei konnte nicht geprüft werden';
+
+  @override
+  String get offlineMaps_noConnection => 'Keine Verbindung zum Server';
+
+  @override
+  String get offlineMaps_storageOrNetworkError =>
+      'Speicher- oder Netzwerkfehler';
+
+  @override
+  String get offlineMaps_badAddress => 'Ungültige Download-Adresse';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Der Download konnte nicht dort fortgesetzt werden, wo er unterbrochen wurde';
+
+  @override
+  String get offlineMaps_unknownError => 'Unbekannter Fehler';
+
+  @override
+  String get offlineMaps_fileInstallFailed =>
+      'Die heruntergeladene Datei konnte nicht installiert werden';
+
+  @override
+  String get healthRule_radioNameTitle =>
+      'Das Funkgerät hat noch seinen Standardnamen';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Ihr Funkgerät trägt noch seinen Standardnamen, eine Folge aus Buchstaben und Ziffern, sodass niemand erkennt, wer Sie sind.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'Das Funkgerät nutzt keine regionale Voreinstellung';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'Die Einstellungen des Funkgeräts passen zu keiner regionalen Voreinstellung der App. Nutzt Ihr lokales Mesh eine Voreinstellung, hören Sie es womöglich nicht oder werden nicht gehört.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'Das Funkgerät ist noch auf seiner Werksfrequenz';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Außerhalb der EU, des Vereinigten Königreichs und der Schweiz wählen Sie die Voreinstellung Ihrer Region, damit Sie Ihr lokales Mesh hören und von ihm gehört werden. Passt dies schon zu Ihrem lokalen Mesh, tippen Sie auf „Nicht mehr anzeigen“.';
+
+  @override
+  String get healthRule_radioPositionTitle =>
+      'Das Funkgerät hat keine Position';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS ist aus';
+
+  @override
+  String get healthRule_radioGpsFix => 'GPS einschalten.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'Automatisches Hinzufügen von Benutzern ist aus';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Personen, die Sie hören, werden nicht auf Ihrem Funkgerät gespeichert, und es kann Direktnachrichten nur von gespeicherten Kontakten lesen. Jemand Neues erreicht Sie erst, wenn Sie ihn hinzufügen.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Automatisches Hinzufügen von Benutzern einschalten.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'Automatisches Hinzufügen von Repeatern ist an';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Jeder Repeater, den Sie hören, belegt einen Platz in der begrenzten Kontaktliste des Funkgeräts, sodass weniger Platz für Personen bleibt. Die App listet die gehörten Repeater trotzdem auf, sodass Sie einen hinzufügen können, wenn Sie ihn brauchen.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Automatisches Hinzufügen von Repeatern ausschalten.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'Automatisches Hinzufügen von Raumservern ist an';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Jeder Raumserver, den Sie hören, belegt einen Platz in der begrenzten Kontaktliste des Funkgeräts, sodass weniger Platz für Personen bleibt. Die App listet die gehörten Raumserver trotzdem auf, sodass Sie die hinzufügen können, die Sie nutzen.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Automatisches Hinzufügen von Raumservern ausschalten.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Automatisches Hinzufügen von Sensoren ist an';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Jeder Sensor, den Sie hören, belegt einen Platz in der begrenzten Kontaktliste des Funkgeräts, sodass weniger Platz für Personen bleibt. Die App listet die gehörten Sensoren trotzdem auf, sodass Sie die hinzufügen können, die Sie nutzen.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Automatisches Hinzufügen von Sensoren ausschalten.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'Das Überschreiben des ältesten Kontakts ist aus';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Ist die Kontaktliste voll, werden neue Kontakte nicht gespeichert. Diese Einstellung schafft Platz, indem sie den ältesten Kontakt ersetzt, der kein Favorit ist. Ein ersetzter Kontakt verschwindet aus Ihren Chats, sobald seine Nachrichten gelesen sind, und die Nachrichten bleiben erhalten. Eine Antwort fügt ihn wieder hinzu.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Das Überschreiben des ältesten Kontakts einschalten.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Dieses Funkgerät wiederholt den Funkverkehr anderer';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'Die Client-Wiederholung ist an. Ein mit dem Telefon verbundenes Funkgerät, das wiederholt, bringt zusätzliches Rauschen ins Mesh und leert seinen Akku schneller.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'Das Funkgerät nutzt 1-Byte-Repeater-Codes';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder kann aus 1-Byte-Codes nicht lernen, weil zu viele Repeater denselben Code haben, und funktioniert deshalb nicht richtig. Wechseln Sie zu 2-Byte-Codes. Repeater mit einer Firmware älter als 1.14 leiten diese nicht weiter.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Dieses Funkgerät auf 2-Byte-Repeater-Codes umstellen.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'Die Firmware des Funkgeräts ist älter als $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Neuere Firmware behebt Fehler und bringt Funktionen, die diese App nutzen kann. Für das Update brauchen Sie einen Computer mit Chrome oder Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher => 'Firmware-Flasher öffnen';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Dieses Funkgerät kann nicht weiterleiten, daher funktioniert der TRAX-Modus nicht';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'Im TRAX-Modus muss das Funkgerät für die Gruppe weiterleiten, und das braucht Firmware 1.13 oder neuer. Unterwegs gibt es kein Internet für ein Update, aktualisieren Sie es also vor der Tour.';
+
+  @override
+  String get healthRule_radioClockTitle =>
+      'Die Uhr des Funkgeräts geht stark falsch';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'Das Funkgerät versieht seine Ankündigungen mit seiner eigenen Uhrzeit, ebenso die Angabe, wann es jeden Kontakt zuletzt gehört hat. Geht die Uhr stark falsch, zeigen andere Funkgeräte für Sie womöglich eine falsche Zeit an und ignorieren unter Umständen Ihre Ankündigungen.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'Die Uhr des Funkgeräts nach diesem Gerät stellen.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'Die Uhr des Funkgeräts geht gegenüber diesem Gerät vor. Die Firmware stellt eine Uhr nicht zurück, daher kann die App das nicht beheben.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'Die Kontakttabelle ist fast voll';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Ist die Kontaktliste des Funkgeräts voll, kann es niemanden Neues hinzufügen, außer es überschreibt den ältesten Kontakt, der kein Favorit ist.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'Der Speicher des Funkgeräts ist fast voll';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'Das Funkgerät speichert Kontakte und Einstellungen in einem kleinen Flash-Speicher. Ist er voll, kann das Speichern fehlschlagen.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle =>
+      'Der Akku des Funkgeräts ist schwach';
+
+  @override
+  String get healthRule_radioChannelsTitle =>
+      'Kanalplätze müssen geprüft werden';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Zwei Plätze haben denselben Schlüssel, ein Platz mit Schlüssel hat keinen Namen, oder zwei Kanäle sehen auf Funk gleich aus. Die Einzelheiten stehen unten.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Eine andere App scheint dieses Funkgerät zu nutzen';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Nachrichten und Einstellungen können durcheinandergeraten. Schließen Sie die andere App. Diese Warnung bleibt, bis Sie neu verbinden.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Repeater in der Nähe wiederholen nur Nachrichten mit Region';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'Die Repeater, die zuletzt auf Ihr Discover geantwortet haben, geben Nachrichten ohne Region wie Public nicht weiter. Legen Sie Ihre Kanäle in eine Region, die sie weitergeben: Einstellungen → Regionen zeigt sie.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'Die Region eines Kanals wird in der Nähe nicht weitergegeben';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Kein Repeater, der zuletzt auf Ihr Discover geantwortet hat, gibt diese Regionen weiter, daher kommen die Nachrichten dieser Kanäle nicht weiter als bis zu den Funkgeräten in Reichweite.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Downloads über mobile Daten erlaubt';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Nur über WLAN herunterladen.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Kartenstil';
+
+  @override
+  String get healthRule_appMapThemeFix => 'Den hellen Kartenstil verwenden.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle =>
+      'Benachrichtigungen sind aus';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'Sie erfahren nichts von neuen Nachrichten, solange die App nicht geöffnet ist.';
+
+  @override
+  String get healthRule_appNotificationsOffFix =>
+      'Benachrichtigungen einschalten.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Dieses Gerät blockiert Benachrichtigungen';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Benachrichtigungen sind in MeshTrax an, aber dieses Gerät lässt nicht alle zu, daher erscheinen einige oder alle nicht.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'SOS-Alarme kommen nicht durch „Bitte nicht stören“';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Sendet jemand aus Ihrer Gruppe nachts ein SOS, während dieses Telefon auf „Bitte nicht stören“ steht, bleibt es stumm oder erscheint gar nicht und weckt Sie nicht. Erlauben Sie SOS-Alarmen, „Bitte nicht stören“ zu übergehen.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'Die Weckerlautstärke ist aus oder leise';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Ein SOS-Alarm klingelt mit der Weckerlautstärke dieses Telefons, die auch sein Wecker nutzt, nicht mit der Klingelton- oder Medienlautstärke. Ist sie aus oder leise, weckt Sie ein SOS in der Nacht womöglich nicht.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Benachrichtigungen für Direktnachrichten sind aus';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Sie erfahren nicht, dass Ihnen jemand eine Direktnachricht geschickt hat, solange die App nicht geöffnet ist.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Benachrichtigungen für Direktnachrichten einschalten.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Benachrichtigungen für Kanalnachrichten sind aus';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'Sie erfahren nichts von neuen Nachrichten in Ihren Kanälen, solange die App nicht geöffnet ist. Ist ein Kanal zu lebhaft, schalten Sie stattdessen diesen Kanal stumm.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Benachrichtigungen für Kanalnachrichten einschalten.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Benachrichtigungen für Erwähnungen sind aus';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Sie erfahren nicht, wenn jemand Sie erwähnt oder Ihnen antwortet. Sind sie an, erfahren Sie davon sogar in Kanälen, die Sie stummgeschaltet haben.';
+
+  @override
+  String get healthRule_appNotifyMentionFix =>
+      'Benachrichtigungen für Erwähnungen einschalten.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Benachrichtigungen für Ankündigungen sind an';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Sie bekommen jedes Mal eine Benachrichtigung, wenn ein neues Funkgerät oder ein neuer Repeater gehört wird, und in einem belebten Mesh summiert sich das schnell.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'Benachrichtigungen für Ankündigungen ausschalten.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Der Public-Kanal schickt Ihnen Benachrichtigungen';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Jeder im Mesh kann in Public schreiben, daher kann er Sie oft benachrichtigen. Schalten Sie ihn stumm und lassen Sie die Benachrichtigungen für Erwähnungen an: Sie erfahren trotzdem, wenn jemand mit Ihnen oder über Sie spricht.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix =>
+      'Den Public-Kanal stummschalten.';
+
+  @override
+  String get healthRule_appMessageTracingTitle =>
+      'Die Nachrichtenverfolgung ist aus';
+
+  @override
+  String get healthRule_appMessageTracingFix =>
+      'Die Nachrichtenverfolgung einschalten.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'Direktnachrichten bekommen zu wenige Versuche';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'Mit weniger als 4 Versuchen bekommt eine Direktnachricht einen Versuch auf einer Route, bevor die App das ganze Mesh flutet. Mit 4 oder 5 kann sie zuerst einen zweiten Versuch auf einer Route bekommen, falls die App eine zum Versuchen hat, sodass mehr Nachrichten ohne Fluten ankommen. Falls nicht, flutet der zusätzliche Versuch.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Versuche für Direktnachrichten auf 4 setzen.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle =>
+      'Wiederholungen für Kanalnachrichten';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Wiederholungen für Kanalnachrichten auf 1 setzen.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Ungehörten Kanalnachrichten mehr Versuche geben';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Hört Ihr Funkgerät keinen Repeater, der eine Kanalnachricht weitergibt, sendet MeshTrax sie höchstens einmal erneut. Ist „Sendungen bei Beobachtern prüfen“ an, fragt es zuerst den Beobachter-Server und sendet nie eine Nachricht erneut, die ein Beobachter gehört hat, sodass zusätzliche Versuche nur an Nachrichten gehen, die wirklich nicht hinausgekommen sind. „Beheben“ setzt die Kanalwiederholungen auf 2.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Wiederholungen für Kanalnachrichten auf 2 setzen.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Neue Chats werden nicht als Favoriten markiert';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Ist die Kontaktliste voll, kann das Funkgerät einen Kontakt überschreiben, der kein Favorit ist. Markieren Sie Personen beim Start eines Chats als Favoriten, bleiben sie auf dem Funkgerät.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Neue Chats automatisch als Favoriten markieren.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Chats öffnen bei der neuesten Nachricht';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Ein Chat mit ungelesenen Nachrichten öffnet bei der neuesten, sodass Sie die davor verpassen können. Mit dem Sprung zur ältesten ungelesenen Nachricht beginnen Sie bei der ersten, die Sie noch nicht gelesen haben.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Den Sprung zur ältesten ungelesenen Nachricht einschalten.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Alle Absender in Kanälen haben dieselbe Namensfarbe';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Bekommt jeder Absender seine eigene Farbe, sehen Sie in einem lebhaften Kanal leichter, wer was gesagt hat.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Farbige Absendernamen einschalten.';
+
+  @override
+  String get healthRule_appTextFormattingTitle =>
+      'Die Textformatierung ist aus';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Nachrichten zeigen die rohen Zeichen, etwa **fett**, statt der Formatierung, für die sie stehen.';
+
+  @override
+  String get healthRule_appTextFormattingFix =>
+      'Die Textformatierung einschalten.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Automatisches Verbinden mit dem letzten Funkgerät ist aus';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Automatisches Verbinden mit dem letzten Funkgerät einschalten.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Kontakte werden bei jeder Verbindung vollständig geladen';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Bei jeder Verbindung lädt die App Ihre ganze Kontaktliste herunter, was mit ein paar hundert Kontakten 25 Sekunden dauern kann. Der inkrementelle Kontaktabgleich fragt nur nach Änderungen, sodass das erneute Verbinden viel schneller geht.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Den inkrementellen Kontaktabgleich einschalten.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder ist aus';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Ihr Funkgerät merkt sich eine Route zu jedem Kontakt und flutet das ganze Mesh, wenn diese Route versagt. Pathfinder lernt Routen aus allem, was das Funkgerät hört, versucht zuerst seine besten und flutet nur als letzten Ausweg. Es braucht einige Stunden Zuhören, bevor es hilft, und bis es eine Route gelernt hat, werden Nachrichten an diesen Kontakt geflutet.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Pathfinder einschalten.';
+
+  @override
+  String get healthRule_appDebugLogTitle => 'Das App-Debug-Log ist an';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'Das Debug-Log hält bis zu 20.000 Zeilen, im Speicher und in einer Datei. Schalten Sie es aus, außer Sie gehen gerade einem Problem nach.';
+
+  @override
+  String get healthRule_appDebugLogFix => 'Das Debug-Log ausschalten.';
+
+  @override
+  String get healthRule_appBatterySleepTitle =>
+      'Ihr Telefon schickt MeshTrax womöglich in den Ruhezustand';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Dieses Telefon kann Apps im Hintergrund beenden, um Akku zu sparen, und trennt damit Ihr Funkgerät. Bei ausgeschaltetem Bildschirm kommen dann womöglich keine Nachrichten mehr an.';
 }

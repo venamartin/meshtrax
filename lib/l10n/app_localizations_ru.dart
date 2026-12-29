@@ -1017,8 +1017,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Соединение не установлено. Убедитесь, что устройство имеет установленное программное обеспечение USB Companion.';
 
   @override
-  String get usbFallbackDeviceName =>
-      'Устройство для последовательного подключения к сети';
+  String get usbFallbackDeviceName => 'Последовательное USB-устройство';
 
   @override
   String get usbStatus_notConnected => 'Выберите USB-устройство';
@@ -5430,7 +5429,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get discoveredContacts_deleteContactAll =>
-      'Удалить Все Обнаруженные Контакты';
+      'Удалить обнаруженные контакты';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11100,11 +11099,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Показывает картинку для ссылок на YouTube в чатах, загруженную с YouTube';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'Автовоспроизведение GIF';
 
   @override
   String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+      'Выкл.: GIF показывает первый кадр, пока вы не нажмёте на него';
 
   @override
   String get alert_warning => 'Штормовое предупреждение';
@@ -11599,4 +11598,1393 @@ class AppLocalizationsRu extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Конфликт ключа с $names';
   }
+
+  @override
+  String get gif_cantLoad =>
+      'Не удаётся загрузить GIF\nНажмите, чтобы повторить';
+
+  @override
+  String get gif_tapToLoad => 'Нажмите, чтобы загрузить GIF';
+
+  @override
+  String get contacts_clockCorrected =>
+      'Часы отправителя идут неверно — показано время получения';
+
+  @override
+  String get appSettings_privacy => 'Конфиденциальность';
+
+  @override
+  String get appSettings_termsOfUse => 'Условия использования';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Заблокированных пользователей нет. Удерживайте сообщение, чтобы заблокировать отправителя или пожаловаться на него.';
+
+  @override
+  String get appSettings_blockedContact => 'Заблокированный контакт';
+
+  @override
+  String get appSettings_blockedChannelSender =>
+      'Заблокированный отправитель в канале';
+
+  @override
+  String get appSettings_unblock => 'Разблокировать';
+
+  @override
+  String get appSettings_connection => 'Подключение';
+
+  @override
+  String get appSettings_autoConnect => 'Автоподключение при запуске';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'При открытии приложения автоматически подключаться к последнему Bluetooth-устройству. Чтобы выбрать другое устройство, отключитесь через меню.';
+
+  @override
+  String get appSettings_autoFavorite =>
+      'Автоматически добавлять в избранное при переписке';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Автоматически отмечать контакт как избранный, когда вы начинаете с ним переписку. Радио может перезаписать контакт, который не в избранном, поэтому рекомендуется оставить это включённым.';
+
+  @override
+  String get appSettings_autoFavoriteOn => 'Автоизбранное включено';
+
+  @override
+  String get appSettings_autoFavoriteOff => 'Автоизбранное выключено';
+
+  @override
+  String get appSettings_inlineGifs => 'GIF в чате';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'Показывать ссылки Giphy в чате как анимированные GIF';
+
+  @override
+  String get appSettings_gifsAsLinks => 'Отправлять GIF ссылками';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'Отправляет https-ссылку на Giphy вместо кода g:. Люди, чьи приложения не читают коды g:, могут нажать на ссылку, чтобы увидеть GIF.';
+
+  @override
+  String get signal_wait => 'Ждите';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Реакция: $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'Отправлен GIF';
+
+  @override
+  String get notification_sentDrawing => 'Отправлен рисунок';
+
+  @override
+  String get background_title => 'MeshTrax работает';
+
+  @override
+  String get background_text => 'Поддерживает связь с радио';
+
+  @override
+  String get background_channelName => 'MeshTrax в фоне';
+
+  @override
+  String get background_channelDescription =>
+      'Поддерживает работу MeshTrax в фоне.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Удалить обнаруженные контакты с этого устройства.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Включая репитеры';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Старше $days дня',
+      many: 'Старше $days дней',
+      few: 'Старше $days дней',
+      one: 'Старше $days дня',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Удалены обнаруженные контакты старше $days дня.',
+      many: 'Удалены обнаруженные контакты старше $days дней.',
+      few: 'Удалены обнаруженные контакты старше $days дней.',
+      one: 'Удалены обнаруженные контакты старше $days дня.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Все обнаруженные контакты';
+
+  @override
+  String get discoveredContacts_deletedAll =>
+      'Все обнаруженные контакты удалены.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: 'Не удалось $failed из $total: $first',
+      many: 'Не удалось $failed из $total: $first',
+      few: 'Не удалось $failed из $total: $first',
+      one: 'Не удалось $failed из $total: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Повтор ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return 'через $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Неизвестный [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 'напр., ab12';
+
+  @override
+  String get common_unknown => 'Неизвестно';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'Резервное копирование прервано: радио не подключено';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'Резервное копирование прервано: $step не завершилась вовремя';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'синхронизация каналов';
+
+  @override
+  String get backup_stepContactSync => 'синхронизация контактов';
+
+  @override
+  String get backup_stepFullContactSync => 'полная синхронизация контактов';
+
+  @override
+  String get restore_identityNotAccepted => 'Ключ идентичности радио не принят';
+
+  @override
+  String restore_notAccepted(String what) {
+    return 'Не принято: $what';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return 'Команда «$command» не принята';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'Нет ответа на команду «$command»';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'Канал «$name» не принят';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'Слот канала $slot не принят';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'Слот канала $slot не очищен';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'Контакт «$name» не принят';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'Радио не подтвердило восстановленную идентичность вовремя';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'Список контактов ещё синхронизировался, когда восстановление закончилось';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'В слоте $slot есть ключ, но нет имени.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Дубликат канала: слоты $slots используют один и тот же ключ ($name). Удалите лишний слот.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Каналы $names имеют одинаковый эфирный хеш — доставка работает, но декодирование медленнее, а для прослушивающих трафик выглядит одинаково.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'нет в резервной копии';
+
+  @override
+  String get restore_whyUnsupported =>
+      'не поддерживается прошивкой этого радио';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'это радио может только включить или выключить его, а резервная копия разрешает одни типы и не разрешает другие';
+
+  @override
+  String get restore_whyNoWifi => 'у этого радио нет Wi‑Fi';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'Ретрансляция клиентом выключена: на сохранённой частоте ретранслировать нельзя';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Пароль Wi‑Fi (резервные копии его не хранят: введите его в настройках Wi‑Fi, затем перезапустите радио)';
+
+  @override
+  String get restore_labelRadioSettings => 'Настройки радио';
+
+  @override
+  String get restore_labelTxPower => 'Мощность передачи';
+
+  @override
+  String get restore_labelPathHashSize => 'Размер хеша пути';
+
+  @override
+  String get restore_labelTelemetryAdvert => 'Настройки телеметрии и анонсов';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Настройки автодобавления контактов';
+
+  @override
+  String get restore_labelFloodScope => 'Регион рассылки по умолчанию';
+
+  @override
+  String get restore_labelTuning => 'Настройки тонкой настройки';
+
+  @override
+  String restore_labelSetting(String key) {
+    return 'Параметр $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Ретрансляция клиентом';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Передача телеметрии';
+
+  @override
+  String get restore_labelAutoAdd => 'Автодобавление контактов';
+
+  @override
+  String get restore_labelAutoAddHops => 'Лимит хопов для автодобавления';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Настройки радио $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Настройки командной строки';
+
+  @override
+  String get restore_labelWifi => 'Wi‑Fi';
+
+  @override
+  String get backup_notSavedTelemetry => 'передача телеметрии';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'местоположение в анонсах';
+
+  @override
+  String get backup_notSavedMultiAcks => 'многократные подтверждения';
+
+  @override
+  String get backup_notSavedAutoAdd => 'автодобавление контактов';
+
+  @override
+  String get backup_notSavedAutoAddHops => 'лимит хопов для автодобавления';
+
+  @override
+  String get backup_notSavedClientRepeat => 'ретрансляция клиентом';
+
+  @override
+  String get backup_notSavedPathHash => 'размер хеша пути';
+
+  @override
+  String get backup_notSavedFloodScope => 'регион рассылки по умолчанию';
+
+  @override
+  String get backup_notSavedTuning => 'тонкая настройка';
+
+  @override
+  String get backup_notSavedCli => 'настройки командной строки';
+
+  @override
+  String get settings_infoFirmwareVersion => 'Версия прошивки';
+
+  @override
+  String get settings_infoProtocolVersion => 'Версия протокола';
+
+  @override
+  String get settings_infoTransportType => 'Тип подключения';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Текущая мощность передачи';
+
+  @override
+  String get settings_infoMaxTxPower => 'Максимальная мощность передачи';
+
+  @override
+  String get settings_infoFrequency => 'Частота';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Коэффициент расширения (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Скорость кодирования (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Размер хеша пути';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Задать размер хеша пути (1–2 байта)';
+
+  @override
+  String get settings_forgetRoutes => 'Забыть все маршруты';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Заново изучает каждый маршрут при текущем размере хеша пути. Следующее сообщение каждому контакту один раз уйдёт рассылкой по сети.';
+
+  @override
+  String get settings_purgeContacts => 'Очистить контакты';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'Удалить с устройства контакты не из избранного';
+
+  @override
+  String get settings_backUp => 'Резервная копия этого радио';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'Сохранить в файл идентичность, настройки, каналы и контакты радио, а также настройки приложения';
+
+  @override
+  String get settings_restore => 'Восстановить это радио';
+
+  @override
+  String get settings_restoreSubtitle =>
+      'Настроить радио из файла резервной копии';
+
+  @override
+  String get settings_noLearnedRoutes => 'В радио нет изученных маршрутов.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'Радио хранит $routes изученного маршрута',
+      many: 'Радио хранит $routes изученных маршрутов',
+      few: 'Радио хранит $routes изученных маршрута',
+      one: 'Радио хранит $routes изученный маршрут',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes байта',
+      many: '$bytes байтами',
+      few: '$bytes байтами',
+      one: '$bytes байтом',
+    );
+    return '$_temp0, каждый с тем размером хеша, с которым он изучен. Если их забыть, следующее сообщение каждому контакту один раз уйдёт рассылкой по сети и изучит маршрут заново с $_temp1.';
+  }
+
+  @override
+  String get settings_forget => 'Забыть';
+
+  @override
+  String get settings_forgettingRoutes => 'Маршруты забываются…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Забыто $count маршрута.',
+      many: 'Забыто $count маршрутов.',
+      few: 'Забыто $count маршрута.',
+      one: 'Забыт $count маршрут.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Выберите число байтов на хоп. Больший хеш уменьшает число совпадений, но и максимальное число хопов (1 байт ≈ 64 хопа, 2 байта ≈ 32 хопа).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count байта',
+      many: '$count байтов',
+      few: '$count байта',
+      one: '$count байт',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated => 'Размер хеша пути обновлён.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'Контакты будут удалены из памяти устройства. Без резервной копии это не отменить.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Включая избранные';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Если отмечено, будут удалены и контакты со звёздочкой.';
+
+  @override
+  String get settings_purge => 'Очистить';
+
+  @override
+  String get settings_backUpConfirmTitle =>
+      'Создать резервную копию этого радио?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'В резервную копию сохраняются идентичность, имя, настройки радио, каналы и контакты, а также настройки этого приложения.\n\nФайл содержит закрытый ключ радио, ключи каналов и сохранённые пароли репитеров. Любой, у кого есть файл, может читать ваши сообщения и отправлять от имени этого радио, поэтому храните его в надёжном месте.\n\nСохраняются только настройки, о которых сообщает прошивка этого радио. Настройки, которые есть только на экране самого радио (например, зуммер), не включаются.';
+
+  @override
+  String get settings_backUpAction => 'Создать копию';
+
+  @override
+  String get settings_backupReadingSettings => 'Чтение настроек радио...';
+
+  @override
+  String get settings_backingUp => 'Резервное копирование';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Чтение контакта $done из $total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'Не удалось создать резервную копию: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'Резервная копия сохранена: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'неизвестная версия';
+
+  @override
+  String get settings_backupSavedNoKey =>
+      'Резервная копия сохранена без ключа идентичности';
+
+  @override
+  String get settings_backupSaved => 'Резервная копия сохранена';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'Прошивка этого радио не позволяет экспортировать ключ идентичности. После восстановления этой копии у радио будет новая идентичность, и вашим контактам нужно будет сначала его услышать, прежде чем они смогут ему писать.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'Прошивка этого радио ($firmware) не сообщает эти настройки, поэтому они не сохранены: $settings. При восстановлении этой копии они останутся такими, как сейчас на радио.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'Не удалось прочитать данные резервной копии. Убедитесь, что это правильный файл резервной копии MeshTrax.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Восстанавливается $count контакта...',
+      many: 'Восстанавливаются $count контактов...',
+      few: 'Восстанавливаются $count контакта...',
+      one: 'Восстанавливается $count контакт...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => 'Контакты восстановлены.';
+
+  @override
+  String get settings_restoreConfirmTitle => 'Восстановить это радио?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts контакта',
+      many: '$contacts контактов',
+      few: '$contacts контакта',
+      one: '$contacts контакт',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels канала',
+      many: '$channels каналов',
+      few: '$channels канала',
+      one: '$channels канал',
+    );
+    return 'Резервная копия «$name»: $_temp0 и $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts контакта',
+      many: '$contacts контактов',
+      few: '$contacts контакта',
+      one: '$contacts контакт',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels канала',
+      many: '$channels каналов',
+      few: '$channels канала',
+      one: '$channels канал',
+    );
+    return 'Резервная копия «$name» от $made: $_temp0 и $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'Это заменит всё на подключённом радио — идентичность, имя, настройки радио, каналы и контакты. Отменить это нельзя.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'Это заменит всё на подключённом радио — идентичность, имя, настройки радио, каналы и контакты. Можно также заменить настройки этого приложения настройками из резервной копии. Отменить это нельзя.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'В этой резервной копии нет ключа идентичности, поэтому радио сохранит текущую идентичность.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'Резервная копия сделана на радио с более новой прошивкой ($backup), чем это ($radio). Настройки, которых у этого радио нет, останутся без изменений.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Только радио';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Радио + настройки приложения';
+
+  @override
+  String get settings_restoreAction => 'Восстановить';
+
+  @override
+  String get settings_restoreStarting => 'Запуск...';
+
+  @override
+  String get settings_restoring => 'Восстановление';
+
+  @override
+  String get settings_restoreStepIdentity => 'Восстановление идентичности...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Запись настроек ($done из $total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Запись каналов ($done из $total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'Удаление контактов, которых нет в резервной копии ($done из $total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Запись контактов ($done из $total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'Повторное чтение радио...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'Не удалось восстановить: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts контакта',
+      many: '$contacts контактов',
+      few: '$contacts контакта',
+      one: '$contacts контакт',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels канала',
+      many: '$channels каналов',
+      few: '$channels канала',
+      one: '$channels канал',
+    );
+    return 'Восстановлено: $_temp0 и $_temp1.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'Теперь радио использует идентичность из резервной копии. Если исходное радио всё ещё настроено, держите включённым только одно из них.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'Прошивка этого радио не позволяет импортировать ключ идентичности, поэтому оно сохраняет свою.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'В резервной копии нет ключа идентичности, поэтому радио сохраняет свою.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'С радио удалены $count контакта, которых не было в резервной копии.',
+      many:
+          'С радио удалены $count контактов, которых не было в резервной копии.',
+      few:
+          'С радио удалены $count контакта, которых не было в резервной копии.',
+      one: 'С радио удалён $count контакт, которого не было в резервной копии.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count канала не поместились в это радио и пропущены.',
+      many: '$count каналов не поместились в это радио и пропущены.',
+      few: '$count канала не поместились в это радио и пропущены.',
+      one: '$count канал не поместился в это радио и пропущен.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Проблемы:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Оставлено без изменений:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Перезапустите приложение, чтобы применить все восстановленные настройки.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'Восстановление завершено с проблемами';
+
+  @override
+  String get settings_restoreComplete => 'Восстановление завершено';
+
+  @override
+  String get settings_restoreRestartRadio => 'Перезапустить радио';
+
+  @override
+  String get settings_restoreDone => 'Готово';
+
+  @override
+  String get nearby_listening => 'Слушаю...';
+
+  @override
+  String get nearby_repeater => 'Репитер';
+
+  @override
+  String get nearby_up => '↑ Вверх';
+
+  @override
+  String get nearby_down => '↓ Вниз';
+
+  @override
+  String get nearby_waiting => 'Ожидание ответов...';
+
+  @override
+  String get nearby_noneHeard => 'Репитеры пока не слышны.';
+
+  @override
+  String get nearby_asking => 'Опрос репитеров, которые вас слышат...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Пока ответили $count репитера...',
+      many: 'Пока ответили $count репитеров...',
+      few: 'Пока ответили $count репитера...',
+      one: 'Пока ответил $count репитер...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Нажмите Discover, чтобы спросить, какие репитеры слышат вас сейчас.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Ни один репитер не ответил ($ago назад). Репитеры отвечают не чаще 4 раз за 2 минуты, так что попробуйте ещё раз чуть позже.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ответили $count репитера ($ago назад)',
+      many: 'Ответили $count репитеров ($ago назад)',
+      few: 'Ответили $count репитера ($ago назад)',
+      one: 'Ответил $count репитер ($ago назад)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'ответил $ago назад';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return 'слышен $ago назад';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return 'У $count код $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'ближайший $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'нет позиции';
+
+  @override
+  String get nearby_notInContacts => 'Нет в контактах';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return 'Этот код у $count контактов — не понять, у какого';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Известен только код — нажмите Discover, чтобы войти';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name автоматически добавлен в контакты.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return 'Не удалось сохранить $name в контактах.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Камера не поддерживается.\nИспользуйте кнопку галереи.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Нет разрешения на камеру.\nРазрешите доступ к камере в настройках.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'Камера не поддерживается на этом устройстве.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Не удалось запустить камеру.\n$details';
+  }
+
+  @override
+  String get map_failedToLoad => 'Не удалось загрузить карту.';
+
+  @override
+  String get offlineMaps_startFailed => 'Не удалось начать загрузку';
+
+  @override
+  String get offlineMaps_restartFailed => 'Не удалось возобновить загрузку';
+
+  @override
+  String get offlineMaps_installFailed => 'Не удалось установить карту';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'Накопитель извлечён';
+
+  @override
+  String get terms_title => 'Правила сообщества';
+
+  @override
+  String get terms_body =>
+      'MeshTrax позволяет обмениваться сообщениями через децентрализованную сеть LoRa mesh. Продолжая, вы принимаете наши Условия использования:\n\n• Никакого неприемлемого, оскорбительного, травящего или незаконного контента.\n• К такому контенту и поведению — нулевая терпимость.\n• Из любого сообщения можно пожаловаться на контент и заблокировать пользователя.\n\nКонтент передаётся напрямую между устройствами; разработчик его не хранит и не контролирует, но реагирует на жалобы. Полные условия — в разделе Настройки → Конфиденциальность.';
+
+  @override
+  String get terms_decline => 'Отклонить';
+
+  @override
+  String get terms_agree => 'Принимаю';
+
+  @override
+  String get report_noEmailApp =>
+      'Нет почтового приложения, чтобы отправить жалобу.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Загруженный файл не найден';
+
+  @override
+  String get offlineMaps_checkFailed => 'Файл не прошёл проверку';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Файла нет на накопителе';
+
+  @override
+  String get offlineMaps_copyFailed => 'Не удалось скопировать с накопителя';
+
+  @override
+  String get offlineMaps_couldNotCheck =>
+      'Не удалось проверить загруженный файл';
+
+  @override
+  String get offlineMaps_noConnection => 'Нет соединения с сервером';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Ошибка хранилища или сети';
+
+  @override
+  String get offlineMaps_badAddress => 'Неверный адрес загрузки';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Не удалось продолжить загрузку с места остановки';
+
+  @override
+  String get offlineMaps_unknownError => 'Неизвестная ошибка';
+
+  @override
+  String get offlineMaps_fileInstallFailed =>
+      'Не удалось установить загруженный файл';
+
+  @override
+  String get healthRule_radioNameTitle => 'У радио всё ещё стандартное имя';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Ваше радио всё ещё использует стандартное имя — набор букв и цифр, поэтому никто не знает, кто вы.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'Радио не на региональном пресете';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'Настройки радио не совпадают ни с одним региональным пресетом в приложении. Если ваша местная сеть использует пресет, вы можете её не слышать, а она — вас.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'Радио всё ещё на заводской частоте';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'За пределами ЕС, Великобритании и Швейцарии выберите пресет своего региона, чтобы слышать местную сеть и чтобы она слышала вас. Если это уже совпадает с вашей местной сетью, нажмите «Больше не показывать».';
+
+  @override
+  String get healthRule_radioPositionTitle => 'У радио нет позиции';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS выключен';
+
+  @override
+  String get healthRule_radioGpsFix => 'Включить GPS.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'Автодобавление пользователей выключено';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Люди, которых вы слышите, не сохраняются в радио, а оно может читать личные сообщения только от сохранённых контактов. Новый человек не сможет связаться с вами, пока вы его не добавите.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Включить автодобавление пользователей.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'Автодобавление репитеров включено';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Каждый услышанный репитер занимает место в ограниченном списке контактов радио, и для людей места остаётся меньше. Приложение всё равно показывает те, что слышит, так что вы сможете добавить нужный, когда понадобится.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Выключить автодобавление репитеров.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'Автодобавление серверов комнат включено';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Каждый услышанный сервер комнат занимает место в ограниченном списке контактов радио, и для людей места остаётся меньше. Приложение всё равно показывает те, что слышит, так что вы сможете добавить те, которыми пользуетесь.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Выключить автодобавление серверов комнат.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Автодобавление датчиков включено';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Каждый услышанный датчик занимает место в ограниченном списке контактов радио, и для людей места остаётся меньше. Приложение всё равно показывает те, что слышит, так что вы сможете добавить те, которыми пользуетесь.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Выключить автодобавление датчиков.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'Перезапись самого старого контакта выключена';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Когда список контактов заполнен, новые контакты не сохраняются. Эта настройка освобождает место, заменяя самый старый контакт не из избранного. Заменённый контакт пропадает из ваших чатов, когда его сообщения прочитаны, а сами сообщения сохраняются. Ответ добавляет его обратно.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Включить перезапись самого старого контакта.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Это радио ретранслирует чужой трафик';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'Повтор клиентом включён. Подключённое к телефону радио, которое ретранслирует, добавляет шум в сеть и быстрее разряжает аккумулятор.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'Радио использует 1-байтовые коды репитеров';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder не может учиться на 1-байтовых кодах, потому что слишком много репитеров делят один и тот же код, поэтому он не будет работать как надо. Перейдите на 2-байтовые коды. Репитеры с прошивкой старше 1.14 их не пересылают.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Перевести это радио на 2-байтовые коды репитеров.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'Прошивка радио старше $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Новая прошивка исправляет ошибки и добавляет функции, которые может использовать это приложение. Для обновления нужен компьютер с Chrome или Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher => 'Открыть прошивальщик';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Это радио не может пересылать, поэтому режим TRAX не заработает';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'Режиму TRAX нужно, чтобы радио пересылало сообщения для группы, а для этого нужна прошивка 1.13 или новее. В походе не будет интернета для обновления, так что обновите её до поездки.';
+
+  @override
+  String get healthRule_radioClockTitle => 'Часы радио сильно сбиты';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'Радио ставит своё время на свои анонсы и на то, когда оно последний раз слышало каждый контакт. Когда часы сильно сбиты, другие радио могут показывать для вас неверное время и игнорировать ваши анонсы.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'Установить часы радио по этому устройству.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'Часы радио спешат относительно этого устройства. Прошивка не переводит часы назад, поэтому приложение не может это исправить.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'Таблица контактов почти заполнена';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Когда список контактов радио заполнен, оно не может добавить никого нового, если только не перезапишет самый старый контакт не из избранного.';
+
+  @override
+  String get healthRule_radioStorageFullTitle => 'Память радио почти заполнена';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'Радио хранит контакты и настройки в небольшой флеш-памяти. Когда она заполняется, сохранение может не удаться.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle => 'Аккумулятор радио разряжен';
+
+  @override
+  String get healthRule_radioChannelsTitle => 'Слоты каналов требуют внимания';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Два слота используют один ключ, у слота с ключом нет имени или два канала выглядят в эфире одинаково. Подробности ниже.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Похоже, это радио использует другое приложение';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Сообщения и настройки могут перепутаться. Закройте другое приложение. Это предупреждение останется до переподключения.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Ближайшие репитеры повторяют только сообщения с регионом';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'Репитеры, которые недавно ответили на ваш Discover, не пересылают сообщения без региона, например из Public. Поместите свои каналы в регион, который они передают: Настройки → Регионы покажут их.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'Регион канала не передаётся поблизости';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Ни один репитер, недавно ответивший на ваш Discover, не передаёт эти регионы, поэтому сообщения этих каналов не уходят дальше радио в зоне связи.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Загрузки разрешены через мобильный интернет';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Загружать только по Wi-Fi.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Тема карты';
+
+  @override
+  String get healthRule_appMapThemeFix => 'Использовать светлую тему карты.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => 'Уведомления выключены';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'Вы не узнаете о новых сообщениях, пока приложение не открыто.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Включить уведомления.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Это устройство блокирует уведомления';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Уведомления в MeshTrax включены, но это устройство разрешает не все, поэтому некоторые или все не появятся.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'Сигналы SOS не проходят через режим «Не беспокоить»';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Если кто-то из вашей группы ночью отправит SOS, когда этот телефон в режиме «Не беспокоить», телефон оставит его беззвучным или вообще не покажет, и он вас не разбудит. Разрешите сигналам SOS обходить режим «Не беспокоить».';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'Громкость будильника выключена или низкая';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Сигнал SOS звучит с громкостью будильника этого телефона — той, что использует его будильник, а не с громкостью звонка или медиа. Если она выключена или низкая, ночной SOS может вас не разбудить.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Уведомления о личных сообщениях выключены';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Вы не узнаете, что вам прислали личное сообщение, пока приложение не открыто.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Включить уведомления о личных сообщениях.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Уведомления о сообщениях в каналах выключены';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'Вы не узнаете о новых сообщениях в своих каналах, пока приложение не открыто. Если канал слишком активный, лучше отключите звук только у него.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Включить уведомления о сообщениях в каналах.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Уведомления об упоминаниях выключены';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Вы не узнаете, когда вас упоминают или вам отвечают. Когда они включены, вы узнаёте об этом даже в каналах без звука.';
+
+  @override
+  String get healthRule_appNotifyMentionFix =>
+      'Включить уведомления об упоминаниях.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Уведомления об анонсах включены';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Вы получаете уведомление каждый раз, когда слышно новое радио или репитер, а в загруженной сети их быстро становится много.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'Выключить уведомления об анонсах.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Канал Public присылает вам уведомления';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'В Public может писать любой в сети, поэтому он может часто вас уведомлять. Отключите у него звук и оставьте уведомления об упоминаниях: вы всё равно узнаете, когда кто-то говорит с вами или о вас.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix =>
+      'Отключить звук канала Public.';
+
+  @override
+  String get healthRule_appMessageTracingTitle =>
+      'Трассировка сообщений выключена';
+
+  @override
+  String get healthRule_appMessageTracingFix =>
+      'Включить трассировку сообщений.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'У личных сообщений слишком мало попыток';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'При менее чем 4 попытках личное сообщение получает одну попытку по маршруту, прежде чем приложение отправит его рассылкой по всей сети. При 4 или 5 оно может сначала получить вторую попытку по маршруту, если у приложения есть что попробовать, и больше сообщений доходит без рассылки. Если нет, лишняя попытка уходит рассылкой.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Установить 4 попытки для личных сообщений.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle => 'Повторы сообщений в каналах';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Установить 1 повтор для сообщений в каналах.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Больше попыток для неуслышанных сообщений в каналах';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Когда ваше радио не слышит, чтобы какой-нибудь репитер передал сообщение в канале дальше, MeshTrax отправляет его снова не больше одного раза. При включённом «Проверять отправку у наблюдателей» приложение сначала спрашивает сервер наблюдателей и никогда не отправляет повторно сообщение, которое слышал наблюдатель, поэтому лишние попытки достаются только сообщениям, которые действительно не ушли. «Исправить» устанавливает 2 повтора для каналов.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Установить 2 повтора для сообщений в каналах.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Новые чаты не добавляются в избранное';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Когда список контактов заполнен, радио может перезаписать контакт не из избранного. Если добавлять людей в избранное, когда вы начинаете чат, они останутся в радио.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Автоматически добавлять новые чаты в избранное.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Чаты открываются на последнем сообщении';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Чат с непрочитанными сообщениями открывается на самом новом, и вы можете пропустить те, что были раньше. Переход к самому старому непрочитанному начинает с первого, которое вы не прочитали.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Включить переход к самому старому непрочитанному.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'У всех отправителей в каналах один цвет имени';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Если у каждого отправителя свой цвет, в активном канале проще увидеть, кто что сказал.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Включить цветные имена отправителей.';
+
+  @override
+  String get healthRule_appTextFormattingTitle =>
+      'Форматирование текста выключено';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Сообщения показывают исходные символы, например **жирный**, вместо форматирования, которое они обозначают.';
+
+  @override
+  String get healthRule_appTextFormattingFix =>
+      'Включить форматирование текста.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Автоподключение к последнему радио выключено';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Включить автоподключение к последнему радио.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Контакты загружаются целиком при каждом подключении';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'При каждом подключении приложение загружает весь список контактов, что при нескольких сотнях контактов может занять 25 секунд. Частичная синхронизация запрашивает только изменения, поэтому переподключение намного быстрее.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Включить частичную синхронизацию контактов.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder выключен';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Ваше радио запоминает один маршрут к каждому контакту и рассылает сообщение по всей сети, когда этот маршрут не срабатывает. Pathfinder узнаёт маршруты из всего, что слышит радио, сначала пробует лучшие и прибегает к рассылке только в крайнем случае. Ему нужно несколько часов прослушивания, прежде чем он начнёт помогать, а пока он не узнал маршрут, сообщения этому контакту уходят рассылкой.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Включить Pathfinder.';
+
+  @override
+  String get healthRule_appDebugLogTitle => 'Журнал отладки приложения включён';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'Журнал отладки хранит до 20 000 строк — в памяти и в файле. Выключите его, если только вы не ищете причину проблемы.';
+
+  @override
+  String get healthRule_appDebugLogFix => 'Выключить журнал отладки.';
+
+  @override
+  String get healthRule_appBatterySleepTitle =>
+      'Телефон может усыплять MeshTrax';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Этот телефон может останавливать фоновые приложения ради экономии заряда, и это обрывает связь с радио. При выключенном экране сообщения могут перестать приходить.';
 }

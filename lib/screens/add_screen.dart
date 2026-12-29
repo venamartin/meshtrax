@@ -426,7 +426,7 @@ class _AddScreenState extends State<AddScreen> {
             )
           : null,
       note: joined != null
-          ? l10n.link_alreadyJoined(joined.displayName)
+          ? l10n.link_alreadyJoined(joined.displayNameIn(l10n))
           : region == null
               ? null
               : l10n.channelRegion_qrLine(region),

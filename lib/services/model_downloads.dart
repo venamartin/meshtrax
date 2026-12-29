@@ -222,7 +222,8 @@ class ModelDownloads extends ChangeNotifier {
       await _keepOutOfBackups();
       from.renameSync(to.path);
     } on Object catch (e) {
-      error = '$e';
+      appLogger.warn('$modelKind $name install failed: $e', tag: tag);
+      error = MapPacksService.fileInstallError;
       try {
         if (from.existsSync()) from.deleteSync();
       } on FileSystemException catch (e) {

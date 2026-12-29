@@ -965,7 +965,7 @@ class AppLocalizationsSv extends AppLocalizations {
       'Anslutningen har tidsutgått. Se till att enheten har rätt USB-firmware.';
 
   @override
-  String get usbFallbackDeviceName => 'Web-serieenhet';
+  String get usbFallbackDeviceName => 'Seriell USB-enhet';
 
   @override
   String get usbStatus_notConnected => 'Välj en USB-enhet';
@@ -5332,7 +5332,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get discoveredContacts_deleteContactAll =>
-      'Ta bort alla upptäckta kontakter';
+      'Ta bort upptäckta kontakter';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -10937,11 +10937,11 @@ class AppLocalizationsSv extends AppLocalizations {
       'Visar en bild för YouTube-länkar i chattar, hämtad från YouTube';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'Spela upp GIF:ar automatiskt';
 
   @override
   String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+      'Av: en GIF visar sin första bild tills du trycker på den';
 
   @override
   String get alert_warning => 'Vädervarning';
@@ -11424,4 +11424,1356 @@ class AppLocalizationsSv extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Nyckelkonflikt med $names';
   }
+
+  @override
+  String get gif_cantLoad =>
+      'GIF:en kan inte laddas\nTryck för att försöka igen';
+
+  @override
+  String get gif_tapToLoad => 'Tryck för att ladda GIF:en';
+
+  @override
+  String get contacts_clockCorrected =>
+      'Avsändarens klocka går fel — visar tiden då det togs emot';
+
+  @override
+  String get appSettings_privacy => 'Integritet';
+
+  @override
+  String get appSettings_termsOfUse => 'Användarvillkor';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Inga blockerade användare. Tryck länge på ett meddelande för att blockera eller rapportera avsändaren.';
+
+  @override
+  String get appSettings_blockedContact => 'Blockerad kontakt';
+
+  @override
+  String get appSettings_blockedChannelSender => 'Blockerad kanalavsändare';
+
+  @override
+  String get appSettings_unblock => 'Avblockera';
+
+  @override
+  String get appSettings_connection => 'Anslutning';
+
+  @override
+  String get appSettings_autoConnect => 'Anslut automatiskt vid start';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'Ansluter automatiskt till den senaste Bluetooth-enheten när appen öppnas. Koppla från i menyn för att välja en annan enhet.';
+
+  @override
+  String get appSettings_autoFavorite =>
+      'Gör automatiskt till favorit vid chatt';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Markerar automatiskt en kontakt som favorit när du startar en chatt. Radion kan skriva över en kontakt som inte är favorit, så det rekommenderas att låta detta vara på.';
+
+  @override
+  String get appSettings_autoFavoriteOn => 'Automatisk favorit på';
+
+  @override
+  String get appSettings_autoFavoriteOff => 'Automatisk favorit av';
+
+  @override
+  String get appSettings_inlineGifs => 'GIF:ar i chatten';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'Visar Giphy-länkar som animerade GIF:ar i chatten';
+
+  @override
+  String get appSettings_gifsAsLinks => 'Skicka GIF:ar som länkar';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'Skickar en https-länk till Giphy i stället för en g:-kod. Den som har en app som inte kan läsa g:-koder kan trycka på länken för att se GIF:en.';
+
+  @override
+  String get signal_wait => 'Vänta';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Reagerade med $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'Skickade en GIF';
+
+  @override
+  String get notification_sentDrawing => 'Skickade en teckning';
+
+  @override
+  String get background_title => 'MeshTrax körs';
+
+  @override
+  String get background_text => 'Håller radion ansluten';
+
+  @override
+  String get background_channelName => 'MeshTrax i bakgrunden';
+
+  @override
+  String get background_channelDescription =>
+      'Håller MeshTrax igång i bakgrunden.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Tar bort upptäckta kontakter från den här enheten.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Ta med repeatrar';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Äldre än $days dagar',
+      one: 'Äldre än 1 dag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Upptäckta kontakter äldre än $days dagar har tagits bort.',
+      one: 'Upptäckta kontakter äldre än 1 dag har tagits bort.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Alla upptäckta kontakter';
+
+  @override
+  String get discoveredContacts_deletedAll =>
+      'Alla upptäckta kontakter har tagits bort.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$failed av $total misslyckades: $first',
+      one: '1 av $total misslyckades: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Försöker igen ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return 'via $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Okänd [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 't.ex. ab12';
+
+  @override
+  String get common_unknown => 'Okänd';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'Säkerhetskopieringen avbröts: radion är inte ansluten';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'Säkerhetskopieringen avbröts: $step blev inte klar i tid';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'kanalsynkroniseringen';
+
+  @override
+  String get backup_stepContactSync => 'kontaktsynkroniseringen';
+
+  @override
+  String get backup_stepFullContactSync =>
+      'den fullständiga kontaktsynkroniseringen';
+
+  @override
+  String get restore_identityNotAccepted =>
+      'Radions identitetsnyckel godtogs inte';
+
+  @override
+  String restore_notAccepted(String what) {
+    return '$what godtogs inte';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return '”$command” godtogs inte';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'Inget svar på ”$command”';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'Kanalen ”$name” godtogs inte';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'Kanalplats $slot godtogs inte';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'Kanalplats $slot tömdes inte';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'Kontakten ”$name” godtogs inte';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'Radion bekräftade inte den återställda identiteten i tid';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'Kontaktlistan synkroniserades fortfarande när återställningen var klar';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'Plats $slot har en nyckel men inget namn.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Dubblerad kanal: platserna $slots har samma nyckel ($name). Ta bort den extra platsen.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Kanalerna $names har samma hash i etern — leveransen fungerar fortfarande, men avkodningen blir långsammare och för den som lyssnar ser trafiken likadan ut.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'finns inte i säkerhetskopian';
+
+  @override
+  String get restore_whyUnsupported => 'stöds inte av den här radions firmware';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'den här radion kan bara slå på eller av det, och säkerhetskopian tillåter vissa typer men inte andra';
+
+  @override
+  String get restore_whyNoWifi => 'den här radion har inget wifi';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'Klientrepetering stängdes av: den säkerhetskopierade frekvensen tillåter inte repetering';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Wifi-lösenord (säkerhetskopior sparar det aldrig: ange det i wifi-inställningarna och starta sedan om radion)';
+
+  @override
+  String get restore_labelRadioSettings => 'Radioinställningar';
+
+  @override
+  String get restore_labelTxPower => 'Sändeffekt';
+
+  @override
+  String get restore_labelPathHashSize => 'Storlek på sökvägshash';
+
+  @override
+  String get restore_labelTelemetryAdvert =>
+      'Inställningar för telemetri och annonsering';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Inställningar för att lägga till kontakter automatiskt';
+
+  @override
+  String get restore_labelFloodScope => 'Standardregion för översvämningspaket';
+
+  @override
+  String get restore_labelTuning => 'Finjusteringsinställningar';
+
+  @override
+  String restore_labelSetting(String key) {
+    return 'Inställning $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Klientrepetering';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Telemetridelning';
+
+  @override
+  String get restore_labelAutoAdd => 'Lägg till kontakter automatiskt';
+
+  @override
+  String get restore_labelAutoAddHops => 'Hoppgräns för automatiskt tillägg';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Radioinställningar $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Kommandoradsinställningar';
+
+  @override
+  String get restore_labelWifi => 'Wifi';
+
+  @override
+  String get backup_notSavedTelemetry => 'telemetridelning';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'plats i annonseringar';
+
+  @override
+  String get backup_notSavedMultiAcks => 'flera kvittenser';
+
+  @override
+  String get backup_notSavedAutoAdd => 'automatiskt tillägg av kontakter';
+
+  @override
+  String get backup_notSavedAutoAddHops => 'hoppgräns för automatiskt tillägg';
+
+  @override
+  String get backup_notSavedClientRepeat => 'klientrepetering';
+
+  @override
+  String get backup_notSavedPathHash => 'storlek på sökvägshash';
+
+  @override
+  String get backup_notSavedFloodScope =>
+      'standardregion för översvämningspaket';
+
+  @override
+  String get backup_notSavedTuning => 'finjustering';
+
+  @override
+  String get backup_notSavedCli => 'kommandoradsinställningar';
+
+  @override
+  String get settings_infoFirmwareVersion => 'Firmwareversion';
+
+  @override
+  String get settings_infoProtocolVersion => 'Protokollversion';
+
+  @override
+  String get settings_infoTransportType => 'Anslutningstyp';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Aktuell sändeffekt';
+
+  @override
+  String get settings_infoMaxTxPower => 'Högsta sändeffekt';
+
+  @override
+  String get settings_infoFrequency => 'Frekvens';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Spridningsfaktor (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Kodningshastighet (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Storlek på sökvägshash';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Ställ in storleken på sökvägshashen (1–2 byte)';
+
+  @override
+  String get settings_forgetRoutes => 'Glöm alla rutter';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Lär om varje rutt med nuvarande hashstorlek. Nästa meddelande till varje kontakt översvämmas en gång.';
+
+  @override
+  String get settings_purgeContacts => 'Rensa kontakter';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'Ta bort kontakter som inte är favoriter från enheten';
+
+  @override
+  String get settings_backUp => 'Säkerhetskopiera den här radion';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'Spara radions identitet, inställningar, kanaler och kontakter samt appens inställningar i en fil';
+
+  @override
+  String get settings_restore => 'Återställ den här radion';
+
+  @override
+  String get settings_restoreSubtitle =>
+      'Konfigurera radion från en säkerhetskopia';
+
+  @override
+  String get settings_noLearnedRoutes => 'Radion har inga inlärda rutter.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'Radion har $routes inlärda rutter',
+      one: 'Radion har 1 inlärd rutt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes byte',
+      one: '1 byte',
+    );
+    return '$_temp0, var och en med den hashstorlek den lärdes in med. Om du glömmer dem översvämmas nästa meddelande till varje kontakt en gång och rutten lärs in igen med $_temp1.';
+  }
+
+  @override
+  String get settings_forget => 'Glöm';
+
+  @override
+  String get settings_forgettingRoutes => 'Glömmer rutter…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Glömde $count rutter.',
+      one: 'Glömde 1 rutt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Välj antal byte per hopp. Större hashar minskar kollisionerna men sänker det högsta antalet hopp (1 byte ≈ 64 hopp, 2 byte ≈ 32 hopp).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count byte',
+      one: '1 byte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated =>
+      'Storleken på sökvägshashen har uppdaterats.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'Det här tar bort kontakter från enhetens minne. Det går inte att ångra om du inte har en säkerhetskopia.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Inkludera favoriter';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Om markerat tas även stjärnmärkta kontakter bort.';
+
+  @override
+  String get settings_purge => 'Rensa';
+
+  @override
+  String get settings_backUpConfirmTitle => 'Säkerhetskopiera den här radion?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'Säkerhetskopian sparar radions identitet, namn, radioinställningar, kanaler och kontakter samt den här appens inställningar.\n\nFilen innehåller radions privata nyckel, kanalnycklar och sparade repeaterlösenord. Den som har filen kan läsa dina meddelanden och skicka som den här radion, så förvara den på ett säkert ställe.\n\nBara inställningar som den här radions firmware rapporterar sparas. Inställningar som bara finns på radions egen skärm (till exempel summern) ingår inte.';
+
+  @override
+  String get settings_backUpAction => 'Säkerhetskopiera';
+
+  @override
+  String get settings_backupReadingSettings => 'Läser radioinställningar...';
+
+  @override
+  String get settings_backingUp => 'Säkerhetskopierar';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Läser kontakt $done av $total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'Säkerhetskopieringen misslyckades: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'Säkerhetskopian sparades i: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'okänd version';
+
+  @override
+  String get settings_backupSavedNoKey =>
+      'Säkerhetskopian sparades utan identitetsnyckel';
+
+  @override
+  String get settings_backupSaved => 'Säkerhetskopian sparades';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'Den här radions firmware tillåter inte export av identitetsnyckeln. Om du återställer den här säkerhetskopian får radion en ny identitet, och dina kontakter måste höra den innan de kan skicka meddelanden till den.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'Den här radions firmware ($firmware) rapporterar inte de här inställningarna, så de sparades inte: $settings. Om du återställer säkerhetskopian lämnas de som de är på radion.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'Det gick inte att läsa säkerhetskopians data. Kontrollera att det är en giltig MeshTrax-säkerhetskopia.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Återställer $count kontakter...',
+      one: 'Återställer 1 kontakt...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => 'Kontakterna har återställts.';
+
+  @override
+  String get settings_restoreConfirmTitle => 'Återställ den här radion?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kontakter',
+      one: '1 kontakt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanaler',
+      one: '1 kanal',
+    );
+    return 'Säkerhetskopia av ”$name”, med $_temp0 och $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kontakter',
+      one: '1 kontakt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanaler',
+      one: '1 kanal',
+    );
+    return 'Säkerhetskopia av ”$name”, gjord $made, med $_temp0 och $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'Det här ersätter allt på den anslutna radion — identitet, namn, radioinställningar, kanaler och kontakter. Det går inte att ångra.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'Det här ersätter allt på den anslutna radion — identitet, namn, radioinställningar, kanaler och kontakter. Du kan också skriva över appens inställningar med dem i säkerhetskopian. Det går inte att ångra.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'Den här säkerhetskopian saknar identitetsnyckel, så radion behåller sin nuvarande identitet.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'Säkerhetskopian kommer från en radio med nyare firmware ($backup) än den här ($radio). Inställningar som den här radion saknar lämnas som de är.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Bara radion';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Radio + appinställningar';
+
+  @override
+  String get settings_restoreAction => 'Återställ';
+
+  @override
+  String get settings_restoreStarting => 'Startar...';
+
+  @override
+  String get settings_restoring => 'Återställer';
+
+  @override
+  String get settings_restoreStepIdentity => 'Återställer identiteten...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Skriver inställningar ($done av $total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Skriver kanaler ($done av $total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'Tar bort kontakter som inte finns i säkerhetskopian ($done av $total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Skriver kontakter ($done av $total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'Läser radion igen...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'Återställningen misslyckades: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kontakter',
+      one: '1 kontakt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanaler',
+      one: '1 kanal',
+    );
+    return '$_temp0 och $_temp1 återställdes.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'Radion använder nu den säkerhetskopierade identiteten. Om den ursprungliga radion fortfarande är konfigurerad ska bara en av dem vara påslagen.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'Den här radions firmware tillåter inte import av en identitetsnyckel, så den behåller sin egen identitet.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'Säkerhetskopian saknar identitetsnyckel, så radion behåller sin egen identitet.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count kontakter som inte fanns i säkerhetskopian togs bort från radion.',
+      one: '1 kontakt som inte fanns i säkerhetskopian togs bort från radion.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count kanaler fick inte plats på den här radion och hoppades över.',
+      one: '1 kanal fick inte plats på den här radion och hoppades över.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Problem:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Lämnades oförändrat:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Starta om appen för att tillämpa alla återställda appinställningar.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'Återställningen slutfördes med problem';
+
+  @override
+  String get settings_restoreComplete => 'Återställningen är klar';
+
+  @override
+  String get settings_restoreRestartRadio => 'Starta om radion';
+
+  @override
+  String get settings_restoreDone => 'Klar';
+
+  @override
+  String get nearby_listening => 'Lyssnar...';
+
+  @override
+  String get nearby_repeater => 'Repeater';
+
+  @override
+  String get nearby_up => '↑ Upp';
+
+  @override
+  String get nearby_down => '↓ Ned';
+
+  @override
+  String get nearby_waiting => 'Väntar på svar...';
+
+  @override
+  String get nearby_noneHeard => 'Inga repeatrar hörda än.';
+
+  @override
+  String get nearby_asking => 'Frågar repeatrarna som hör dig...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeatrar har svarat hittills...',
+      one: '1 repeater har svarat hittills...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Tryck på Discover för att fråga vilka repeatrar som hör dig just nu.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Ingen repeater svarade (för $ago sedan). Repeatrar svarar högst 4 gånger varannan minut, så försök igen om en stund.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeatrar svarade (för $ago sedan)',
+      one: '1 repeater svarade (för $ago sedan)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'svarade för $ago sedan';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return 'hörd för $ago sedan';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count delar $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'närmaste $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'ingen position';
+
+  @override
+  String get nearby_notInContacts => 'Inte bland kontakterna';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '$count kontakter delar den här koden — går inte att säga vilken';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Bara koden är känd — Discover för att logga in';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name lades automatiskt till bland kontakterna.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return 'Det gick inte att spara $name bland kontakterna.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Kameran stöds inte.\nAnvänd galleriknappen.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Kamerabehörighet nekad.\nTillåt kameraåtkomst i inställningarna.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'Kameran stöds inte på den här enheten.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Det gick inte att starta kameran.\n$details';
+  }
+
+  @override
+  String get map_failedToLoad => 'Kartan kunde inte läsas in.';
+
+  @override
+  String get offlineMaps_startFailed =>
+      'Det gick inte att starta nedladdningen';
+
+  @override
+  String get offlineMaps_restartFailed =>
+      'Det gick inte att återuppta nedladdningen';
+
+  @override
+  String get offlineMaps_installFailed => 'Det gick inte att installera kartan';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'Enheten togs bort';
+
+  @override
+  String get terms_title => 'Gemenskapsriktlinjer';
+
+  @override
+  String get terms_body =>
+      'Med MeshTrax skickar du meddelanden över ett decentraliserat LoRa-mesh. Genom att fortsätta godkänner du våra användarvillkor:\n\n• Inget stötande, kränkande, trakasserande eller olagligt innehåll.\n• Nolltolerans mot sådant innehåll och beteende.\n• Du kan anmäla innehåll och blockera användare från vilket meddelande som helst.\n\nInnehållet går direkt mellan enheterna; utvecklaren varken lagrar eller styr det, men agerar på anmälningar. De fullständiga villkoren finns under Inställningar → Integritet.';
+
+  @override
+  String get terms_decline => 'Avböj';
+
+  @override
+  String get terms_agree => 'Godkänn';
+
+  @override
+  String get report_noEmailApp =>
+      'Det finns ingen e-postapp för att skicka anmälan.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Den nedladdade filen saknas';
+
+  @override
+  String get offlineMaps_checkFailed => 'Filen klarade inte kontrollen';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Filen finns inte på enheten';
+
+  @override
+  String get offlineMaps_copyFailed => 'Det gick inte att kopiera från enheten';
+
+  @override
+  String get offlineMaps_couldNotCheck =>
+      'Det gick inte att kontrollera den nedladdade filen';
+
+  @override
+  String get offlineMaps_noConnection => 'Ingen anslutning till servern';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Lagrings- eller nätverksfel';
+
+  @override
+  String get offlineMaps_badAddress => 'Ogiltig nedladdningsadress';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Det gick inte att fortsätta nedladdningen där den avbröts';
+
+  @override
+  String get offlineMaps_unknownError => 'Okänt fel';
+
+  @override
+  String get offlineMaps_fileInstallFailed =>
+      'Det gick inte att installera den nedladdade filen';
+
+  @override
+  String get healthRule_radioNameTitle =>
+      'Radion har fortfarande sitt standardnamn';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Din radio använder fortfarande sitt standardnamn, en rad bokstäver och siffror, så ingen kan se vem du är.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'Radion använder ingen regional förinställning';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'Radions inställningar matchar ingen regional förinställning i appen. Om ditt lokala mesh använder en förinställning kanske du inte hör det eller blir hörd av det.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'Radion är fortfarande på sin fabriksfrekvens';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Utanför EU, Storbritannien och Schweiz väljer du din regions förinställning så att du hör ditt lokala mesh och blir hörd av det. Om detta redan matchar ditt lokala mesh trycker du på ”Visa inte igen”.';
+
+  @override
+  String get healthRule_radioPositionTitle => 'Radion har ingen position';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS är av';
+
+  @override
+  String get healthRule_radioGpsFix => 'Slå på GPS.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'Lägg till användare automatiskt är av';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Personer du hör sparas inte i din radio, och den kan bara läsa direktmeddelanden från sparade kontakter. Någon ny kan inte nå dig förrän du lägger till personen.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Slå på automatiskt tillägg av användare.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'Lägg till repeatrar automatiskt är på';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Varje repeater du hör tar en plats i radions begränsade kontaktlista, så det blir mindre plats för personer. Appen listar ändå de den hör, så du kan lägga till en när du behöver den.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Slå av automatiskt tillägg av repeatrar.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'Lägg till rumsservrar automatiskt är på';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Varje rumsserver du hör tar en plats i radions begränsade kontaktlista, så det blir mindre plats för personer. Appen listar ändå de den hör, så du kan lägga till dem du använder.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Slå av automatiskt tillägg av rumsservrar.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Lägg till sensorer automatiskt är på';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Varje sensor du hör tar en plats i radions begränsade kontaktlista, så det blir mindre plats för personer. Appen listar ändå de den hör, så du kan lägga till dem du använder.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Slå av automatiskt tillägg av sensorer.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'Skriv över äldsta kontakt är av';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'När kontaktlistan är full sparas inte nya kontakter. Den här inställningen gör plats genom att ersätta den äldsta kontakten som inte är en favorit. En ersatt kontakt försvinner från dina chattar när dess meddelanden är lästa, och meddelandena sparas. Ett svar lägger till den igen.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Slå på Skriv över äldsta kontakt.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Den här radion repeterar andras trafik';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'Klientrepetering är på. En telefonansluten radio som repeterar lägger till brus i meshen och tömmer sitt batteri snabbare.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'Radion använder repeaterkoder på 1 byte';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder kan inte lära sig av koder på 1 byte eftersom för många repeatrar delar samma, så det fungerar inte ordentligt. Byt till koder på 2 byte. Repeatrar med firmware äldre än 1.14 vidarebefordrar dem inte.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Byt den här radion till repeaterkoder på 2 byte.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'Radions firmware är äldre än $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Nyare firmware rättar fel och lägger till funktioner som den här appen kan använda. För att uppdatera behövs en dator med Chrome eller Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher => 'Öppna firmware-flashern';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Den här radion kan inte vidarebefordra, så TRAX-läget fungerar inte';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'TRAX-läget kräver att radion vidarebefordrar för gruppen, och det kräver firmware 1.13 eller nyare. Ute i fält finns inget internet att uppdatera med, så uppdatera före turen.';
+
+  @override
+  String get healthRule_radioClockTitle => 'Radions klocka går mycket fel';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'Radion sätter sin egen tid på sina annonseringar och på när den senast hörde varje kontakt. När klockan går mycket fel kan andra radioapparater visa fel tid för dig och kanske ignorera dina annonseringar.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'Ställ radions klocka efter den här enheten.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'Radions klocka går före den här enheten. Firmwaren ställer inte tillbaka en klocka, så appen kan inte åtgärda det.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'Kontakttabellen är nästan full';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'När radions kontaktlista är full kan den inte lägga till någon ny, om den inte skriver över den äldsta kontakten som inte är en favorit.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'Radions lagring är nästan full';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'Radion sparar kontakter och inställningar i ett litet flashminne. När det blir fullt kan sparningar misslyckas.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle => 'Radions batteri är svagt';
+
+  @override
+  String get healthRule_radioChannelsTitle => 'Kanalplatser behöver ses över';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Två platser delar en nyckel, en plats med nyckel saknar namn, eller två kanaler ser likadana ut i etern. Detaljerna står nedan.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'En annan app verkar använda den här radion';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Meddelanden och inställningar kan blandas ihop. Stäng den andra appen. Varningen finns kvar tills du ansluter igen.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Repeatrar i närheten repeterar bara meddelanden med en region';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'Repeatrarna som nyligen svarade på din Discover skickar inte vidare meddelanden utan region, som Public. Lägg dina kanaler i en region som de bär: Inställningar → Regioner listar dem.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'En kanals region bärs inte i närheten';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Ingen repeater som nyligen svarade på din Discover bär de här regionerna, så de här kanalernas meddelanden når inte längre än till radioapparater inom räckhåll.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Nedladdningar tillåts via mobildata';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Ladda bara ned via wifi.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Karttema';
+
+  @override
+  String get healthRule_appMapThemeFix => 'Använd det ljusa karttemat.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => 'Aviseringar är av';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'Du får inte veta om nya meddelanden om inte appen är öppen.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Slå på aviseringar.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Den här enheten blockerar aviseringar';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Aviseringar är på i MeshTrax, men den här enheten tillåter inte alla, så några eller alla visas inte.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'SOS-larm tar sig inte igenom Stör ej';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Om någon i din grupp skickar ett SOS på natten medan telefonen står på Stör ej, håller telefonen det tyst eller visar det inte alls, så det väcker dig inte. Låt SOS-larm åsidosätta Stör ej.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle => 'Larmvolymen är av eller låg';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Ett SOS-larm ljuder med telefonens larmvolym, den som väckarklockan använder, inte med ringsignalens eller mediernas volym. Är den av eller låg kanske ett SOS på natten inte väcker dig.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Aviseringar för direktmeddelanden är av';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Du får inte veta att någon skickat ett direktmeddelande till dig om inte appen är öppen.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Slå på aviseringar för direktmeddelanden.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Aviseringar för kanalmeddelanden är av';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'Du får inte veta om nya meddelanden i dina kanaler om inte appen är öppen. Om en kanal är för livlig kan du tysta just den kanalen i stället.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Slå på aviseringar för kanalmeddelanden.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Aviseringar för omnämnanden är av';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Du får inte veta när någon nämner dig eller svarar dig. Med dem på får du veta det även i kanaler du har tystat.';
+
+  @override
+  String get healthRule_appNotifyMentionFix =>
+      'Slå på aviseringar för omnämnanden.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Aviseringar för annonseringar är på';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Du får en avisering varje gång en ny radio eller repeater hörs, och det blir snabbt många i ett livligt mesh.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'Slå av aviseringar för annonseringar.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Kanalen Public skickar aviseringar till dig';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Alla i meshen kan skriva i Public, så den kan avisera dig ofta. Tysta den och låt aviseringar för omnämnanden vara på: du får ändå veta när någon pratar med dig eller om dig.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix => 'Tysta kanalen Public.';
+
+  @override
+  String get healthRule_appMessageTracingTitle => 'Meddelandespårning är av';
+
+  @override
+  String get healthRule_appMessageTracingFix => 'Slå på meddelandespårning.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'Direktmeddelanden får för få försök';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'Med färre än 4 försök får ett direktmeddelande ett försök på en rutt innan appen skickar det till hela meshen. Med 4 eller 5 kan det först få ett andra försök på en rutt, om appen har en att pröva, så fler meddelanden kommer fram utan att skickas till alla. Om inte, skickas det extra försöket till hela meshen.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Sätt försök för direktmeddelanden till 4.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle =>
+      'Nya försök för kanalmeddelanden';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Sätt nya försök för kanalmeddelanden till 1.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Ge ohörda kanalmeddelanden fler försök';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'När din radio inte hör någon repeater skicka vidare ett kanalmeddelande skickar MeshTrax det igen högst en gång. Med ”Kontrollera sändningar med observatörer” på frågar appen först observatörsservern och skickar aldrig om ett meddelande som en observatör har hört, så extra försök går bara till meddelanden som verkligen inte kom ut. ”Åtgärda” sätter nya försök för kanaler till 2.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Sätt nya försök för kanalmeddelanden till 2.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Nya chattar markeras inte som favoriter';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'När kontaktlistan är full kan radion skriva över en kontakt som inte är en favorit. Om du markerar personer som favoriter när du startar en chatt stannar de kvar på radion.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Markera nya chattar som favoriter automatiskt.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Chattar öppnas vid det senaste meddelandet';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'En chatt med olästa meddelanden öppnas vid det nyaste, så du kan missa de tidigare. Med Gå till äldsta olästa börjar du vid det första du inte har läst.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Slå på Gå till äldsta olästa.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Alla avsändare i kanaler har samma namnfärg';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Om varje avsändare får en egen färg blir det lättare att se vem som sa vad i en livlig kanal.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Slå på färgglada avsändarnamn.';
+
+  @override
+  String get healthRule_appTextFormattingTitle => 'Textformatering är av';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Meddelanden visar de råa tecknen, som **fet**, i stället för formateringen de står för.';
+
+  @override
+  String get healthRule_appTextFormattingFix => 'Slå på textformatering.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Automatisk anslutning till den senaste radion är av';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Slå på automatisk anslutning till den senaste radion.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Kontakter laddas ned helt vid varje anslutning';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Varje gång appen ansluter laddar den ned hela din kontaktlista, vilket kan ta 25 sekunder med några hundra kontakter. Inkrementell synk frågar bara efter det som ändrats, så återanslutningen går mycket snabbare.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Slå på inkrementell kontaktsynk.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder är av';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Din radio minns en rutt till varje kontakt och skickar till hela meshen när den rutten misslyckas. Pathfinder lär sig rutter från allt radion hör, provar sina bästa först och skickar till hela meshen bara som en sista utväg. Det behöver några timmars lyssnande innan det hjälper, och tills det har lärt sig en rutt skickas meddelanden till den kontakten till hela meshen.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Slå på Pathfinder.';
+
+  @override
+  String get healthRule_appDebugLogTitle => 'Appens felsökningslogg är på';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'Felsökningsloggen sparar upp till 20 000 rader, i minnet och i en fil. Slå av den om du inte håller på att felsöka ett problem.';
+
+  @override
+  String get healthRule_appDebugLogFix => 'Slå av felsökningsloggen.';
+
+  @override
+  String get healthRule_appBatterySleepTitle => 'Din telefon kan söva MeshTrax';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Den här telefonen kan stoppa appar i bakgrunden för att spara batteri, vilket kopplar bort din radio. Meddelanden kan sluta komma fram när skärmen är avstängd.';
 }

@@ -963,7 +963,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Connection timed out. Make sure the device has USB Companion firmware.';
 
   @override
-  String get usbFallbackDeviceName => 'Web Serial Device';
+  String get usbFallbackDeviceName => 'USB Serial Device';
 
   @override
   String get usbStatus_notConnected => 'Select a USB device';
@@ -11367,4 +11367,1332 @@ class AppLocalizationsEn extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Key clash with $names';
   }
+
+  @override
+  String get gif_cantLoad => 'Can\'t load GIF\nTap to retry';
+
+  @override
+  String get gif_tapToLoad => 'Tap to load GIF';
+
+  @override
+  String get contacts_clockCorrected =>
+      'Sender\'s clock is wrong — showing time received';
+
+  @override
+  String get appSettings_privacy => 'Privacy';
+
+  @override
+  String get appSettings_termsOfUse => 'Terms of Use';
+
+  @override
+  String get appSettings_noBlocked =>
+      'No blocked users. Long-press a message to block or report a sender.';
+
+  @override
+  String get appSettings_blockedContact => 'Blocked contact';
+
+  @override
+  String get appSettings_blockedChannelSender => 'Blocked channel sender';
+
+  @override
+  String get appSettings_unblock => 'Unblock';
+
+  @override
+  String get appSettings_connection => 'Connection';
+
+  @override
+  String get appSettings_autoConnect => 'Auto-connect on startup';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'Automatically connect to the last Bluetooth device when the app opens. Disconnect from the menu to choose a different device.';
+
+  @override
+  String get appSettings_autoFavorite => 'Auto set as favorite on chat';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Automatically mark a contact as a favorite when starting a chat. The hardware will possibly overwrite a contact that is not a favorite, so it is recommended to keep this enabled.';
+
+  @override
+  String get appSettings_autoFavoriteOn => 'Auto-favorite enabled';
+
+  @override
+  String get appSettings_autoFavoriteOff => 'Auto-favorite disabled';
+
+  @override
+  String get appSettings_inlineGifs => 'Inline GIFs';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'Render Giphy links as animated GIFs in chat';
+
+  @override
+  String get appSettings_gifsAsLinks => 'Send GIFs as links';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'Sends a Giphy https link instead of a g: code. People on apps that can\'t decode g: codes can tap the link to see the GIF.';
+
+  @override
+  String get signal_wait => 'Wait';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Reacted $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'Sent a GIF';
+
+  @override
+  String get notification_sentDrawing => 'Sent a drawing';
+
+  @override
+  String get background_title => 'MeshTrax running';
+
+  @override
+  String get background_text => 'Keeping radio connected';
+
+  @override
+  String get background_channelName => 'MeshTrax Background';
+
+  @override
+  String get background_channelDescription =>
+      'Keeps MeshTrax running in the background.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Remove discovered contacts from this device.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Include Repeaters';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Older than $days days',
+      one: 'Older than 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Deleted discovered contacts older than $days days.',
+      one: 'Deleted discovered contacts older than 1 day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'All Discovered Contacts';
+
+  @override
+  String get discoveredContacts_deletedAll =>
+      'Deleted all discovered contacts.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$failed of $total failed: $first',
+      one: '1 of $total failed: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Retrying ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return 'via $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Unknown [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 'e.g. ab12';
+
+  @override
+  String get common_unknown => 'Unknown';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'Backup aborted: the radio is not connected';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'Backup aborted: $step did not finish in time';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'channel sync';
+
+  @override
+  String get backup_stepContactSync => 'contact sync';
+
+  @override
+  String get backup_stepFullContactSync => 'full contact sync';
+
+  @override
+  String get restore_identityNotAccepted =>
+      'Radio identity key was not accepted';
+
+  @override
+  String restore_notAccepted(String what) {
+    return '$what was not accepted';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return '\"$command\" was not accepted';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return '\"$command\" got no reply';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'Channel \"$name\" was not accepted';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'Channel slot $slot was not accepted';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'Channel slot $slot was not cleared';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'Contact \"$name\" was not accepted';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'Radio did not confirm the restored identity in time';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'Contact list was still syncing back when the restore finished';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'Slot $slot is keyed but has no name.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Duplicate channel: slots $slots share the same key ($name). Delete the extra slot.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Channels $names share an on-air hash — delivery still works, but expect slower decode and identical-looking traffic to sniffers.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'not in the backup';
+
+  @override
+  String get restore_whyUnsupported =>
+      'not supported by this radio\'s firmware';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'this radio can only turn it on or off, and the backup allows some types but not others';
+
+  @override
+  String get restore_whyNoWifi => 'this radio has no WiFi';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'Client repeat was turned off: the backed-up frequency is not allowed for repeating';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'WiFi password (backups never keep it: enter it in WiFi settings, then restart the radio)';
+
+  @override
+  String get restore_labelRadioSettings => 'Radio settings';
+
+  @override
+  String get restore_labelTxPower => 'Transmit power';
+
+  @override
+  String get restore_labelPathHashSize => 'Path hash size';
+
+  @override
+  String get restore_labelTelemetryAdvert => 'Telemetry and advert settings';
+
+  @override
+  String get restore_labelAutoAddSettings => 'Contact auto-add settings';
+
+  @override
+  String get restore_labelFloodScope => 'Default flood scope';
+
+  @override
+  String get restore_labelTuning => 'Tuning settings';
+
+  @override
+  String restore_labelSetting(String key) {
+    return 'Setting $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Client repeat';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Telemetry sharing';
+
+  @override
+  String get restore_labelAutoAdd => 'Contact auto-add';
+
+  @override
+  String get restore_labelAutoAddHops => 'Auto-add hop limit';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Radio settings $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Command-line settings';
+
+  @override
+  String get restore_labelWifi => 'WiFi';
+
+  @override
+  String get backup_notSavedTelemetry => 'telemetry sharing';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'location in adverts';
+
+  @override
+  String get backup_notSavedMultiAcks => 'multiple acks';
+
+  @override
+  String get backup_notSavedAutoAdd => 'contact auto-add';
+
+  @override
+  String get backup_notSavedAutoAddHops => 'auto-add hop limit';
+
+  @override
+  String get backup_notSavedClientRepeat => 'client repeat';
+
+  @override
+  String get backup_notSavedPathHash => 'path hash size';
+
+  @override
+  String get backup_notSavedFloodScope => 'default flood scope';
+
+  @override
+  String get backup_notSavedTuning => 'tuning';
+
+  @override
+  String get backup_notSavedCli => 'command-line settings';
+
+  @override
+  String get settings_infoFirmwareVersion => 'Firmware Version';
+
+  @override
+  String get settings_infoProtocolVersion => 'Protocol Version';
+
+  @override
+  String get settings_infoTransportType => 'Transport Type';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Current TX Power';
+
+  @override
+  String get settings_infoMaxTxPower => 'Max TX Power';
+
+  @override
+  String get settings_infoFrequency => 'Frequency';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Spreading Factor (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Coding Rate (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Path Hash Size';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Configure the path hash size (1-2 bytes)';
+
+  @override
+  String get settings_forgetRoutes => 'Forget all routes';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Relearn every route at the current path hash size. The next message to each contact floods once.';
+
+  @override
+  String get settings_purgeContacts => 'Purge Contacts';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'Remove non-favorite contacts from device';
+
+  @override
+  String get settings_backUp => 'Back up this radio';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'Save the radio\'s identity, settings, channels, contacts, and app settings to a file';
+
+  @override
+  String get settings_restore => 'Restore this radio';
+
+  @override
+  String get settings_restoreSubtitle => 'Set up the radio from a backup file';
+
+  @override
+  String get settings_noLearnedRoutes => 'The radio holds no learned routes.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'The radio keeps $routes learned routes',
+      one: 'The radio keeps 1 learned route',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes bytes',
+      one: '1 byte',
+    );
+    return '$_temp0, each at the hash size it was learned with. Forgetting them makes the next message to each contact flood once and relearn the route at $_temp1.';
+  }
+
+  @override
+  String get settings_forget => 'Forget';
+
+  @override
+  String get settings_forgettingRoutes => 'Forgetting routes…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Forgot $count routes.',
+      one: 'Forgot 1 route.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Select the number of bytes per hop. Larger hashes reduce collisions but decrease the maximum hop count (1 byte ≈ 64 hops, 2 bytes ≈ 32 hops).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Bytes',
+      one: '1 Byte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated => 'Path hash size updated.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'This will remove contacts from the device memory. This cannot be undone unless you have a backup.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Include Favorites';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'If checked, even starred contacts will be removed.';
+
+  @override
+  String get settings_purge => 'Purge';
+
+  @override
+  String get settings_backUpConfirmTitle => 'Back up this radio?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'The backup saves the radio\'s identity, name, radio settings, channels, contacts, and this app\'s settings.\n\nThe file contains the radio\'s private key, channel keys, and saved repeater passwords. Anyone with the file can read your messages and send as this radio, so store it somewhere safe.\n\nOnly settings this radio\'s firmware reports are saved. Settings that only exist on the radio\'s own screen (such as the buzzer) are not included.';
+
+  @override
+  String get settings_backUpAction => 'Back up';
+
+  @override
+  String get settings_backupReadingSettings => 'Reading radio settings...';
+
+  @override
+  String get settings_backingUp => 'Backing up';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Reading contact $done of $total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'Backup failed: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'Backup saved to: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'unknown version';
+
+  @override
+  String get settings_backupSavedNoKey => 'Backup saved without identity key';
+
+  @override
+  String get settings_backupSaved => 'Backup saved';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'This radio\'s firmware does not allow exporting its identity key. Restoring this backup will set up a radio with a new identity, and your contacts will need to hear from it before they can message it.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'This radio\'s firmware ($firmware) does not report these settings, so they were not saved: $settings. Restoring this backup leaves them as they are on the radio.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'Failed to parse backup data. Ensure it is a valid MeshTrax backup file.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Restoring $count contacts...',
+      one: 'Restoring 1 contact...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => 'Contacts restored successfully.';
+
+  @override
+  String get settings_restoreConfirmTitle => 'Restore this radio?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts contacts',
+      one: '1 contact',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels channels',
+      one: '1 channel',
+    );
+    return 'Backup of \"$name\", with $_temp0 and $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts contacts',
+      one: '1 contact',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels channels',
+      one: '1 channel',
+    );
+    return 'Backup of \"$name\", made $made, with $_temp0 and $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'This replaces everything on the connected radio — its identity, name, radio settings, channels, and contacts. This can\'t be undone.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'This replaces everything on the connected radio — its identity, name, radio settings, channels, and contacts. You can also overwrite this app\'s settings with the ones in the backup. This can\'t be undone.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'This backup has no identity key, so the radio keeps its current identity.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'The backup came from a radio with newer firmware ($backup) than this one ($radio). Settings this radio does not have are left as they are.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Radio only';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Radio + app settings';
+
+  @override
+  String get settings_restoreAction => 'Restore';
+
+  @override
+  String get settings_restoreStarting => 'Starting...';
+
+  @override
+  String get settings_restoring => 'Restoring';
+
+  @override
+  String get settings_restoreStepIdentity => 'Restoring identity...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Writing settings ($done of $total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Writing channels ($done of $total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'Removing contacts not in the backup ($done of $total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Writing contacts ($done of $total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'Re-reading the radio...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'Restore failed: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts contacts',
+      one: '1 contact',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels channels',
+      one: '1 channel',
+    );
+    return '$_temp0 and $_temp1 restored.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'The radio now uses the backed-up identity. If the original radio is still set up, keep only one of them powered on.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'This radio\'s firmware does not allow importing an identity key, so it keeps its own identity.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'The backup has no identity key, so the radio keeps its own identity.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count contacts that were not in the backup were removed from the radio.',
+      one: '1 contact that was not in the backup was removed from the radio.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count channels did not fit on this radio and were skipped.',
+      one: '1 channel did not fit on this radio and was skipped.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Problems:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Left unchanged:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Restart the app to apply all restored app settings.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'Restore finished with problems';
+
+  @override
+  String get settings_restoreComplete => 'Restore complete';
+
+  @override
+  String get settings_restoreRestartRadio => 'Restart radio';
+
+  @override
+  String get settings_restoreDone => 'Done';
+
+  @override
+  String get nearby_listening => 'Listening...';
+
+  @override
+  String get nearby_repeater => 'Repeater';
+
+  @override
+  String get nearby_up => '↑ Up';
+
+  @override
+  String get nearby_down => '↓ Down';
+
+  @override
+  String get nearby_waiting => 'Waiting for answers...';
+
+  @override
+  String get nearby_noneHeard => 'No repeaters heard yet.';
+
+  @override
+  String get nearby_asking => 'Asking the repeaters that can hear you...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeaters answered so far...',
+      one: '1 repeater answered so far...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Tap Discover to ask which repeaters can hear you right now.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'No repeater answered ($ago ago). Repeaters answer at most 4 times every 2 minutes, so try again shortly.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeaters answered ($ago ago)',
+      one: '1 repeater answered ($ago ago)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'answered $ago ago';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return 'heard $ago ago';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count share $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'nearest $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'no position';
+
+  @override
+  String get nearby_notInContacts => 'Not in contacts';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '$count contacts share this code — cannot tell which';
+  }
+
+  @override
+  String get nearby_codeOnly => 'Only its code is known — Discover to log in';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name automatically added to contacts.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return 'Could not save $name to contacts.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Camera not supported.\nUse the gallery button.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Camera permission denied.\nPlease enable camera access in settings.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'Camera not supported on this device.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Failed to start camera.\n$details';
+  }
+
+  @override
+  String get map_failedToLoad => 'The map could not be loaded.';
+
+  @override
+  String get offlineMaps_startFailed => 'Could not start the download';
+
+  @override
+  String get offlineMaps_restartFailed => 'Could not restart the download';
+
+  @override
+  String get offlineMaps_installFailed => 'Could not install the map';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'The drive was removed';
+
+  @override
+  String get terms_title => 'Community Guidelines';
+
+  @override
+  String get terms_body =>
+      'MeshTrax lets you exchange messages over a decentralized LoRa mesh. By continuing you agree to our Terms of Use:\n\n• No objectionable, abusive, harassing, or illegal content.\n• There is zero tolerance for such content and behavior.\n• You can report content and block users from any message.\n\nContent travels peer-to-peer; the developer does not host or control it, but will act on reports. You can review the full Terms in Settings → Privacy.';
+
+  @override
+  String get terms_decline => 'Decline';
+
+  @override
+  String get terms_agree => 'Agree';
+
+  @override
+  String get report_noEmailApp => 'No email app available to send the report.';
+
+  @override
+  String get offlineMaps_fileMissing => 'The downloaded file is missing';
+
+  @override
+  String get offlineMaps_checkFailed => 'The file did not pass its check';
+
+  @override
+  String get offlineMaps_notOnDrive => 'The file is not on the drive';
+
+  @override
+  String get offlineMaps_copyFailed => 'Could not copy from the drive';
+
+  @override
+  String get offlineMaps_couldNotCheck => 'Could not check the downloaded file';
+
+  @override
+  String get offlineMaps_noConnection => 'No connection to the server';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Storage or network error';
+
+  @override
+  String get offlineMaps_badAddress => 'Invalid download address';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Could not continue the download where it stopped';
+
+  @override
+  String get offlineMaps_unknownError => 'Unknown error';
+
+  @override
+  String get offlineMaps_fileInstallFailed =>
+      'Could not install the downloaded file';
+
+  @override
+  String get healthRule_radioNameTitle => 'Radio still has its default name';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Your radio is still using its default name, a string of letters and numbers, so people can\'t tell who you are.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'Radio is not on a regional preset';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'The radio\'s settings do not match any regional preset in the app. If your local mesh uses a preset, you may not hear it or be heard by it.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'Radio is still on its factory frequency';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Outside the EU, the UK and Switzerland, choose your region\'s preset so you can hear your local mesh and be heard by it. If this already matches your local mesh, tap Don\'t show again.';
+
+  @override
+  String get healthRule_radioPositionTitle => 'Radio has no position';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS is off';
+
+  @override
+  String get healthRule_radioGpsFix => 'Turn GPS on.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle => 'Auto-add users is off';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'People you hear are not saved to your radio, and it can only read direct messages from saved contacts. Someone new cannot reach you until you add them.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix => 'Turn on auto-add for users.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'Auto-add repeaters is on';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Every repeater you hear takes a place in the radio\'s limited contact list, leaving less room for people. The app still lists the ones it hears, so you can add one when you need it.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Turn off auto-add for repeaters.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle => 'Auto-add room servers is on';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Every room server you hear takes a place in the radio\'s limited contact list, leaving less room for people. The app still lists the ones it hears, so you can add the ones you use.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Turn off auto-add for room servers.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle => 'Auto-add sensors is on';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Every sensor you hear takes a place in the radio\'s limited contact list, leaving less room for people. The app still lists the ones it hears, so you can add the ones you use.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Turn off auto-add for sensors.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'Overwrite oldest contact is off';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'When the contact list is full, new contacts are not saved. This setting makes room by replacing the oldest contact that is not a favorite. A replaced contact leaves your chats once its messages are read, and they are kept. Replying adds it back.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Turn on overwrite oldest contact.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'This radio is repeating other people\'s traffic';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'Client repeat is on. A phone-connected radio that repeats adds noise to the mesh and drains its battery faster.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'Radio uses 1-byte repeater codes';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder cannot learn from 1-byte codes because too many repeaters share the same one, so it will not work properly. Switch to 2-byte codes. Repeaters on firmware older than 1.14 do not forward them.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Switch this radio to 2-byte repeater codes.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'Radio firmware is older than $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Newer firmware fixes bugs and adds features this app can use. Updating needs a computer with Chrome or Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher => 'Open the firmware flasher';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'This radio can\'t relay, so TRAX mode won\'t work';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'TRAX mode needs the radio to relay for the group, which takes firmware 1.13 or newer. There\'s no internet in the field to update it, so update before the trip.';
+
+  @override
+  String get healthRule_radioClockTitle => 'Radio clock is far off';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'The radio puts its own time on its adverts and on when it last heard each contact. When the clock is far off, other radios can show the wrong time for you and may ignore your adverts.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'Set the radio\'s clock from this device.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'The radio\'s clock is ahead of this device. The firmware will not wind a clock back, so the app cannot fix this.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'Contact table is nearly full';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'When the radio\'s contact list is full, it cannot add anyone new unless it overwrites the oldest contact that is not a favorite.';
+
+  @override
+  String get healthRule_radioStorageFullTitle => 'Radio storage is nearly full';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'The radio keeps contacts and settings in a small flash store. When it fills, saves can fail.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle => 'Radio battery is low';
+
+  @override
+  String get healthRule_radioChannelsTitle => 'Channel slots need attention';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Two slots share a key, a keyed slot has no name, or two channels look the same on the air. The details are listed below.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Another app seems to be using this radio';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Messages and settings can get mixed up. Close the other app. This warning stays until you reconnect.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Nearby repeaters only repeat messages in a region';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'The repeaters that answered your Discover lately don\'t pass on messages without a region, like Public. Put your channels in a region they carry: Settings → Regions lists them.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'A channel\'s region isn\'t carried nearby';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'No repeater that answered your Discover lately carries these regions, so these channels\' messages go no further than radios in range.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Downloads allowed on mobile data';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Download on Wi-Fi only.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Map theme';
+
+  @override
+  String get healthRule_appMapThemeFix => 'Use the light map theme.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => 'Notifications are off';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'You will not hear about new messages unless the app is open.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Turn notifications on.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'This device is blocking notifications';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Notifications are on in MeshTrax, but this device is not allowing all of them, so some or all will not appear.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'SOS alerts can\'t get through Do Not Disturb';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'If someone in your group sends an SOS at night while this phone is on Do Not Disturb, the phone keeps it silent, or does not show it at all, so it will not wake you. Let SOS alerts override Do Not Disturb.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle => 'Alarm volume is off or low';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'An SOS alert sounds at this phone\'s alarm volume, the one its alarm clock uses, not the ringer or media volume. With it off or low, an SOS at night may not wake you.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Direct message notifications are off';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'You will not know someone sent you a direct message unless the app is open.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Turn on direct message notifications.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Channel message notifications are off';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'You will not know about new messages in your channels unless the app is open. If a channel is too busy, mute that channel instead.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Turn on channel message notifications.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Mention notifications are off';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'You will not know when someone mentions you or replies to you. With these on, you hear about it even in channels you have muted.';
+
+  @override
+  String get healthRule_appNotifyMentionFix => 'Turn on mention notifications.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle => 'Advert notifications are on';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'You get a notification each time a new radio or repeater is heard, which adds up quickly on a busy mesh.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix => 'Turn off advert notifications.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'The Public channel sends you notifications';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Everyone on the mesh can post in Public, so it can notify you often. Mute it, and leave mention notifications on: you will still know when someone is talking to you or about you.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix => 'Mute the Public channel.';
+
+  @override
+  String get healthRule_appMessageTracingTitle => 'Message tracing is off';
+
+  @override
+  String get healthRule_appMessageTracingFix => 'Turn message tracing on.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'Direct messages get too few tries';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'With fewer than 4 tries, a direct message gets one try on a route before the app floods the whole mesh. With 4 or 5, it can get a second try on a route first, if the app has one to try, so more messages can arrive without flooding. If not, the extra try floods.';
+
+  @override
+  String get healthRule_appDmRetriesFix => 'Set direct message tries to 4.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle => 'Channel message retries';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Set channel message retries to 1.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Give unheard channel messages more tries';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'When your radio hears no repeater pass a channel message on, MeshTrax sends it again at most once. With Check sends with observers on, it asks the observer server first and never resends a message an observer heard, so extra tries only go to messages that really didn\'t get out. Fix sets channel retries to 2.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Set channel message retries to 2.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'New chats are not set as favorites';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'When the contact list is full, the radio can overwrite a contact that is not a favorite. Marking people as favorites when you start a chat keeps them on the radio.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Set new chats as favorites automatically.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Chats open at the latest message';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'A chat with unread messages opens at the newest one, so you can miss the ones before it. Jump to oldest unread starts you at the first one you have not read.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Turn on jump to oldest unread.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Channel senders all share one name color';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Giving each sender their own color makes it easier to see who said what in a busy channel.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Turn on colorful sender names.';
+
+  @override
+  String get healthRule_appTextFormattingTitle => 'Text formatting is off';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Messages show the raw characters, such as **bold**, instead of the formatting they stand for.';
+
+  @override
+  String get healthRule_appTextFormattingFix => 'Turn text formatting on.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Auto-connect to the last radio is off';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Turn on auto-connect to the last radio.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Contacts download in full on every connect';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Each time the app connects it downloads your whole contact list, which can take 25 seconds with a few hundred contacts. Incremental sync asks only for what changed, so reconnecting is much faster.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Turn on incremental contact sync.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder is off';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Your radio remembers one route to each contact and floods the whole mesh when that route fails. Pathfinder learns routes from everything the radio hears, tries its best ones first, and floods only as a last resort. It needs some hours of listening before it helps, and until it has learned a route, messages to that contact flood.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Turn Pathfinder on.';
+
+  @override
+  String get healthRule_appDebugLogTitle => 'App debug log is on';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'The debug log keeps up to 20,000 lines, in memory and in a file. Turn it off unless you are chasing a problem.';
+
+  @override
+  String get healthRule_appDebugLogFix => 'Turn the debug log off.';
+
+  @override
+  String get healthRule_appBatterySleepTitle =>
+      'Your phone may put MeshTrax to sleep';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'This phone can stop apps in the background to save battery, which cuts off your radio. Messages can stop arriving when the screen is off.';
 }
