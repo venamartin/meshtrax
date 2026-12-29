@@ -7,7 +7,8 @@ abstract final class PointKind {
   static const crossing = 1;
 
   /// The top of a hill or the bottom of a valley between two crossings of
-  /// the same line, where the slopes on either side meet.
+  /// the same line, where the slopes on either side meet. Also a peak's
+  /// own height where the lines show no hilltop under it.
   static const apex = 2;
 
   /// Added between other points so no two are more than the fill step
@@ -141,7 +142,7 @@ class ProfileData {
   final Uint8List kind;
   final double length;
 
-  /// Peaks whose height was used for a hilltop.
+  /// Peaks whose height was used.
   final List<PathPeak> peaksUsed;
 
   ProfileData(
@@ -192,6 +193,12 @@ class ProfileData {
 /// [startSeaGuard] and [endSeaGuard] are that interval at the path's
 /// ends, for the ground next to a known end where no lines cross (see
 /// ContourTerrain.seaGuardAt); each defaults to the largest of them.
+///
+/// Each of [peaks] gives its height to the hilltop it stands on, when it
+/// is at most [peakMaxAboveM] above it. With [peaksOnSlopes] it does so
+/// wherever the profile runs below it: the lines round a sharp summit off
+/// and often put it on a slope. That is for a line of sight, which must
+/// not miss a summit; a route on the ground may pass beside one.
 ProfileData buildProfile({
   required Crossings crossings,
   required double length,
@@ -204,7 +211,8 @@ ProfileData buildProfile({
   double? endSeaGuard,
   double fillStepM = 50,
   List<PathPeak> peaks = const [],
-  double peakMaxAboveIntervals = 3,
+  double peakMaxAboveM = 60,
+  bool peaksOnSlopes = false,
 }) {
   final guard = packSeaGuardInterval ?? packInterval;
   final b = _Builder(packInterval, guard, fillStepM);
@@ -235,13 +243,14 @@ ProfileData buildProfile({
       maxInterval,
       hs != null ? startSeaGuard ?? maxGuard : endSeaGuard ?? maxGuard,
       peaks,
-      peakMaxAboveIntervals,
+      peakMaxAboveM,
     );
     lastEnd = e;
   }
   if (lastEnd < length - 1e-6 || covered.isEmpty) {
     b.unknownStretch(lastEnd, length);
   }
+  if (peaksOnSlopes) b.liftToPeaks(peaks, peakMaxAboveM);
   return b.finish(length);
 }
 
@@ -526,7 +535,7 @@ class _Builder {
         PathPeak? best;
         for (final p in peaks) {
           if (p.d <= da || p.d >= db) continue;
-          if (p.eleM < apexH || p.eleM > apexH + peakMaxAbove * iv) continue;
+          if (p.eleM < apexH || p.eleM > apexH + peakMaxAbove) continue;
           if (best == null || p.eleM > best.eleM) best = p;
         }
         if (best != null) {
@@ -565,6 +574,30 @@ class _Builder {
     _seg(endBelow ? PointKind.belowLowest : 0, 0);
     _add(e, h1, endKind, 0, ivm);
     _seg(0, 0);
+  }
+
+  /// Puts each of [peaks] no hilltop took into the profile where it runs
+  /// below the peak, by at most [maxAbove].
+  void liftToPeaks(List<PathPeak> peaks, double maxAbove) {
+    for (final p in peaks) {
+      if (peaksUsed.contains(p) || p.d <= _d.first || p.d >= _d.last) continue;
+      final i = _d.lastIndexWhere((d) => d < p.d), j = i + 1;
+      final f = (p.d - _d[i]) / (_d[j] - _d[i]);
+      final h = _h[i] + (_h[j] - _h[i]) * f;
+      // False for both where the ground is unknown.
+      if (!(p.eleM > h && p.eleM <= h + maxAbove)) continue;
+      // The ground may be as high here as it might have been before.
+      final raise = _raise[i] + (_raise[j] - _raise[i]) * f - (p.eleM - h);
+      final kind = _segKind[i];
+      _iv.insert(j, math.max(_iv[i], _iv[j]));
+      _d.insert(j, p.d);
+      _h.insert(j, p.eleM);
+      _kind.insert(j, PointKind.apex | kind);
+      _raise.insert(j, math.max(0, raise));
+      _segKind.insert(j, kind);
+      _segRaise.insert(j, _segRaise[i]);
+      peaksUsed.add(p);
+    }
   }
 
   ProfileData finish(double length) {

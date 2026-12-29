@@ -263,6 +263,34 @@ void main() {
       expect(g.groundM, closeTo(-260 * ft - interval, 1e-6));
     });
 
+    test('a 0 m line alone puts nothing below sea level: the packs cut it '
+        'at water', () {
+      // East of the point a ray crosses one piece of the 0 ft line and
+      // then the 20 ft line, on ground that never goes below sea level.
+      final marsh = terrainOf([
+        vertical(40, 1500),
+        vertical(20, 1800),
+        (0, [(2600, 2000), (2600, 2100)]),
+        vertical(20, 3000),
+        vertical(40, 3300),
+      ], belowSeaLevel: true);
+      expect(marsh.groundAt(at(2048, 2048)).groundM, 0);
+      // A pit keeps its heights where it has lower lines.
+      final pit = terrainOf([
+        ring(-20, 300),
+        ring(0, 600),
+        ring(20, 900),
+      ], belowSeaLevel: true);
+      expect(
+        pit.groundAt(at(2048 + 450, 2048)).groundM,
+        closeTo(-10 * ft, 1e-3),
+      );
+      expect(
+        pit.groundAt(at(2048, 2048)).groundM,
+        closeTo(-20 * ft - interval, 1e-6),
+      );
+    });
+
     test('a given height wins; a fallback only where the contours can\'t '
         'tell', () {
       final pit = terrainOf([ring(20, 300), ring(40, 600)]);
@@ -307,9 +335,9 @@ void main() {
         'contours', () {
       for (final (ele, used) in [
         (70.0, true),
-        // Up to three intervals above the contours' own top.
-        (top + 2.9 * interval, true),
-        (top + 3.1 * interval, false),
+        // Up to 60 m above the contours' own top.
+        (top + 59, true),
+        (top + 61, false),
         (65.0, false),
       ]) {
         final t = terrainOf(
@@ -340,17 +368,60 @@ void main() {
     });
 
     test('a named peak within 30 m of the line sets the hilltop there', () {
-      for (final (y, used) in [(2060, true), (2100, false)]) {
+      for (final (y, ele, used) in [
+        (2060, 70.0, true),
+        (2100, 70.0, false),
+        (2060, top + 59, true),
+        (2060, top + 61, false),
+      ]) {
         final t = terrainOf(
           hill,
           peakPacks: [
-            peakPack(dir, tx, ty, [('Hill', 70, 2100, y, 'peak')]),
+            peakPack(dir, tx, ty, [('Hill', ele, 2100, y, 'peak')]),
           ],
         );
         final r = across(t, 1000, 3100, ground: 50);
         final apex = points(r, PointKind.apex).single;
-        expect(apex.$2, used ? 70 : closeTo(top, 1e-6), reason: '$y');
+        expect(apex.$2, used ? ele : closeTo(top, 1e-6), reason: '$y $ele');
         expect(r.peaksUsed.length, used ? 1 : 0);
+      }
+    });
+
+    test('a named peak within 30 m of the line counts where the lines show '
+        'a slope too, for a line of sight', () {
+      final slope = [
+        vertical(100, 1000),
+        vertical(120, 1500),
+        vertical(140, 2000),
+        vertical(160, 2500),
+      ];
+      const lines = 130 * ft; // the slope under the peak
+      final d = distanceM(at(500, 2048), at(1750, 2048));
+      for (final (y, ele, used) in [
+        (2060, lines + 59, true),
+        (2060, lines + 61, false),
+        (2060, lines - 1, false),
+        (2100, lines + 59, false),
+      ]) {
+        final t = terrainOf(
+          slope,
+          peakPacks: [
+            peakPack(dir, tx, ty, [('Needle', ele, 1750, y, 'peak')]),
+          ],
+        );
+        final r = across(t, 500, 3000, ground: 80);
+        expect(r.peaksUsed.length, used ? 1 : 0, reason: '$y $ele');
+        expect(
+          r.profile.groundAt(d),
+          closeTo(used ? ele : lines, 0.01),
+          reason: '$y $ele',
+        );
+        expect(r.verdict, used ? Verdict.blocked : Verdict.clear);
+        // A route on the ground may pass beside the peak.
+        final route = t.heightsAlong([
+          [at(500, 2048), at(3000, 2048)],
+        ]);
+        expect(route.highestM, lessThan(60));
       }
     });
   });
@@ -456,10 +527,15 @@ void main() {
         LinkEnd(at(500, 2048), groundM: -80),
         LinkEnd(at(2000, 2048), groundM: -80),
       );
-      final eastLines = {(tx + 2, ty): [vertical(500, 2048)]};
+      final eastLines = {
+        (tx + 2, ty): [vertical(500, 2048)],
+      };
       final flat = [vertical(-260, 3500)];
       final r = pan(twoPacks(eastLines, flat));
-      expect(r.profile.kinds.where((k) => k & PointKind.crossing != 0), isEmpty);
+      expect(
+        r.profile.kinds.where((k) => k & PointKind.crossing != 0),
+        isEmpty,
+      );
       expect(points(r, PointKind.belowLowest), isEmpty);
       // Without the flag the flat may be lower than its end, as before.
       final old = pan(twoPacks(eastLines, flat, newFlagged: false));
@@ -468,7 +544,9 @@ void main() {
 
     test('an older pack elsewhere leaves end heights alone', () {
       final t = twoPacks(
-        {(tx + 2, ty): [vertical(500, 2048)]},
+        {
+          (tx + 2, ty): [vertical(500, 2048)],
+        },
         [ring(20, 300), ring(40, 600)],
       );
       expect(

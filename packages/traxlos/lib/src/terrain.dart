@@ -37,11 +37,14 @@ class ContourTerrain {
   /// Most decoded z13 tiles kept between calls (about 50 KB each).
   final int maxCachedTiles;
 
-  /// How far above the contours' own hilltop height a peak's height may
-  /// be and still be used, in contour intervals. Three by default: a
-  /// summit can stand well above its highest line (Telescope Peak is
-  /// 3369 m in OpenStreetMap, against about 3353 m from the 20 ft lines).
-  final double peakMaxAboveIntervals;
+  /// How far above the contours' own height at its place a peak's height
+  /// may be and still be used, in metres. The packs' heights round a sharp
+  /// summit off by the same amount whatever the interval: of the named
+  /// peaks in the Bavarian Alps and the eastern Sierra Nevada, half stand
+  /// more than 17 m above the lines at their own spot, one in ten more
+  /// than 43 m and one in thirty more than 60 m (Zugspitze is 2962 m in
+  /// OpenStreetMap, against 2920 m from the lines).
+  final double peakMaxAboveM;
 
   final List<_Pack> _packs;
   final List<_PeakPack> _peakPacks;
@@ -64,7 +67,7 @@ class ContourTerrain {
     required List<ContourPack> contours,
     List<String> peakPacks = const [],
     this.maxCachedTiles = 400,
-    this.peakMaxAboveIntervals = 3,
+    this.peakMaxAboveM = 60,
   }) : _packs = [for (final p in contours) _Pack(PmtilesFile(p.path), p)],
        _peakPacks = [for (final p in peakPacks) _PeakPack(PmtilesFile(p))] {
     if (_packs.length > 255) throw ArgumentError('too many packs');
@@ -170,7 +173,7 @@ class ContourTerrain {
       startSeaGuard: seaGuardAt(a),
       endSeaGuard: seaGuardAt(b),
       peaks: _pathPeaks(path),
-      peakMaxAboveIntervals: peakMaxAboveIntervals,
+      peakMaxAboveM: peakMaxAboveM,
     );
   }
 
@@ -413,7 +416,8 @@ class ContourTerrain {
       startSeaGuard: seaGuardAt(a),
       endSeaGuard: seaGuardAt(b),
       peaks: peaks,
-      peakMaxAboveIntervals: peakMaxAboveIntervals,
+      peakMaxAboveM: peakMaxAboveM,
+      peaksOnSlopes: true,
     );
     final used = <Peak>[
       if (fg.peak != null) fg.peak!,
@@ -541,11 +545,13 @@ class ContourTerrain {
   /// recrosses that line first. With a line known below and one above,
   /// the height is interpolated between their nearest points; inside a
   /// closed hill or pit it is the level plus or minus the slope times the
-  /// distance, at most one interval. It is unknown where the rays
-  /// disagree, or where the point may be below the lowest lines: the
-  /// packs have none at or below sea level and often lack the lowest
-  /// three next to that ground (see [isNearSeaLevel]), so a pit at one of
-  /// them may be far deeper.
+  /// distance, at most one interval. Below a 0 m line with no lower line
+  /// it is 0: the packs leave that line out in and beside water, so the
+  /// count of its crossings alone puts nothing below sea level. The
+  /// height is unknown where the rays disagree, or where the point may
+  /// be below the lowest lines: the packs have none at or below sea
+  /// level and often lack the lowest three next to that ground (see
+  /// [isNearSeaLevel]), so a pit at one of them may be far deeper.
   EndHeight _contourGround(Geo p) {
     if (!_coverage.contains(worldX(p.lon), worldY(p.lat))) {
       return const EndHeight.unknown(HeightIssue.notDownloaded);
@@ -622,7 +628,7 @@ class ContourTerrain {
         if (lower != null) {
           h = nearSea(lower) ? null : between(lower, above);
         } else if (!nearSea(above)) {
-          h = above - bend(-1);
+          h = above == 0 ? 0 : above - bend(-1);
         }
         if (h == null) fail = unknownBelow;
       } else if (nearSea(levels.first)) {
@@ -633,11 +639,7 @@ class ContourTerrain {
     }
     if (fail != null || h == null) return fail ?? unknownBelow;
     final top = h;
-    final peak = _peakNear(
-      p,
-      50,
-      (e) => e >= top && e <= top + peakMaxAboveIntervals * iv,
-    );
+    final peak = _peakNear(p, 50, (e) => e >= top && e <= top + peakMaxAboveM);
     if (peak != null) {
       _peaksUsed = true;
       return EndHeight(peak.eleM, HeightSource.peak, peak: peak);
