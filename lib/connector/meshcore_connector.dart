@@ -1004,6 +1004,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   // Per message (contact, sender's timestamp, text type), the routes its
   // ACKs have taken; a resend keeps all three.
   final Map<String, Set<String>> _ackRoutesTried = {};
+  // By ACK code, a second ACK that never reached the radio, and whether it
+  // was its message's first ([_secondAckPackets]).
+  final Map<String, bool> _secondAckUnsent = {};
   // By ACK code, the app's queued stand-ins for the radio's ACK to a copy it
   // picked up on its way: dropped if the radio opens its own copy first.
   final Map<String, List<Timer>> _standInAcks = {};
@@ -6799,14 +6802,21 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     _isLoadingContacts = true;
+    _contactDownloadCut = false;
     _contactStreamStarted = false;
     _downloadDoubt = null;
     _downloadedContactKeys.clear();
     _preserveContactsOnRefresh = preserveExisting;
-    // A full download covers any full one asked for before it.
-    if (since == null && !preserveExisting) _fullContactSyncAfterStream = false;
+    // A full download covers any full one asked for before it, and brings
+    // the radio's record of every advert it has taken.
+    if (since == null && !preserveExisting) {
+      _fullContactSyncAfterStream = false;
+      _newestAdvertSecs.clear();
+      _inboundPathSecs.clear();
+    }
     _contactSyncSince = since ?? 0;
     _contactSyncStopwatch = Stopwatch()..start();
+    _watchContactDownload();
     try {
       await sendFrame(buildGetContactsFrame(since: since));
     } catch (_) {
@@ -7560,7 +7570,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       );
 
       // Mark this reaction as processed
-      _processedChannelReactions[channel.idKey]!.add(reactionIdentifier);
+      _remember(_processedChannelReactions[channel.idKey]!, reactionIdentifier);
 
       notifyListeners();
 
@@ -7851,6 +7861,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _contacts.removeWhere((c) => c.publicKeyHex == contact.publicKeyHex);
     _discoveredContacts.removeWhere((c) => c.publicKeyHex == contact.publicKeyHex);
     _localDiscoveredTimes.remove(contact.publicKeyHex);
+    _newestAdvertSecs.remove(contact.publicKeyHex);
     _knownContactKeys.remove(contact.publicKeyHex);
     _messageStore.clearMessages(contact.publicKeyHex);
     _noteHistoryClear('contact', contact.publicKeyHex, 'clear');
@@ -7866,26 +7877,31 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     final toRemove = _contacts
         .where((c) => includesFavorites || !c.isFavorite)
         .toList();
+    // As removeContact: only a contact the radio answered for goes, with its
+    // history. A drop mid-run leaves the rest.
+    final removed = <String>{};
     for (final contact in toRemove) {
-      await _sendAndWaitForAck(
+      if (!isConnected) break;
+      final reply = await _sendAndWaitForReply(
         buildRemoveContactFrame(contact.publicKey),
         expectsGenericAck: true,
       );
+      if (reply != null) removed.add(contact.publicKeyHex);
     }
-    _contacts.removeWhere((c) => includesFavorites || !c.isFavorite);
-    _discoveredContacts.removeWhere(
-        (c) => toRemove.any((r) => r.publicKeyHex == c.publicKeyHex));
-    for (final contact in toRemove) {
-      _localDiscoveredTimes.remove(contact.publicKeyHex);
-      _knownContactKeys.remove(contact.publicKeyHex);
+    if (removed.isEmpty) return;
+    _contacts.removeWhere((c) => removed.contains(c.publicKeyHex));
+    _discoveredContacts.removeWhere((c) => removed.contains(c.publicKeyHex));
+    for (final key in removed) {
+      _localDiscoveredTimes.remove(key);
+      _newestAdvertSecs.remove(key);
+      _knownContactKeys.remove(key);
 
-      _messageStore.clearMessages(contact.publicKeyHex);
-      _noteHistoryClear('contact', contact.publicKeyHex, 'clear');
+      _messageStore.clearMessages(key);
+      _noteHistoryClear('contact', key, 'clear');
     }
     notifyListeners();
     unawaited(_persistContacts());
-    unawaited(_discoveryContactStore
-        .removeContacts(toRemove.map((c) => c.publicKeyHex)));
+    unawaited(_discoveryContactStore.removeContacts(removed));
   }
 
   Future<void> updateKnownDiscovered() async {
@@ -8003,6 +8019,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       appLogger.error('Failed to import contact ${contact.name}', tag: 'Connector');
       return false;
     }
+    // The radio's record of its adverts starts again from the one written.
+    _newestAdvertSecs.remove(contact.publicKeyHex);
 
     // Update the discovered contact to mark it as active (imported)
     final discoveredIndex = _discoveredContacts.indexWhere(
@@ -8577,16 +8595,42 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// Off and on at the radio only: the app's own GPS setting stays on, so
   /// the screen does not flicker and the position is still asked for.
   Future<void> _restartGps() async {
-    await sendFrame(buildSetCustomVarFrame('gps:0'), expectsGenericAck: true);
+    final off = (radio: selfPublicKeyHex, link: _linksGone);
+    try {
+      await sendFrame(buildSetCustomVarFrame('gps:0'), expectsGenericAck: true);
+    } catch (e) {
+      appLogger.warn('GPS off and on not sent: $e', tag: 'GPS');
+      return;
+    }
+    _gpsOffFor = off;
     await Future<void>.delayed(gpsRestartOffFor);
+    await _gpsOnAgain();
+  }
+
+  /// The radio whose GPS [_restartGps] turned off, and the link it was
+  /// turned off on ([_linksGone]), until it is on again.
+  ({String radio, int link})? _gpsOffFor;
+
+  /// The second half of [_restartGps]. A link that went while the GPS was
+  /// off turns it on when that radio next reports its settings
+  /// ([_handleCustomVars]); a GPS setting the user made since is left.
+  Future<void> _gpsOnAgain() async {
+    if (_gpsOffFor?.radio != selfPublicKeyHex) return;
     if (!isConnected) {
       appLogger.warn(
-        'Radio gone while its GPS was off: turn GPS on again',
+        'Radio gone while its GPS was off: it goes on again at the next '
+        'connect',
         tag: 'GPS',
       );
       return;
     }
-    await sendFrame(buildSetCustomVarFrame('gps:1'), expectsGenericAck: true);
+    try {
+      await sendFrame(buildSetCustomVarFrame('gps:1'), expectsGenericAck: true);
+    } catch (e) {
+      appLogger.warn('GPS on again not sent: $e', tag: 'GPS');
+      return;
+    }
+    _gpsOffFor = null;
     appLogger.info('GPS is on again', tag: 'GPS');
   }
 
@@ -8602,6 +8646,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> setCustomVar(String value) async {
     if (!isConnected) return;
+    if (value.startsWith('gps:')) _gpsOffFor = null;
     await sendFrame(buildSetCustomVarFrame(value), expectsGenericAck: true);
     // The radio reports no change, and never reports gps_interval at all:
     // keep what the app knows, so GPS on starts the position refresh.
@@ -9370,22 +9415,26 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   }
 
   Future<void> deleteChannel(int index) async {
-    if (!isConnected) return;
+    if (!isConnected) throw StateError('No radio to delete channel $index');
 
     // Resolve the slot's identity before zeroing it so the right history
     // is deleted with it.
     final channel = _findChannelByIndex(index);
-    // Delete by setting empty name and zero PSK
-    await sendFrame(
+    // Delete by setting empty name and zero PSK. Its history goes only once
+    // the radio has said OK: a write that did not land leaves the channel.
+    final deleted = await _sendAndWaitForAck(
       buildSetChannelFrame(index, '', Uint8List(16)),
+      timeout: const Duration(seconds: 10),
       expectsGenericAck: true,
     );
-    if (channel != null) {
+    if (deleted && channel != null) {
       await _channelMessageStore.clearChannelMessages(channel.idKey);
       _noteHistoryClear('channel', channel.idKey, 'channel_deleted');
     }
-    // Refresh channels after deleting
+    // Refresh channels after deleting, and after a delete with no answer:
+    // the radio may still have done it.
     await getChannels(force: true);
+    if (!deleted) throw StateError('The radio did not delete channel $index');
   }
 
   /// Feeds one radio frame through the normal dispatch, for tests that
@@ -9469,6 +9518,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         _loadedContactsCount = 0;
         _downloadedContactKeys.clear();
         _isLoadingContacts = true;
+        _watchContactDownload();
         notifyListeners();
         break;
       case pushCodeAdvert:
@@ -9583,53 +9633,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             ..clear()
             ..addAll(_contacts.map((c) => c.publicKeyHex));
         }
-        _isLoadingContacts = false;
-        _preserveContactsOnRefresh = false;
-        _settleHeldContactMessages(wholeList: syncSince == 0);
-        for (final pubKey in _fetchAfterDownload.values) {
-          unawaited(getContactByKey(pubKey));
-        }
-        _fetchAfterDownload.clear();
-        if (_fullContactSyncAfterStream) {
-          _fullContactSyncAfterStream = false;
-          unawaited(getContacts());
-        }
-        unawaited(updateKnownDiscovered());
-        notifyListeners();
-        unawaited(_persistContacts());
-        if (PlatformInfo.isWeb &&
-            _activeTransport == MeshCoreTransportType.bluetooth &&
-            _isSyncingChannels &&
-            !_channelSyncInFlight) {
-          unawaited(_requestNextChannel());
-        }
-        if (!_didInitialQueueSync || _pendingQueueSync) {
-          _didInitialQueueSync = true;
-          _pendingQueueSync = false;
-          if (_pendingDeferredChannelSyncAfterContacts &&
-              (_activeTransport == MeshCoreTransportType.bluetooth ||
-                  _activeTransport == MeshCoreTransportType.usb ||
-                  _activeTransport == MeshCoreTransportType.tcp)) {
-            // Channels FIRST, queue after (still strictly sequential — the
-            // device can't serve two request protocols at once). The queue's
-            // messages are slot-indexed; draining them before the channel
-            // map loaded was the root of every unverified-window bug.
-            // force: a reconnect must always re-verify the map.
-            _pendingDeferredChannelSyncAfterContacts = false;
-            _pendingInitialChannelSync = false;
-            _pendingQueueSyncAfterChannelSync = true;
-            unawaited(getChannels(force: true));
-          } else {
-            unawaited(syncQueuedMessages(force: true));
-          }
-        } else if (_pendingDeferredChannelSyncAfterContacts &&
-            (_activeTransport == MeshCoreTransportType.bluetooth ||
-                _activeTransport == MeshCoreTransportType.usb ||
-                _activeTransport == MeshCoreTransportType.tcp)) {
-          _pendingDeferredChannelSyncAfterContacts = false;
-          _pendingInitialChannelSync = false;
-          unawaited(getChannels());
-        }
+        _contactDownloadOver(wholeList: syncSince == 0);
         break;
       case respCodeContactMsgRecv:
       case respCodeContactMsgRecvV3:
@@ -9821,6 +9825,97 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       );
     }
     if (removed != null && !atDownloadEnd) unawaited(_persistContacts());
+  }
+
+  /// How long a contact download may go with nothing from the radio: its
+  /// request or its END_OF_CONTACTS lost, or the request refused.
+  @visibleForTesting
+  static Duration contactDownloadQuietLimit = const Duration(seconds: 15);
+  Timer? _contactDownloadWatch;
+
+  /// Whether the last contact download went quiet instead of ending with the
+  /// radio's END_OF_CONTACTS.
+  bool _contactDownloadCut = false;
+
+  void _watchContactDownload() {
+    _contactDownloadWatch?.cancel();
+    _contactDownloadWatch = Timer(
+      contactDownloadQuietLimit,
+      _contactDownloadWentQuiet,
+    );
+  }
+
+  /// A download the radio went quiet on ends here, as END_OF_CONTACTS would
+  /// end it, but no contact it did not send is taken as gone. Left loading,
+  /// it held the message queue and every contact fetch for the whole link.
+  void _contactDownloadWentQuiet() {
+    _contactDownloadWatch = null;
+    if (!_isLoadingContacts || !isConnected) return;
+    _contactDownloadCut = true;
+    appLogger.warn(
+      'Contact download: nothing from the radio for '
+      '${contactDownloadQuietLimit.inSeconds} s; ended with '
+      '$_loadedContactsCount received',
+      tag: 'Connector',
+    );
+    _unconfirmedContactKeys = null;
+    _contactSyncStopwatch = null;
+    _contactSyncSince = 0;
+    _contactDownloadOver(wholeList: false);
+  }
+
+  /// What follows a contact download, ended by the radio or given up
+  /// ([_contactDownloadWentQuiet]).
+  void _contactDownloadOver({required bool wholeList}) {
+    _contactDownloadWatch?.cancel();
+    _contactDownloadWatch = null;
+    _isLoadingContacts = false;
+    _preserveContactsOnRefresh = false;
+    _settleHeldContactMessages(wholeList: wholeList);
+    for (final pubKey in _fetchAfterDownload.values) {
+      unawaited(getContactByKey(pubKey));
+    }
+    _fetchAfterDownload.clear();
+    if (_fullContactSyncAfterStream) {
+      _fullContactSyncAfterStream = false;
+      unawaited(getContacts());
+    }
+    unawaited(updateKnownDiscovered());
+    notifyListeners();
+    unawaited(_persistContacts());
+    if (PlatformInfo.isWeb &&
+        _activeTransport == MeshCoreTransportType.bluetooth &&
+        _isSyncingChannels &&
+        !_channelSyncInFlight) {
+      unawaited(_requestNextChannel());
+    }
+    if (!_didInitialQueueSync || _pendingQueueSync) {
+      _didInitialQueueSync = true;
+      _pendingQueueSync = false;
+      if (_pendingDeferredChannelSyncAfterContacts &&
+          (_activeTransport == MeshCoreTransportType.bluetooth ||
+              _activeTransport == MeshCoreTransportType.usb ||
+              _activeTransport == MeshCoreTransportType.tcp)) {
+        // Channels FIRST, queue after (still strictly sequential — the
+        // device can't serve two request protocols at once). The queue's
+        // messages are slot-indexed; draining them before the channel
+        // map loaded was the root of every unverified-window bug.
+        // force: a reconnect must always re-verify the map.
+        _pendingDeferredChannelSyncAfterContacts = false;
+        _pendingInitialChannelSync = false;
+        _pendingQueueSyncAfterChannelSync = true;
+        unawaited(getChannels(force: true));
+      } else {
+        unawaited(syncQueuedMessages(force: true));
+      }
+    } else if (_pendingDeferredChannelSyncAfterContacts &&
+        (_activeTransport == MeshCoreTransportType.bluetooth ||
+            _activeTransport == MeshCoreTransportType.usb ||
+            _activeTransport == MeshCoreTransportType.tcp)) {
+      _pendingDeferredChannelSyncAfterContacts = false;
+      _pendingInitialChannelSync = false;
+      unawaited(getChannels());
+    }
   }
 
   void _handleErrorFrame(Uint8List frame) {
@@ -10049,6 +10144,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _queriedUntrackedChannels.clear();
       _slotsToRequery.clear();
       _processedChannelReactions.clear();
+      _newestAdvertSecs.clear();
+      _inboundPathSecs.clear();
       _channelSmazEnabled.clear();
       // Orphan caches point at rows in the previous node's stores.
       _channelOrphanRows.clear();
@@ -10732,6 +10829,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         _unconfirmedContactKeys?.remove(contactTmp.publicKeyHex);
         if (_isLoadingContacts) {
           _downloadedContactKeys.add(contactTmp.publicKeyHex);
+          _watchContactDownload();
         }
       }
       if (listEquals(contactTmp.publicKey, _selfPublicKey)) {
@@ -10978,7 +11076,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final index = _contacts.indexWhere((c) => c.publicKeyHex == contactKeyHex);
     if (index < 0) return;
     if (!_setContactLastMessageAt(index, timestamp)) return;
-    unawaited(_persistContacts());
+    _persistContactsSoon();
     if (notify) {
       notifyListeners();
     }
@@ -11026,7 +11124,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
 
     if (updated) {
-      unawaited(_persistContacts());
+      _persistContactsSoon();
       if (notify) {
         notifyListeners();
       }
@@ -12035,6 +12133,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _passingCopyAcked.clear();
     _secondAckSent.clear();
     _ackRoutesTried.clear();
+    _secondAckUnsent.clear();
     _meshTraxAcked.clear();
     _meshTraxTriesArrived.clear();
   }
@@ -14633,8 +14732,26 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   void _sendPassingCopyAck(PassingCopy copy, int packetBytes) {
     if ((_firmwareVerCode ?? 0) < 13) return;
     final id = pubKeyToHex(copy.ack.sublist(0, 4));
-    if (!_remember(_passingCopyAcked, id)) return;
     final contact = _contactWithKey(copy.senderKey);
+    final delayMs = TimeoutHelper.passingCopyAckDelayMs(
+      _estimateAirtimeMs(packetBytes),
+      copy.hopsLeftCount,
+    );
+    if (!_remember(_passingCopyAcked, id)) {
+      // The stand-in went for an earlier copy. A second ACK that a dropped
+      // link took back goes for this one.
+      if (contact != null &&
+          _appSendsSecondAck &&
+          _secondAckUnsent.containsKey(id) &&
+          _remember(_secondAckSent, id)) {
+        _queueSecondAck(
+          id,
+          _secondAckPackets(copy, contact, byFlood: false, delayMs: delayMs),
+          delayMs,
+        );
+      }
+      return;
+    }
     if (contact == null) return;
     final standIn = PassingCopyOpener.ackPackets(
       copy.ack,
@@ -14659,10 +14776,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
               PathHelper.pubKeyPrefix(me, stride: copy.hopWidth),
             );
     final gated = radioPassesItOn ? 0 : standIn.length;
-    final delayMs = TimeoutHelper.passingCopyAckDelayMs(
-      _estimateAirtimeMs(packetBytes),
-      copy.hopsLeftCount,
-    );
     // After the stand-in, as [_queueRawPackets] spaces them.
     final second = _appSendsSecondAck && _remember(_secondAckSent, id)
         ? _secondAckPackets(copy, contact,
@@ -14932,7 +15045,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// whichever doorstep Pathfinder ranks first for a message. It is
   /// listened for from [delayMs] on, when the caller hands it over
   /// ([_watchAck]). [untry] takes the routes this added back out of the
-  /// message's record, for an ACK that never reached the radio.
+  /// message's record, for an ACK that never reached the radio; a first
+  /// copy's leaves the copy answered in its place a first copy too.
   ({List<Uint8List> packets, void Function() untry}) _secondAckPackets(
     PassingCopy copy,
     Contact contact, {
@@ -14947,9 +15061,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (_ackRoutesTried.length > 64) {
       _ackRoutesTried.remove(_ackRoutesTried.keys.first);
     }
-    final firstCopy = tried.isEmpty;
+    final ack = pubKeyToHex(copy.ack.sublist(0, 4));
+    final firstCopy = (_secondAckUnsent.remove(ack) ?? false) || tried.isEmpty;
     final added = <String>[];
-    void untry() => added.forEach(tried.remove);
+    void untry() {
+      added.forEach(tried.remove);
+      _secondAckUnsent[ack] = firstCopy;
+      _cap(_secondAckUnsent);
+    }
+
     void addTried(PathSelection? r) {
       if (tried.add(_ackRouteKey(r))) added.add(_ackRouteKey(r));
     }
@@ -16434,7 +16554,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         // Unmatched r: text is unambiguously a reaction — drop it. A
         // MeshCore One-shaped message whose hash matches nothing we hold
         // could be a genuine two-line message, so fall through and show it.
-        _processedContactReactions[pubKeyHex]!.add(reactionIdentifier);
+        _remember(_processedContactReactions[pubKeyHex]!, reactionIdentifier);
         notifyListeners();
         return true;
       }
@@ -17655,7 +17775,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           // Unmatched r: text is unambiguously a reaction — drop it. A
           // MeshCore One-shaped message whose hash matches nothing we hold
           // could be a genuine two-line message, so fall through and show it.
-          _processedChannelReactions[idKey]!.add(reactionIdentifier);
+          _remember(_processedChannelReactions[idKey]!, reactionIdentifier);
           notifyListeners();
           return _notNew;
         }
@@ -18652,6 +18772,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   List<String?> get pendingGenericAckIdsForTest =>
       [for (final a in _pendingGenericAckQueue) a.channelSendQueueId];
 
+  /// How many reactions are remembered as handled, channels' and DMs'.
+  @visibleForTesting
+  int get reactionsRememberedForTest => [
+    ..._processedChannelReactions.values,
+    ..._processedContactReactions.values,
+  ].fold(0, (n, seen) => n + seen.length);
+
   String _nextReactionSendQueueId() {
     _reactionSendQueueSequence++;
     return '$_reactionSendQueuePrefix$_reactionSendQueueSequence';
@@ -18688,6 +18815,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final buf = BufferReader(frame.sublist(1));
     try {
       _currentCustomVars = _parseKeyValueString(buf.readCString());
+      // Off only for its restart: the app's setting stays on. On the link
+      // it went off on, the restart's own wait turns it on again.
+      final off = _gpsOffFor;
+      if (off?.radio == selfPublicKeyHex && _currentCustomVars!['gps'] == '0') {
+        _currentCustomVars = {..._currentCustomVars!, 'gps': '1'};
+        if (off!.link != _linksGone) unawaited(_gpsOnAgain());
+      }
       _updateGpsPolling();
       notifyListeners();
     } catch (e) {
@@ -18780,6 +18914,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _appSettingsService?.removeListener(_onAppSettingsChanged);
     _contactNotesSub?.cancel();
     _contactPersistTimer?.cancel();
+    _contactDownloadWatch?.cancel();
     _discoverWakeTimer?.cancel();
     for (final t in _heardAckTimers.values) {
       t.cancel();
@@ -19165,6 +19300,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _contactFullResyncPending = false;
     await getContacts();
     await waitWhile(() => _isLoadingContacts, 'full contact sync');
+    if (_contactDownloadCut) {
+      throw StateError(
+        'Backup aborted: full contact sync did not finish in time',
+      );
+    }
     final total = _contactSyncRadioTotal;
     if (total != 0 && _contacts.length != total) {
       appLogger.warn(
@@ -19532,7 +19672,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     while (_isLoadingContacts && DateTime.now().isBefore(contactsDeadline)) {
       await Future.delayed(const Duration(milliseconds: 250));
     }
-    if (_isLoadingContacts) {
+    if (_isLoadingContacts || _contactDownloadCut) {
       report.failures.add(
         'Contact list was still syncing back when the restore finished',
       );
@@ -19556,11 +19696,18 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   static const Duration _maxAdvertClockSkew = Duration(minutes: 5);
 
   /// The newest advert time heard per contact key. With the radio's record
-  /// of the contact ([Contact.lastAdvertSecs]), whichever is newer, an
-  /// advert no newer than it brings only its path: one of the same time is
-  /// another copy of that advert, through other repeaters. An older one,
-  /// which the firmware does not take either, also says it was heard now.
+  /// of the contact ([Contact.lastAdvertSecs]), or an unsaved contact's own
+  /// stored advert, whichever is newer, an advert no newer than it brings
+  /// only its path. An older one, which the firmware does not take either,
+  /// also says it was heard now. Dropped where the radio's record starts
+  /// again: a contact removed or added, a full download, another radio.
   final Map<String, int> _newestAdvertSecs = {};
+
+  /// The advert time whose path each contact's inbound path is. Another copy
+  /// of that advert, through other repeaters, leaves it: the radio keeps the
+  /// first copy's too (Mesh.cpp drops the later ones as seen). Dropped with
+  /// [_newestAdvertSecs] at a full download and for another radio.
+  final Map<String, int> _inboundPathSecs = {};
 
   /// An advert heard live can't be older (or newer) than mesh transit time,
   /// so a timestamp outside [_maxAdvertClockSkew] means the sender's clock is
@@ -19651,17 +19798,26 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final existingIndex = _contacts.indexWhere(
       (c) => c.publicKeyHex == contactKeyHex,
     );
+    final row = _discoveredContacts
+        .where((c) => c.publicKeyHex == contactKeyHex)
+        .firstOrNull;
+    // An unsaved contact's row keeps the newest advert taken from it: its
+    // record, over a restart too. A row removed takes its record with it.
+    final rowAdvert = existingIndex < 0 ? row?.rawPacket : null;
     // A record of 0 is a contact no advert has reached yet.
     final newest = shared
         ? null
         : [
-            _newestAdvertSecs[contactKeyHex],
+            if (!isNewContact || row != null) _newestAdvertSecs[contactKeyHex],
             if (existingIndex >= 0) _contacts[existingIndex].lastAdvertSecs,
+            if (rowAdvert != null) _advertTimestampFromBlob(rowAdvert),
           ].nonNulls.where((secs) => secs > 0).fold<int?>(
             null,
             (a, b) => math.max(a ?? b, b),
           );
     final pathOnly = newest != null && timestamp <= newest;
+    final sameAdvert = _inboundPathSecs[contactKeyHex] == timestamp;
+    if (!shared) _inboundPathSecs[contactKeyHex] = timestamp;
     if (newest != null && timestamp < newest) {
       appLogger.info(
         'Advert from $contactKeyHex older than the last from that key '
@@ -19684,16 +19840,20 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
 
     if (isNewContact) {
-      final heard = pathOnly
-          ? _discoveredContacts
-              .where((c) => c.publicKeyHex == contactKeyHex)
-              .firstOrNull
-          : null;
+      final heard = pathOnly ? row : null;
+      // Another copy of the advert the row has: only the repeater it came
+      // from is news.
+      if (heard != null && sameAdvert) {
+        _updateDirectRepeater(heard, snr, path, pathLenRaw);
+        return;
+      }
+      // An advert taken for its path only leaves the row's own, and its type.
+      final advert = heard?.rawPacket ?? rawPacket;
       final newContact = Contact(
-        rawPacket: rawPacket,
+        rawPacket: advert,
         publicKey: publicKey,
         name: heard?.name ?? name,
-        type: type,
+        type: heard?.type ?? type,
         pathLength: -1,
         pathHashSize: hashSize,
         path: Uint8List(0),
@@ -19708,7 +19868,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       // The radio logs a packet before it decides, so this can only be a heard
       // row. A node it saves comes back as key-only ADVERT, fetched from there;
       // one it refuses comes back as NEW_ADVERT.
-      _handleDiscovery(newContact, rawPacket);
+      _handleDiscovery(newContact, advert);
       if (shared) {
         notifyListeners();
       } else {
@@ -19743,14 +19903,16 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       }
 
       // The firmware's route (path/pathLength) is untouched: an advert only
-      // tells us how the contact reaches us.
+      // tells us how the contact reaches us. Another copy of the advert the
+      // path came from only says which repeater it came from.
+      final keepPath = sameAdvert && existing.inboundHopCount != null;
       _contacts[existingIndex] = existing.copyWith(
         latitude: fresh && hasLocation ? latitude : existing.latitude,
         longitude: fresh && hasLocation ? longitude : existing.longitude,
         name: fresh && hasName ? name : existing.name,
-        inboundPath: path,
-        inboundHopCount: hopCount,
-        inboundPathHashSize: hashSize,
+        inboundPath: keepPath ? null : path,
+        inboundHopCount: keepPath ? null : hopCount,
+        inboundPathHashSize: keepPath ? null : hashSize,
         lastMessageAt: mergedLastMessageAt,
         lastSeen: fresh
             ? advertTime.time
@@ -20015,6 +20177,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       await Future.delayed(const Duration(milliseconds: 50));
       _contacts.removeWhere((c) => c.publicKeyHex == contact.publicKeyHex);
       _knownContactKeys.remove(contact.publicKeyHex);
+      _newestAdvertSecs.remove(contact.publicKeyHex);
 
       _messageStore.clearMessages(contact.publicKeyHex);
       _noteHistoryClear('contact', contact.publicKeyHex, 'clear');

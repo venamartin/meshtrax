@@ -146,6 +146,17 @@ void main() {
     expect(await c.loadChannelMessagesFor(channel), hasLength(1));
   });
 
+  // Review, 2026-12-22: every reaction handled was remembered for the whole
+  // session. A repeat of an older one is searched again, and counts once.
+  test('the reactions remembered as handled are the last 64', () async {
+    for (var i = 0; i < 70; i++) {
+      final hash = i.toRadixString(16).padLeft(4, '0');
+      c.handleFrameForTest(_heardCopy(now - 10, 'Bob', 'r:$hash:00'));
+      await pumpEventQueue(times: 100);
+    }
+    expect(c.reactionsRememberedForTest, 64);
+  });
+
   // Review, 2026-12-22: a reaction hashed against the sender's retry of a
   // post was parked; the retry then merged into the post, and later copies
   // of the reaction were no longer searched.

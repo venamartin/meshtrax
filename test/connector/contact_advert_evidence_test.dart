@@ -18,8 +18,14 @@ class _Connector extends MeshCoreConnector {
   /// What the radio answers a remove with; null for no answer.
   int? removeReply = respCodeOk;
 
+  /// Called once the radio has answered a remove.
+  void Function()? onRemoveAnswered;
+
+  /// Whether the link is up.
+  bool linked = true;
+
   @override
-  bool get isConnected => true;
+  bool get isConnected => linked;
 
   @override
   Future<void> sendFrame(
@@ -34,9 +40,10 @@ class _Connector extends MeshCoreConnector {
     }
     final reply = removeReply;
     if (data[0] == cmdRemoveContact && reply != null) {
-      scheduleMicrotask(
-        () => handleFrameForTest(reply == respCodeErr ? [reply, 2] : [reply]),
-      );
+      scheduleMicrotask(() {
+        handleFrameForTest(reply == respCodeErr ? [reply, 2] : [reply]);
+        onRemoveAnswered?.call();
+      });
     }
   }
 }
@@ -77,6 +84,7 @@ Uint8List _selfInfo() =>
 
 /// A contact record, as RESP_CODE_CONTACT or PUSH_CODE_NEW_ADVERT carries it.
 Uint8List _record({
+  Uint8List? key,
   int code = respCodeContact,
   int type = advTypeChat,
   double? lat,
@@ -92,7 +100,7 @@ Uint8List _record({
   final name = Uint8List(maxNameSize)..setRange(0, 4, 'NODE'.codeUnits);
   return (BytesBuilder()
         ..addByte(code)
-        ..add(_key)
+        ..add(key ?? _key)
         ..addByte(type)
         ..addByte(0)
         ..addByte(0xFF)
@@ -1197,6 +1205,59 @@ void main() {
       });
     });
 
+    // Each message rewrote the whole table: on a busy channel, many a minute.
+    test(
+      'a message from it is saved with the next save, not on its own',
+      () async {
+        final at = _secondsAgo(const Duration(minutes: 1));
+        c.handleFrameForTest([
+          respCodeContactMsgRecvV3,
+          40,
+          0,
+          0,
+          ..._key.sublist(0, 6),
+          0xFF,
+          txtTypePlain,
+          ...(ByteData(
+            4,
+          )..setUint32(0, at, Endian.little)).buffer.asUint8List(),
+          ...'hello'.codeUnits,
+        ]);
+        await pumpEventQueue(times: 200);
+        int secs(Contact x) => x.lastMessageAt.millisecondsSinceEpoch ~/ 1000;
+        expect(secs(saved()!), at);
+        expect(secs((await cached())!), lessThan(at));
+
+        await c.disconnect();
+        await pumpEventQueue(times: 200);
+        expect(secs((await cached())!), at);
+      },
+    );
+
+    test('a channel post under its name is saved with the next save, not on '
+        'its own', () async {
+      final at = _secondsAgo(const Duration(minutes: 1));
+      c.handleFrameForTest([
+        respCodeChannelMsgRecvV3,
+        40,
+        0,
+        0,
+        0,
+        0,
+        txtTypePlain,
+        ...(ByteData(4)..setUint32(0, at, Endian.little)).buffer.asUint8List(),
+        ...'NODE: hi'.codeUnits,
+      ]);
+      await pumpEventQueue(times: 200);
+      int secs(Contact x) => x.lastMessageAt.millisecondsSinceEpoch ~/ 1000;
+      expect(secs(saved()!), at);
+      expect(secs((await cached())!), lessThan(at));
+
+      await c.disconnect();
+      await pumpEventQueue(times: 200);
+      expect(secs((await cached())!), at);
+    });
+
     test('a disconnect saves it, and does not empty the cache', () async {
       c.handleFrameForTest(
         _heard(
@@ -1376,18 +1437,247 @@ void main() {
       expect(row()!.inboundPath, [0xDD]);
     });
 
-    test('another copy of the same advert brings only its path', () async {
+    // As the radio keeps it: the firmware drops the later copies as seen.
+    test(
+      "another copy of the same advert keeps the first copy's path",
+      () async {
+        await savedWithFrozenRow();
+        final at = _secondsAgo(const Duration(minutes: 1));
+        c.handleFrameForTest(
+          _heard(route: _routeFlood, path: const [0xCC], timestamp: at),
+        );
+        c.handleFrameForTest(
+          _heard(route: _routeFlood, path: const [0xDD, 0xEE], timestamp: at),
+        );
+        expect(saved()!.inboundPath, [0xCC]);
+        expect(saved()!.inboundHopCount, 1);
+        expect(saved()!.lastSeen.millisecondsSinceEpoch ~/ 1000, at);
+      },
+    );
+
+    test(
+      "another copy of an older advert keeps that advert's first path",
+      () async {
+        await savedWithFrozenRow();
+        final newer = _secondsAgo(const Duration(minutes: 1));
+        c.handleFrameForTest(_heard(route: _routeFlood, timestamp: newer));
+        for (final path in const [
+          [0xCC],
+          [0xDD, 0xEE],
+        ]) {
+          c.handleFrameForTest(
+            _heard(route: _routeFlood, path: path, timestamp: newer - 60),
+          );
+        }
+        expect(saved()!.inboundPath, [0xCC]);
+      },
+    );
+
+    test(
+      "on a contact only heard so far, another copy keeps the row's path",
+      () {
+        final at = _secondsAgo(const Duration(minutes: 1));
+        c.handleFrameForTest(
+          _heard(route: _routeDirect, timestamp: at, name: 'Ann'),
+        );
+        c.handleFrameForTest(
+          _heard(route: _routeFlood, path: const [0xDD, 0xEE], timestamp: at),
+        );
+        expect(row()!.inboundHopCount, 0);
+        expect(row()!.inboundPath, isEmpty);
+      },
+    );
+
+    test('on a contact only heard so far, an older advert leaves its stored '
+        'advert and type', () {
+      final newer = _secondsAgo(const Duration(minutes: 1));
+      final first = _heard(
+        route: _routeFlood,
+        path: const [0xCC],
+        timestamp: newer,
+        name: 'Ann',
+      );
+      c.handleFrameForTest(first);
+      c.handleFrameForTest(
+        _heard(
+          route: _routeFlood,
+          path: const [0xDD],
+          timestamp: newer - 60,
+          type: advTypeRepeater,
+          name: 'Old name',
+        ),
+      );
+      expect(row()!.rawPacket, first.sublist(3));
+      expect(row()!.type, advTypeChat);
+      expect(row()!.inboundPath, [0xDD]);
+    });
+
+    test('on a contact only heard so far, an older advert after a restart '
+        'brings only its path too', () async {
+      c.handleFrameForTest(_selfInfo());
+      await pumpEventQueue(times: 200);
+      final newer = _secondsAgo(const Duration(minutes: 1));
+      c.handleFrameForTest(
+        _heard(
+          route: _routeFlood,
+          timestamp: newer,
+          lat: 10,
+          lon: 20,
+          name: 'Ann',
+        ),
+      );
+      await pumpEventQueue(times: 200);
+
+      c = _Connector();
+      c.handleFrameForTest(_selfInfo());
+      await pumpEventQueue(times: 200);
+      expect(row()!.name, 'Ann');
+      c.handleFrameForTest(
+        _heard(
+          route: _routeFlood,
+          timestamp: newer - 60,
+          lat: 30,
+          lon: 40,
+          name: 'Old name',
+        ),
+      );
+      expect(row()!.name, 'Ann');
+      expect(row()!.latitude, 10);
+    });
+  });
+
+  // A radio whose clock ran days ahead, fixed, with its contacts removed
+  // and added back: the radio takes its adverts again, and so does the app.
+  test('an advert from a clock that ran ahead counts until the next full '
+      'download only', () async {
+    autoAdd();
+    await fullDownload(
+      _record(advertSecs: _secondsAgo(const Duration(hours: 1))),
+    );
+    c.handleFrameForTest(
+      _heard(
+        route: _routeFlood,
+        timestamp: _secondsAgo(const Duration(days: -3)),
+        name: 'Fast',
+      ),
+    );
+    expect(saved()!.name, 'Fast');
+
+    await fullDownload(
+      _record(advertSecs: _secondsAgo(const Duration(minutes: 10))),
+    );
+    c.handleFrameForTest(
+      _heard(
+        route: _routeFlood,
+        timestamp: _secondsAgo(const Duration(minutes: 1)),
+        lat: 10,
+        lon: 20,
+        name: 'Ada',
+      ),
+    );
+    expect(saved()!.name, 'Ada');
+    expect(saved()!.latitude, 10);
+  });
+
+  // A contact only heard has its row for a record, as after a restart.
+  test('a contact only heard, from a clock that ran ahead, takes newer '
+      'adverts again once its row is removed', () async {
+    c.handleFrameForTest(
+      _heard(
+        route: _routeFlood,
+        timestamp: _secondsAgo(const Duration(days: -3)),
+        name: 'Fast',
+      ),
+    );
+    await c.removeDiscoveredContact(row()!);
+    for (final (minutes, name) in const [(10, 'Ann'), (1, 'Ada')]) {
+      c.handleFrameForTest(
+        _heard(
+          route: _routeFlood,
+          timestamp: _secondsAgo(Duration(minutes: minutes)),
+          name: name,
+        ),
+      );
+    }
+    expect(row()!.name, 'Ada');
+  });
+
+  test(
+    'a saved contact whose heard row is removed keeps its newest advert',
+    () async {
       await savedWithFrozenRow();
-      final at = _secondsAgo(const Duration(minutes: 1));
+      final newer = _secondsAgo(const Duration(minutes: 1));
       c.handleFrameForTest(
-        _heard(route: _routeFlood, path: const [0xCC], timestamp: at),
+        _heard(route: _routeFlood, timestamp: newer, name: 'Ann'),
       );
+      c.removeAllDiscoveredContacts();
       c.handleFrameForTest(
-        _heard(route: _routeFlood, path: const [0xDD, 0xEE], timestamp: at),
+        _heard(route: _routeFlood, timestamp: newer - 60, name: 'Old name'),
       );
-      expect(saved()!.inboundPath, [0xDD, 0xEE]);
-      expect(saved()!.inboundHopCount, 2);
-      expect(saved()!.lastSeen.millisecondsSinceEpoch ~/ 1000, at);
+      expect(saved()!.name, 'Ann');
+    },
+  );
+
+  // The radio's request or its END_OF_CONTACTS lost: the download ends by
+  // itself, and the next one is asked for.
+  group('a contact download the radio goes quiet on', () {
+    setUp(() {
+      MeshCoreConnector.contactDownloadQuietLimit = const Duration(
+        milliseconds: 200,
+      );
+    });
+    tearDown(() {
+      MeshCoreConnector.contactDownloadQuietLimit = const Duration(seconds: 15);
+    });
+    int asks() => c.sent.where((f) => f[0] == cmdGetContacts).length;
+
+    test('ends, and a refresh asks again', () async {
+      await c.getContacts();
+      await c.refreshContacts();
+      expect(asks(), 1, reason: 'one list streams at a time');
+
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(c.isLoadingContacts, isFalse);
+      await c.refreshContacts();
+      expect(asks(), 2);
+    });
+
+    test('takes no contact it did not send as gone', () async {
+      autoAdd();
+      await fullDownload(_record());
+      await c.getContacts();
+      c.handleFrameForTest([respCodeContactsStart, 1, 0, 0, 0]);
+
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(c.isLoadingContacts, isFalse);
+      expect(saved(), isNotNull);
+    });
+
+    test('is not cut while contacts keep coming', () async {
+      autoAdd();
+      await c.getContacts();
+      c.handleFrameForTest([respCodeContactsStart, 1, 0, 0, 0]);
+      for (var i = 0; i < 4; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        c.handleFrameForTest(_record());
+      }
+      expect(c.isLoadingContacts, isTrue);
+      c.handleFrameForTest([respCodeEndOfContacts, 0, 0, 0, 0]);
+      expect(c.isLoadingContacts, isFalse);
+    });
+
+    test('fails a backup instead of saving what came so far', () async {
+      c.markChannelsVerifiedForTest();
+      await expectLater(
+        c.gatherDeviceBackup().timeout(const Duration(seconds: 2)),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('full contact sync'),
+          ),
+        ),
+      );
     });
   });
 
@@ -1473,6 +1763,16 @@ void main() {
       expect(saved(), isNull);
     });
 
+    test('in a purge, with no answer from the radio, keeps it', () async {
+      c.removeReply = null;
+      await c.purgeContacts();
+      expect(saved(), isNotNull);
+
+      c.removeReply = respCodeOk;
+      await c.purgeContacts();
+      expect(saved(), isNull);
+    });
+
     test(
       'a screen still open on it does not put it back on the radio',
       () async {
@@ -1500,4 +1800,43 @@ void main() {
       expect(c.radioAutoAdds(advTypeChat), isFalse);
     });
   });
+
+  // The list stays over a drop, so what the radio removed is saved as gone.
+  // Left in the cache, it came back at the next connect, and that download,
+  // which leaves it out, moved it to a discovered row.
+  test(
+    'a purge the link drops part way saves the contacts it removed',
+    () async {
+      final other = Uint8List.fromList(List.filled(32, 0x55));
+      final otherHex = pubKeyToHex(other);
+      c.handleFrameForTest(_selfInfo());
+      await pumpEventQueue(times: 200);
+      c.handleFrameForTest([respCodeContactsStart, 2, 0, 0, 0]);
+      c.handleFrameForTest(_record());
+      c.handleFrameForTest(_record(key: other));
+      c.handleFrameForTest([respCodeEndOfContacts, 0, 0, 0, 0]);
+      await pumpEventQueue(times: 200);
+      expect(c.contacts, hasLength(2));
+
+      c.onRemoveAnswered = () => c.linked = false;
+      await c.purgeContacts();
+      await pumpEventQueue(times: 200);
+      expect(c.contacts.map((x) => x.publicKeyHex), [otherHex]);
+      final store = ContactStore()..setPublicKeyHex = pubKeyToHex(_selfKey);
+      expect((await store.loadContacts()).map((x) => x.publicKeyHex), [
+        otherHex,
+      ]);
+
+      // The same radio again: it sends the contact it still holds.
+      c.linked = true;
+      c.handleFrameForTest(_selfInfo());
+      await pumpEventQueue(times: 200);
+      c.handleFrameForTest([respCodeContactsStart, 1, 0, 0, 0]);
+      c.handleFrameForTest(_record(key: other));
+      c.handleFrameForTest([respCodeEndOfContacts, 0, 0, 0, 0]);
+      await pumpEventQueue(times: 200);
+      expect(listed(), isEmpty);
+      expect(c.contacts.map((x) => x.publicKeyHex), [otherHex]);
+    },
+  );
 }

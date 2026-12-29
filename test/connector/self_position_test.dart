@@ -30,8 +30,14 @@ class _Connector extends MeshCoreConnector {
   /// Holds the CLI's replies until completed.
   Completer<void>? hold;
 
+  /// Whether the link is up.
+  bool linked = true;
+
+  /// When set, a settings write throws, as one does on a link going.
+  bool writesFail = false;
+
   @override
-  bool get isConnected => true;
+  bool get isConnected => linked;
   @override
   bool get supportsGpsStatus => gpsReplies != null;
   late final _cli = _Cli(this);
@@ -44,6 +50,7 @@ class _Connector extends MeshCoreConnector {
     String? channelSendQueueId,
     bool expectsGenericAck = false,
   }) async {
+    if (writesFail && data[0] == cmdSetCustomVar) throw StateError('gone');
     sent.add(data);
   }
 
@@ -492,6 +499,70 @@ void main() {
           'GPS off and on number 1; the next after 15 min if still refused',
           'GPS is on again',
         ]);
+      });
+    });
+
+    test('a link gone while the GPS was off turns it on when the radio is '
+        'back', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        reading(-1169);
+        async.flushMicrotasks();
+        c.linked = false;
+        c.handleBleDropForTest();
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+        expect(gpsSets('gps:1'), 0);
+
+        c.linked = true;
+        c.handleFrameForTest(_selfInfo(selfKey, 41.812345, -71.412345));
+        radio(verCode: 9, gps: '0');
+        async.flushMicrotasks();
+        expect(gpsSets('gps:1'), 1);
+        expect(c.gpsOn, isTrue);
+        expect(gpsLog().last, 'GPS is on again');
+      });
+    });
+
+    test('a report of the GPS off on the same link waits for the restart to '
+        'end', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        reading(-1169);
+        async.flushMicrotasks();
+        radio(verCode: 9, gps: '0');
+        async.flushMicrotasks();
+        expect(gpsSets('gps:1'), 0);
+        expect(c.gpsOn, isTrue, reason: "the app's setting stays on");
+
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+        expect(gpsSets('gps:1'), 1);
+      });
+    });
+
+    test('a GPS setting the user made meanwhile is left as it is', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        reading(-1169);
+        async.flushMicrotasks();
+        unawaited(c.setCustomVar('gps:0'));
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+        expect(gpsSets('gps:1'), 0);
+        expect(c.gpsOn, isFalse);
+      });
+    });
+
+    test('a write that fails is logged, not thrown', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        c.writesFail = true;
+        reading(-1169);
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+        expect(gpsLog().last, startsWith('GPS off and on not sent'));
+        c.writesFail = false;
       });
     });
 

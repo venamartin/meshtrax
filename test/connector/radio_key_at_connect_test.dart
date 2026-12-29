@@ -644,6 +644,57 @@ void main() {
       expect(await acks(1), hasLength(1));
     });
 
+    test('the second ACK for a copy the radio drops, after its stand-in '
+        'went', () async {
+      await start(pathfinder: true);
+      await identify(radioExtraAcks: 0);
+      contactsEnd();
+      drainEnd();
+      c.handleFrameForTest(_rxLog(dmFromAd77));
+      expect(await acks(1), hasLength(1), reason: 'the stand-in');
+      drop();
+
+      await relink();
+      c.handleFrameForTest(_rxLog(dmFromAd77));
+      final sent = await acks(2);
+      expect(sent, hasLength(2), reason: 'the second ACK, and no stand-in');
+      final want = _secondAck(pf2.pathBytes);
+      expect(sent[1].sublist(0, want.length), want);
+    });
+
+    // As on the DM's first copy: one route, the same route.
+    group('the second ACK for a copy the radio drops, after its stand-in '
+        'went, goes on the stored route again', () {
+      Future<void> answeredAfterDrop() async {
+        contactsEnd();
+        drainEnd();
+        c.handleFrameForTest(_rxLog(dmFromAd77));
+        expect(await acks(1), hasLength(1), reason: 'the stand-in');
+        drop();
+
+        await relink();
+        c.handleFrameForTest(_rxLog(dmFromAd77));
+        final sent = await acks(2);
+        expect(sent, hasLength(2));
+        final want = _secondAck(routeBack);
+        expect(sent[1].sublist(0, want.length), want);
+      }
+
+      test('when it is the only route known', () async {
+        await start(pathfinder: true);
+        c.graphRouteCandidates = (_, {oneChanceFor}) => [pf1];
+        await identify(radioExtraAcks: 0);
+        await answeredAfterDrop();
+      });
+
+      test('when the user pinned it', () async {
+        await start(pathfinder: true);
+        await identify(radioExtraAcks: 0);
+        await c.setPathOverride(a, pathLen: 3, pathBytes: routeBack);
+        await answeredAfterDrop();
+      });
+    });
+
     test('the second ACK for a flooded DM', () async {
       await start(pathfinder: true);
       await identify(radioExtraAcks: 0);
@@ -964,6 +1015,29 @@ void main() {
       expect(c.radioMultiAcks, [0]);
     });
 
+    test('the app takes it over between two copies of a DM the radio drops: '
+        'the stand-in carried both, so no third goes', () async {
+      await start(pathfinder: true);
+      await identify(radioExtraAcks: 0);
+      contactsEnd();
+      drainEnd();
+
+      drop();
+      c.scopeWaits = [];
+      c.linked = true;
+      c.handleFrameForTest(_deviceInfo());
+      c.handleFrameForTest(_selfInfo(extraAcks: 1));
+      await waitFor(() => c.scopeWaits!.isNotEmpty);
+      c.handleFrameForTest(_rxLog(dmFromAd77));
+      expect(await acks(2), hasLength(2), reason: 'both, as the radio would');
+
+      c.scopeWaits!.single.complete();
+      await waitFor(() => c.radioMultiAcks.isNotEmpty);
+      c.handleFrameForTest(_rxLog(dmFromAd77));
+      await Future<void>.delayed(const Duration(seconds: 1));
+      expect(c.acks, hasLength(2));
+    });
+
     test('an ERR while one ACK is being set does not stop the app sending '
         'the second: an ERR names no command (the clock set backwards is '
         'refused the same way)', () async {
@@ -982,10 +1056,12 @@ void main() {
     });
   });
 
-  // The radio's own ACK went on its stored route as the DM came: that
-  // stays counted when the app's second ACK is taken back.
-  test('a second ACK the link took with it: on the next link it goes another '
-      'way than the stored route', () async {
+  // The radio's own ACK went on its stored route as the DM came. The app's
+  // second ACK, taken back, goes as it would have on that first copy: with
+  // no other way known, on the stored route again (one route, the same
+  // route), not by flood.
+  test('a second ACK the link took with it: on the next link, with no other '
+      'way known, it goes on the stored route again', () async {
     await start(pathfinder: true);
     c.graphRouteCandidates = (_, {oneChanceFor}) => [];
     await identify(radioExtraAcks: 0);
@@ -998,7 +1074,8 @@ void main() {
     c.handleFrameForTest(_rxLog(dmLastCopy));
     final sent = await acks(1);
     expect(sent, hasLength(1));
-    expect(sent.single[2], (payloadTypeACK << 2) | 0x01, reason: 'a flood');
+    final want = _secondAck(routeBack);
+    expect(sent.single.sublist(0, want.length), want);
   });
 
   group(
