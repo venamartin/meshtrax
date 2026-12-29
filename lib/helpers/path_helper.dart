@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show listEquals;
 import '../models/contact.dart';
 import '../connector/meshcore_protocol.dart';
 
@@ -98,6 +99,27 @@ class PathHelper {
 
   static int getHopCount(List<int> pathBytes, {required int stride}) {
     return trimPaddingZeros(pathBytes, stride: stride).length ~/ stride;
+  }
+
+  /// The [paths] a message keeps, in [width]-byte repeater codes, once a
+  /// copy of it came in [heardWidth]-byte ones through [heard] (nothing,
+  /// for a copy with no path): each path once, first heard first. A packet
+  /// keeps its sender's code width all the way. A copy in narrower codes
+  /// was rewritten by a repeater on the way, and nothing says where its
+  /// wider codes end: its path is left out. A copy in wider codes shows
+  /// the paths kept so far came from such copies, and takes their place.
+  static ({List<Uint8List> paths, int width}) keepHeardPaths(
+    List<Uint8List> paths,
+    int width,
+    List<Uint8List> heard,
+    int heardWidth,
+  ) {
+    if (heardWidth < width) return (paths: paths, width: width);
+    final kept = heardWidth > width ? <Uint8List>[] : [...paths];
+    for (final p in heard) {
+      if (!kept.any((k) => listEquals(k, p))) kept.add(p);
+    }
+    return (paths: kept, width: heardWidth);
   }
 
   /// The leading [stride] bytes of a public key: the node's on-air hash

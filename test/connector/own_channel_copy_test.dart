@@ -55,9 +55,15 @@ Uint8List _channelInfo() => Uint8List.fromList([
       ...buildSetChannelFrame(1, '#test', _psk).sublist(1),
     ]);
 
-/// The radio's log of a flood copy one repeater passed on: a group text
-/// sealed with the channel key as the firmware seals it.
-Uint8List _heardCopy(int secs, String sender, String text) {
+/// The radio's log of a flood copy a repeater passed on: a group text sealed
+/// with the channel key as the firmware seals it. [route]: its path length
+/// byte and path, one hop through repeater AB unless given.
+Uint8List _heardCopy(
+  int secs,
+  String sender,
+  String text, {
+  List<int> route = const [1, 0xAB],
+}) {
   final plain = BytesBuilder()
     ..add((ByteData(4)..setUint32(0, secs, Endian.little)).buffer.asUint8List())
     ..addByte(0)
@@ -76,7 +82,7 @@ Uint8List _heardCopy(int secs, String sender, String text) {
   return Uint8List.fromList([
     pushCodeLogRxData, 0x14, 0xA0, // SNR, RSSI
     (0x05 << 2) | 0x01, // group text, flood
-    1, 0xAB, // one hop, through repeater AB
+    ...route,
     crypto.sha256.convert(_psk).bytes[0],
     mac[0], mac[1],
     ...sealed,
@@ -254,5 +260,208 @@ void main() {
     expect(mine.repeatCount, 0);
     expect(mine.status, isNot(ChannelMessageStatus.delivered));
     expect(await unread(), 1);
+  });
+
+  // Martin's reply showed "via 04,01,68,7B,… (19)" and a second path "04,01",
+  // though 0401 is one repeater (2026-12-26). It left in 2-byte codes; a
+  // repeater on the way rewrote the path's length as a count of bytes, so
+  // the copy heard back said 19 one-byte hops, and the row drew every path
+  // it kept in the codes of the one with the most bytes.
+  group('a copy whose path a repeater rewrote in narrower codes', () {
+    // One hop through 0401, in 2-byte codes.
+    const proper = [0x41, 0x04, 0x01];
+    // Eight 2-byte codes, then three repeaters that added one byte each,
+    // under a length byte that says 19 one-byte hops.
+    const rewritten = [
+      0x13, 0x04, 0x01, 0x68, 0x7B, 0x66, 0x2F, 0x0B, 0xF3, 0xCC, 0x81, //
+      0xE9, 0xF8, 0x1B, 0xE4, 0xE3, 0x20, 0x67, 0xD6, 0x62,
+    ];
+
+    Future<ChannelMessage> row() async =>
+        (await c.loadChannelMessagesFor(channel)).single;
+
+    /// Sends [text] in 2-byte codes; the stamp its copies carry.
+    Future<int> sendWide(String text) async {
+      await c.setPathHashMode(1);
+      await c.sendChannelMessage(channel, text);
+      await pumpEventQueue(times: 200);
+      return (await row()).sentWireSecs.last;
+    }
+
+    Future<void> hear(int secs, String sender, List<int> route) async {
+      c.handleFrameForTest(_heardCopy(secs, sender, 'Lol.', route: route));
+      await pumpEventQueue(times: 200);
+    }
+
+    test('of my message counts as a repeat, its path is not kept', () async {
+      final secs = await sendWide('Lol.');
+      await hear(secs, 'Gus', proper);
+      await hear(secs, 'Gus', rewritten);
+
+      final mine = await row();
+      expect(mine.repeatCount, 2);
+      expect(mine.status, ChannelMessageStatus.delivered);
+      expect(mine.viaPath, '0401');
+      expect(mine.displayPathVariants, ['0401']);
+      expect(mine.pathLength, 1);
+    });
+
+    test('heard first, leaves my message with no path until a proper copy '
+        'comes', () async {
+      final secs = await sendWide('Lol.');
+      await hear(secs, 'Gus', rewritten);
+
+      var mine = await row();
+      expect(mine.repeatCount, 1);
+      expect(mine.status, ChannelMessageStatus.delivered);
+      expect(mine.viaPath, isEmpty);
+      expect(mine.pathLength, isNull);
+
+      await hear(secs, 'Gus', proper);
+      mine = await row();
+      expect(mine.repeatCount, 2);
+      expect(mine.viaPath, '0401');
+      expect(mine.displayPathVariants, ['0401']);
+    });
+
+    test('of a photo of mine is not kept either', () async {
+      await c.setPathHashMode(1);
+      final id = (await c.ingestPhotoMessage(
+        channelIndex: channel.index,
+        senderName: 'Gus',
+        text: '📷 Photo #1',
+        isOutgoing: true,
+        packetHash: 'photo1',
+        notify: false,
+      ))!;
+      await c.recordOwnRepeats(
+        id,
+        copies: 1,
+        paths: [Uint8List.fromList(rewritten.sublist(1))],
+        pathHashSize: 1,
+        delivered: true,
+      );
+
+      var mine = await row();
+      expect(mine.repeatCount, 1);
+      expect(mine.status, ChannelMessageStatus.delivered);
+      expect(mine.viaPath, isEmpty);
+
+      await c.recordOwnRepeats(
+        id,
+        copies: 2,
+        paths: [Uint8List.fromList(proper.sublist(1))],
+        pathHashSize: 2,
+        delivered: true,
+      );
+      mine = await row();
+      expect(mine.repeatCount, 2);
+      expect(mine.viaPath, '0401');
+      expect(mine.pathLength, 1);
+    });
+
+    test('of someone else\'s message gives way to a proper copy', () async {
+      final secs = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await hear(secs, 'Ann', rewritten);
+      // Nothing to compare it with yet: it shows as it came.
+      expect((await row()).pathLength, 19);
+
+      await hear(secs, 'Ann', const [0x42, 0x04, 0x01, 0x68, 0x7B]);
+      final hers = await row();
+      expect(hers.repeatCount, 1);
+      expect(hers.viaPath, '0401,687B');
+      expect(hers.displayPathVariants, ['0401,687B']);
+      expect(hers.pathLength, 2);
+    });
+
+    test('of someone else\'s message is not kept after a proper copy',
+        () async {
+      final secs = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await hear(secs, 'Ann', const [0x42, 0x04, 0x01, 0x68, 0x7B]);
+      await hear(secs, 'Ann', rewritten);
+
+      final hers = await row();
+      expect(hers.repeatCount, 1);
+      expect(hers.viaPath, '0401,687B');
+      expect(hers.displayPathVariants, ['0401,687B']);
+      expect(hers.pathLength, 2);
+    });
+
+    /// The radio's own frame of a message: its path length byte, no path.
+    Future<void> frame(int secs, int pathLen) async {
+      c.handleFrameForTest(Uint8List.fromList([
+        respCodeChannelMsgRecv, 1, pathLen, 0,
+        ...(ByteData(4)..setUint32(0, secs, Endian.little))
+            .buffer
+            .asUint8List(),
+        ...utf8.encode('Ann: Lol.'), 0,
+      ]));
+      await pumpEventQueue(times: 200);
+    }
+
+    test('leaves a message heard direct as it was, its frame too', () async {
+      final secs = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 20;
+      await hear(secs, 'Ann', const [0x40]);
+      await frame(secs, 0x40);
+      // Her retry, heard only through the repeater that rewrites.
+      await hear(secs + 7, 'Ann', rewritten);
+      await frame(secs + 7, 0x13);
+
+      final hers = await row();
+      expect(hers.heardDirect, isTrue);
+      expect(hers.viaPath, isEmpty);
+      expect(hers.pathLength, 0);
+    });
+
+    test('is not kept on a message read from the radio\'s queue', () async {
+      final secs = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 20;
+      await frame(secs, 0x42);
+      await hear(secs, 'Ann', rewritten);
+      await frame(secs + 7, 0x13);
+
+      var hers = await row();
+      expect(hers.viaPath, isEmpty);
+      expect(hers.pathLength, 2);
+
+      await hear(secs, 'Ann', const [0x42, 0x04, 0x01, 0x68, 0x7B]);
+      hers = await row();
+      expect(hers.viaPath, '0401,687B');
+      expect(hers.pathLength, 2);
+    });
+
+    test('gives way to a copy heard direct in wider codes', () async {
+      final secs = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 20;
+      await hear(secs, 'Ann', rewritten);
+      await frame(secs, 0x13);
+      await hear(secs + 7, 'Ann', const [0x40]);
+
+      final hers = await row();
+      expect(hers.heardDirect, isTrue);
+      expect(hers.viaPath, isEmpty);
+      expect(hers.pathLength, 0);
+    });
+
+    test('a copy whose length byte names no code width changes nothing',
+        () async {
+      final secs = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await hear(secs, 'Ann', const [0x42, 0x04, 0x01, 0x68, 0x7B]);
+      await hear(secs, 'Ann', const [0xC0]);
+      await hear(secs, 'Ann', const [0x41, 0x04, 0x01]);
+
+      final hers = await row();
+      expect(hers.repeatCount, 1);
+      expect(hers.viaPath, '0401,687B');
+      expect(hers.displayPathVariants, ['0401,687B', '0401']);
+    });
+
+    test('is not kept on a message the queue says came direct', () async {
+      final secs = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await frame(secs, 0x40);
+      await hear(secs, 'Ann', rewritten);
+
+      final hers = await row();
+      expect(hers.viaPath, isEmpty);
+      expect(hers.pathLength, 0);
+    });
   });
 }

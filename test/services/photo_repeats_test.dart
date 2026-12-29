@@ -66,6 +66,25 @@ void main() {
     expect(r.passedOnCount, 2);
   });
 
+  test('a copy whose path was rewritten in narrower codes counts, its path '
+      'is not kept', () {
+    final rewritten = Uint8List.fromList([0xA2, 0x77, 0x67]);
+    final r = photo(2);
+    r.note(0, rewritten, 1, repeaters: const {'A2'});
+    expect(r.paths, [rewritten]);
+    expect(r.pathHashSize, 1);
+
+    heard(r, 0, viaA);
+    expect(r.paths, [viaA], reason: 'the proper copy takes its place');
+    expect(r.pathHashSize, 2);
+
+    r.note(1, rewritten, 1, repeaters: const {'A2'});
+    expect(r.copies, 3);
+    expect(r.paths, [viaA]);
+    expect(r.pathHashSize, 2);
+    expect(r.passedOnCount, 2);
+  });
+
   test('a copy only car repeaters carried is shown but says nothing of the '
       'mesh', () {
     final r = photo(2);

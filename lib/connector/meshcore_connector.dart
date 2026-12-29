@@ -2101,24 +2101,50 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     required int pathHashSize,
     required bool delivered,
   }) async {
-    var longest = Uint8List(0);
-    for (final p in paths) {
-      if (p.length > longest.length) longest = p;
-    }
     final (updated, _) = await _channelMessageStore.updateAnyByMessageId(
       messageId,
       (m) => !m.isOutgoing
           ? m
-          : m.copyWith(
+          : _withHeardPaths(m, paths, pathHashSize).copyWith(
               repeatCount: copies,
-              pathBytes: longest,
-              pathHashSize: pathHashSize,
-              pathLength: PathHelper.getHopCount(longest, stride: pathHashSize),
-              pathVariants: _mergePathVariants(m.pathVariants, paths),
               status: delivered ? ChannelMessageStatus.delivered : m.status,
             ),
     );
     if (updated) notifyListeners();
+  }
+
+  /// [m] with the paths of a copy of it, [heard] in [width]-byte codes,
+  /// among those it keeps ([PathHelper.keepHeardPaths]): it shows the
+  /// longest. [hops]: the hop count of a copy that came with no path. A
+  /// hop count in narrower codes than the row keeps says as little as a
+  /// path in them, the copy's and the row's own alike.
+  ChannelMessage _withHeardPaths(
+    ChannelMessage m,
+    List<Uint8List> heard,
+    int width, {
+    int? hops,
+  }) {
+    final kept = PathHelper.keepHeardPaths(
+      m.pathVariants,
+      m.pathHashSize,
+      heard,
+      width,
+    );
+    var longest = Uint8List(0);
+    for (final p in kept.paths) {
+      if (p.length > longest.length) longest = p;
+    }
+    return m.copyWith(
+      pathBytes: longest,
+      pathHashSize: kept.width,
+      pathLength: _mergePathLength(
+        m.pathHashSize < kept.width ? null : m.pathLength,
+        width < kept.width ? null : hops,
+        longest,
+        kept.width,
+      ),
+      pathVariants: kept.paths,
+    );
   }
 
   /// A repeater's transmission reached this radio in the last 10 minutes
@@ -6087,6 +6113,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       isOutgoing: isOutgoing,
       status: ChannelMessageStatus.sent,
       pathLength: isOutgoing ? 0 : hops,
+      pathHashSize: isOutgoing ? _pathHashByteWidth : 1,
       heardDirect: !isOutgoing && hops == 0,
       channelIndex: channelIndex,
       packetHash: packetHash,
@@ -11802,16 +11829,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         parsed.timestamp.millisecondsSinceEpoch ~/ 1000,
         '${parsed.senderName}: ${parsed.text}',
       );
-      // fromFrame already decoded path_len fully: the wire byte is
-      // (hashSize-1)<<6 | HOP COUNT (firmware Packet.h getPathHashCount),
-      // so no rescaling by hash width — dividing again halved every hop
-      // count on 2-byte-hash networks.
-      final message = parsed.copyWith(
-        packetHash: contentHash,
-        pathHashSize: (parsed.pathLength == null || parsed.pathLength == -1 || parsed.pathLength == 0)
-            ? 1
-            : parsed.pathHashSize,
-      );
+      final message = parsed.copyWith(packetHash: contentHash);
       _updateContactLastMessageAtByName(
         message.senderName,
         message.timestamp,
@@ -17336,6 +17354,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       if (hasTransport) reader.skipBytes(2);
       final pathLenRaw = reader.readByte();
       final pathByteLen = PathHelper.pathLenBytes(pathLenRaw);
+      // The radio logs a packet before it checks this, then drops it
+      // (firmware Packet::isValidPathLen): 4-byte codes are reserved.
+      if (pathLenRaw >> 6 == 3 || pathByteLen > maxPathSize) return null;
       final pathBytes = reader.readBytes(pathByteLen);
       final payload = reader.readBytes(reader.remaining);
 
@@ -17992,27 +18013,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     ChannelMessage existing,
     ChannelMessage incoming,
   ) async {
-    final mergedPathBytes = _selectPreferredPathBytes(
-      existing.pathBytes,
-      incoming.pathBytes,
-    );
-    // The hash size must travel WITH the bytes it describes: a queue-first
-    // insert stores hashSize 1 with no bytes, and keeping it while the
-    // RX-log copy's 2-byte-hash path merges in would render every hop as
-    // garbage single-byte hashes.
-    final mergedHashSize = identical(mergedPathBytes, incoming.pathBytes)
-        ? incoming.pathHashSize
-        : existing.pathHashSize;
-    final mergedPathVariants = _mergePathVariants(
-      existing.pathVariants,
-      incoming.pathVariants,
-    );
-    final mergedPathLength = _mergePathLength(
-      existing.pathLength,
-      incoming.pathLength,
-      mergedPathBytes,
-      mergedHashSize,
-    );
     // A repeat can be the sender's re-stamped RETRY: harvest its wire
     // timestamp so reaction hashes computed against THAT copy still match
     // this row (#mtdebug capture: a reaction 31 s off the first-heard stamp).
@@ -18020,12 +18020,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     await _channelMessageStore.updateMessage(
       idKey,
       existing.messageId,
-      (m) => m.copyWith(
+      (m) => _withHeardPaths(
+        m,
+        incoming.pathVariants,
+        incoming.pathHashSize,
+        hops: incoming.pathBytes.isEmpty ? incoming.pathLength : null,
+      ).copyWith(
         repeatCount: m.repeatCount + 1,
-        pathLength: mergedPathLength,
-        pathBytes: mergedPathBytes,
-        pathHashSize: mergedHashSize,
-        pathVariants: mergedPathVariants,
         // Latch, never clear: any zero-hop copy means they were in range,
         // even though the display path adopts the longest observed route.
         heardDirect: m.heardDirect || incoming.heardDirect,
@@ -18425,13 +18426,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     return false;
   }
 
-  Uint8List _selectPreferredPathBytes(Uint8List existing, Uint8List incoming) {
-    if (incoming.isEmpty) return existing;
-    if (existing.isEmpty) return incoming;
-    if (incoming.length > existing.length) return incoming;
-    return existing;
-  }
-
   int? _mergePathLength(int? existing, int? incoming, Uint8List mergedPathBytes, int hashSize) {
     if (mergedPathBytes.isNotEmpty) {
       return PathHelper.getHopCount(mergedPathBytes, stride: hashSize);
@@ -18440,29 +18434,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (existing == null) return incoming;
     if (incoming == null) return existing;
     return existing >= incoming ? existing : incoming;
-  }
-
-  List<Uint8List> _mergePathVariants(
-    List<Uint8List> existing,
-    List<Uint8List> incoming,
-  ) {
-    if (incoming.isEmpty) return existing;
-    if (existing.isEmpty) return incoming;
-
-    final merged = <Uint8List>[...existing];
-    for (final candidate in incoming) {
-      var already = false;
-      for (final current in merged) {
-        if (_pathsEqual(current, candidate)) {
-          already = true;
-          break;
-        }
-      }
-      if (!already && candidate.isNotEmpty) {
-        merged.add(candidate);
-      }
-    }
-    return merged;
   }
 
   bool _pathsEqual(Uint8List a, Uint8List b) {

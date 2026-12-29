@@ -29,8 +29,9 @@ class PhotoRepeats {
   /// Copies heard of each packet, by index.
   final Map<int, int> _copiesOf = {};
 
-  /// The paths the copies came through, each once, first heard first.
-  final List<Uint8List> paths = [];
+  /// The paths the copies came through, each once, first heard first
+  /// ([PathHelper.keepHeardPaths]).
+  List<Uint8List> paths = [];
 
   /// The width of the repeater codes in [paths].
   int pathHashSize = 1;
@@ -60,8 +61,14 @@ class PhotoRepeats {
   }) {
     copies++;
     _copiesOf[index] = copiesOf(index) + 1;
-    pathHashSize = width;
-    if (!paths.any((p) => _same(p, path))) paths.add(Uint8List.fromList(path));
+    final kept = PathHelper.keepHeardPaths(
+      paths,
+      pathHashSize,
+      [Uint8List.fromList(path)],
+      width,
+    );
+    paths = kept.paths;
+    pathHashSize = kept.width;
     if (repeaters.isNotEmpty) _passedOn.add(index);
   }
 
@@ -87,13 +94,5 @@ class PhotoRepeats {
     final dataHeard = _passedOn.where((i) => i < data).length;
     return dataHeard == data ||
         (hasRepair && passedOn(packets - 1) && dataHeard == data - 1);
-  }
-
-  static bool _same(Uint8List a, Uint8List b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
   }
 }
