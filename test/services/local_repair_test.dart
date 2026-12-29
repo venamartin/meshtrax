@@ -106,9 +106,10 @@ void main() {
     dir = Directory.systemTemp.createTempSync('localrepair');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(folders, (call) async => dir.path);
-    // A full packet takes 10 ms on the air: tier 0 answers 20 to 80 ms
-    // after the ask, and gives up 160 ms after it.
-    radio = ChatRadio()..airtimeMs = 10;
+    // A full packet takes 50 ms on the air: tier 0 answers 100 to 400 ms
+    // after the ask, and gives up 800 ms after it. Shorter packets leave a
+    // slow run's late timers too little time: the repair gives up first.
+    radio = ChatRadio()..airtimeMs = 50;
     said = [];
     AppLogger.tap = (level, tag, message) {
       if (tag == 'Repair') said.add(message);
@@ -170,6 +171,11 @@ void main() {
   /// Waits until a line starting [start] is said under the Repair tag.
   Future<void> saidLine(String start) =>
       until(() => said.any((l) => l.startsWith(start)));
+
+  /// Waits until a line starting with one of [starts] is said under the
+  /// Repair tag.
+  Future<void> saidOneOf(List<String> starts) =>
+      until(() => said.any((l) => starts.any((s) => l.startsWith(s))));
 
   /// [asker] asks [sender] for packets [missing] of Trex [id] (of [total]
   /// parts, its first packet [first]) with answer [number]: heard live
@@ -235,13 +241,44 @@ void main() {
       if (radio.groups[i].startsWith('repair-')) ...radio.went[i],
   ];
 
+  /// When each repair that went was handed to the radio.
+  List<DateTime> repairTimes() => [
+    for (var i = 0; i < radio.groups.length; i++)
+      if (radio.groups[i].startsWith('repair-') && radio.went[i].isNotEmpty)
+        radio.wentAt[i],
+  ];
+
+  /// The start the repair drew, after the ask, as its log line says.
+  Duration drawnStart() => Duration(
+    milliseconds: int.parse(
+      RegExp(r'start_ms=(\d+)')
+          .firstMatch(said.firstWhere((l) => l.startsWith('repair kind=')))!
+          .group(1)!,
+    ),
+  );
+
   test('a phone that holds a Trex answers another phone\'s ask at its turn: '
       'each packet asked for, with the ask\'s number', () async {
     await RepairSettings.instance.setEnabled(true);
     theirs.forEach(hear);
+    final asked = DateTime.now();
     ask(0x06);
-    expect(repairs(), isEmpty, reason: 'not before its turn');
     await saidLine('send kind=trex');
+    expect(
+      drawnStart(),
+      allOf(
+        greaterThanOrEqualTo(const Duration(milliseconds: 100)),
+        lessThanOrEqualTo(const Duration(milliseconds: 400)),
+      ),
+      reason: 'its turn: 2 to 8 airtimes after the ask',
+    );
+    // By when it went: on a slow run, handling the ask can take longer than
+    // the start the repair drew, and then its packet goes at once.
+    expect(
+      repairTimes().first.difference(asked),
+      greaterThanOrEqualTo(drawnStart()),
+      reason: 'not before its turn',
+    );
     expect(repairs(), [trexLayout.again(theirs[1], 9)]);
     // Not heard passed on, a packet may go again (below) before the next.
     passedOn(trexLayout.again(theirs[1], 9));
@@ -292,28 +329,31 @@ void main() {
   test('a packet due while the radio hears others waits for quiet air, then '
       'a fresh random wait, before it goes', () async {
     await RepairSettings.instance.setEnabled(true);
-    // A full packet takes 50 ms: tier 0 answers 100 to 400 ms after the
-    // ask, and gives up 800 ms after it.
-    radio.airtimeMs = 50;
     theirs.forEach(hear);
-    final quiet = DateTime.now().add(const Duration(milliseconds: 450));
-    radio.quietAt = quiet;
     ask(0x02);
-    await saidLine('quiet wait kind=trex key=1234/4d index=1');
-    await Future<void>.delayed(
-      quiet.difference(DateTime.now()) - const Duration(milliseconds: 20),
-    );
-    expect(repairs(), isEmpty, reason: 'not while the radio hears others');
     await saidLine('send kind=trex');
+    // It goes again 6 to 12 airtimes after it went (300 to 600 ms), with no
+    // tier window to miss; the radio hears others until 1 s after it went.
+    final quiet = repairTimes().first.add(const Duration(seconds: 1));
+    radio.quietAt = quiet;
+    await saidOneOf(['resend kind=trex', 'stop kind=trex']);
+    expect(
+      repairTimes().last.difference(quiet),
+      greaterThanOrEqualTo(Duration.zero),
+      reason: 'not while the radio hears others',
+    );
+    expect(
+      said,
+      contains(startsWith('quiet wait kind=trex key=1234/4d index=1')),
+    );
     final copy = trexLayout.again(theirs[1], 9);
-    expect(repairs(), [copy]);
+    expect(repairs(), [copy, copy]);
     passedOn(copy);
     await saidLine('done kind=trex');
   });
 
   test('its packet heard passed on by a repeater in the radio\'s raw log '
       'goes no more', () async {
-    radio.airtimeMs = 50;
     await RepairSettings.instance.setEnabled(true);
     theirs.forEach(hear);
     ask(0x02);
@@ -327,7 +367,6 @@ void main() {
 
   test('passed on by a repeater whose code starts with 00, it goes no more',
       () async {
-    radio.airtimeMs = 50;
     await RepairSettings.instance.setEnabled(true);
     theirs.forEach(hear);
     ask(0x02);
@@ -340,7 +379,6 @@ void main() {
 
   test('a copy straight from a phone (no repeater), or one read from the '
       'radio\'s backlog, is not its packet passed on', () async {
-    radio.airtimeMs = 50;
     await RepairSettings.instance.setEnabled(true);
     theirs.forEach(hear);
     ask(0x02);
@@ -364,7 +402,6 @@ void main() {
 
   test('a resend counts as gone only once the radio has it; refused, the '
       'repair stops', () async {
-    radio.airtimeMs = 50;
     await RepairSettings.instance.setEnabled(true);
     theirs.forEach(hear);
     ask(0x02);
@@ -402,10 +439,12 @@ void main() {
       'since the ask sends none', () async {
     await RepairSettings.instance.setEnabled(true);
     theirs.forEach(hear);
-    ask(0x06);
+    // Through a repeater: its turn comes 800 to 1100 ms after the ask, long
+    // after the copies below, however slowly the ask was handled.
+    ask(0x06, hops: 1);
     hear(trexLayout.again(theirs[1], 9), hops: 2);
     hear(trexLayout.again(theirs[2], 9), hops: 2);
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await saidOneOf(['done kind=trex', 'send kind=trex']);
     expect(repairs(), isEmpty);
     expect(said, contains(startsWith('skip kind=trex key=1234/4d index=1')));
     expect(said, contains('done kind=trex key=1234/4d sent= skipped=1,2'));
@@ -417,7 +456,8 @@ void main() {
     theirs.forEach(hear);
     ask(0x06, live: false);
     ask(0x06, requestId: 2, matches: false);
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+    // Past the latest turn, 400 ms after the ask.
+    await Future<void>.delayed(const Duration(milliseconds: 450));
     expect(repairs(), isEmpty);
     expect(
       said,
@@ -439,6 +479,11 @@ void main() {
     final offer = RepairSettings.instance.offer!;
     expect(offer.channel, 'Trip');
     expect(said, contains('offer kind=trex key=1234/4d'));
+    expect(
+      said.where((l) => l.startsWith('repair kind=')),
+      isEmpty,
+      reason: 'none started with the setting off',
+    );
     await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(repairs(), isEmpty);
 
@@ -501,8 +546,11 @@ void main() {
     ask(0x06);
     expect(said, contains(startsWith('repair kind=trex key=1234/4d')));
     await RepairSettings.instance.setEnabled(false);
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    expect(repairs(), isEmpty);
+    final off = DateTime.now();
+    // Past the latest turn, 400 ms after the ask.
+    await Future<void>.delayed(const Duration(milliseconds: 450));
+    // By when they went: on a slow run, its turn can come before the switch.
+    expect(repairTimes().where((t) => !t.isBefore(off)), isEmpty);
     expect(
       said,
       contains(startsWith('stop kind=trex key=1234/4d why=stopped')),
@@ -516,7 +564,9 @@ void main() {
       'meanwhile, it stops', () async {
     await RepairSettings.instance.setEnabled(true);
     theirs.forEach(hear);
-    ask(0x06);
+    // Through a repeater: its turn comes 800 to 1100 ms after the ask, long
+    // after the slot changes below, however slowly the ask was handled.
+    ask(0x06, hops: 1);
     radio.radioChannels = [
       Channel(
         index: chatChannel.index,
@@ -524,7 +574,7 @@ void main() {
         psk: Uint8List(16)..[0] = 7,
       ),
     ];
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await saidOneOf(['failed kind=trex', 'send kind=trex']);
     expect(repairs(), isEmpty);
     expect(
       said,
@@ -720,7 +770,7 @@ void main() {
     }
     expect(RepairSettings.instance.budget.used(DateTime.now()), 15);
     ask(0x02);
-    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await Future<void>.delayed(const Duration(milliseconds: 450));
     expect(repairs(), isEmpty);
     expect(said, contains(endsWith('why=budget')));
 
@@ -743,7 +793,7 @@ void main() {
       reason: 'and the answer to the ask, counted as it was heard',
     );
     ask(0x02, requestId: 2, asker: 0x9999);
-    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await Future<void>.delayed(const Duration(milliseconds: 450));
     expect(repairs(), isEmpty);
     expect(
       said,
