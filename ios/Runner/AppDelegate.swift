@@ -79,12 +79,13 @@ import UniformTypeIdentifiers
 /// "meshtrax/drive": a folder of offline maps for "Use a drive"
 /// (lib/services/drive_folder.dart). pickFolder opens the document picker
 /// on folders (Files, USB drives) and starts security-scoped access to the
-/// one chosen, so the app reads it by path; stopAccess(path) ends it.
+/// one chosen, so the app reads it by path; stopAccess(path) ends one such
+/// access. A folder picked again while still open gets an access of its own.
 /// keepScreenOn(bool) keeps the screen awake while maps copy, as the app
 /// stops when the phone locks.
 final class DriveFolder: NSObject, UIDocumentPickerDelegate {
   private var pending: FlutterResult?
-  private var open: [String: URL] = [:]
+  private var open: [String: [URL]] = [:]
 
   init(messenger: FlutterBinaryMessenger) {
     super.init()
@@ -99,7 +100,7 @@ final class DriveFolder: NSObject, UIDocumentPickerDelegate {
     case "pickFolder":
       pickFolder(result)
     case "stopAccess":
-      if let path = call.arguments as? String, let url = open.removeValue(forKey: path) {
+      if let path = call.arguments as? String, let url = open[path]?.popLast() {
         url.stopAccessingSecurityScopedResource()
       }
       result(nil)
@@ -134,7 +135,7 @@ final class DriveFolder: NSObject, UIDocumentPickerDelegate {
       result(FlutterError(code: "drive", message: "No access to that folder", details: nil))
       return
     }
-    open[url.path] = url
+    open[url.path, default: []].append(url)
     result(["path": url.path, "name": url.lastPathComponent])
   }
 

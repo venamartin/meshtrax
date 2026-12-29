@@ -113,6 +113,10 @@ class MeshTraxUsbFunctions(
                     "connect" -> handleUsbConnect(call, result)
                     "write" -> handleUsbWrite(call, result)
                     "disconnect" -> {
+                        // An ask still up opens nothing when answered.
+                        pendingConnectResult?.error("usb_connect_cancelled", null, null)
+                        pendingConnectResult = null
+                        pendingConnectPortName = null
                         scheduleCloseUsbConnection {
                             result.success(null)
                         }

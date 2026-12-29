@@ -127,7 +127,7 @@ class MainActivity : FlutterActivity() {
             null
         } ?: return false
         return try {
-            contentResolver.openOutputStream(uri)?.use { it.write(png) } ?: return false
+            contentResolver.openOutputStream(uri)?.use { it.write(png) } ?: error("No output stream")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 contentResolver.update(
                     uri,
