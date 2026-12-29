@@ -5627,6 +5627,12 @@ abstract class AppLocalizations {
   /// **'Last Seen Time'**
   String get map_lastSeenTime;
 
+  /// Checkbox under the map filter's Last Seen Time slider: the slider also hides map pins (shared places) sent before its window
+  ///
+  /// In en, this message translates to:
+  /// **'Hide pins older than Last Seen Time'**
+  String get map_timeFilterPins;
+
   /// No description provided for @map_sharedPin.
   ///
   /// In en, this message translates to:

@@ -3160,6 +3160,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get map_lastSeenTime => '最后在线时间';
 
   @override
+  String get map_timeFilterPins => '隐藏早于“最后在线时间”的标记';
+
+  @override
   String get map_sharedPin => '共享标记';
 
   @override

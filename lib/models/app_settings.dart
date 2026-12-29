@@ -25,6 +25,9 @@ class AppSettings {
   final bool mapShowOtherNodes;
   final bool mapShowOverlaps;
   final double mapTimeFilterHours; // 0 = all time
+
+  /// The Last Seen filter also hides map pins sent before its window.
+  final bool mapTimeFilterPins;
   final bool mapKeyPrefixEnabled;
   final String mapKeyPrefix;
   final bool mapShowMarkers;
@@ -186,6 +189,7 @@ class AppSettings {
     this.mapShowOtherNodes = false,
     this.mapShowOverlaps = false,
     this.mapTimeFilterHours = 0, // all time
+    this.mapTimeFilterPins = false,
     this.mapKeyPrefixEnabled = false,
     this.mapKeyPrefix = '',
     this.mapShowMarkers = false,
@@ -275,6 +279,13 @@ class AppSettings {
     mutedChannels: {},
   );
 
+  /// Where the Last Seen filter starts for map pins at [now]: null for all
+  /// time, or when pins aren't filtered ([mapTimeFilterPins] off).
+  DateTime? pinCutoff(DateTime now) =>
+      mapTimeFilterPins && mapTimeFilterHours > 0
+      ? now.subtract(Duration(minutes: (mapTimeFilterHours * 60).round()))
+      : null;
+
   Map<String, dynamic> toJson() {
     return {
       'map_show_repeaters': mapShowRepeaters,
@@ -282,6 +293,7 @@ class AppSettings {
       'map_show_other_nodes': mapShowOtherNodes,
       'map_show_overlaps': mapShowOverlaps,
       'map_time_filter_hours': mapTimeFilterHours,
+      'map_time_filter_pins': mapTimeFilterPins,
       'map_key_prefix_enabled': mapKeyPrefixEnabled,
       'map_key_prefix': mapKeyPrefix,
       'map_show_markers': mapShowMarkers,
@@ -366,6 +378,7 @@ class AppSettings {
       mapShowOverlaps: json['map_show_overlaps'] as bool? ?? false,
       mapTimeFilterHours:
           (json['map_time_filter_hours'] as num?)?.toDouble() ?? 0,
+      mapTimeFilterPins: json['map_time_filter_pins'] as bool? ?? false,
       mapKeyPrefixEnabled: json['map_key_prefix_enabled'] as bool? ?? false,
       mapKeyPrefix: json['map_key_prefix'] as String? ?? '',
       mapShowMarkers: json['map_show_markers'] as bool? ?? true,
@@ -495,6 +508,7 @@ class AppSettings {
     bool? mapShowOtherNodes,
     bool? mapShowOverlaps,
     double? mapTimeFilterHours,
+    bool? mapTimeFilterPins,
     bool? mapKeyPrefixEnabled,
     String? mapKeyPrefix,
     bool? mapShowMarkers,
@@ -566,6 +580,7 @@ class AppSettings {
       mapShowOtherNodes: mapShowOtherNodes ?? this.mapShowOtherNodes,
       mapShowOverlaps: mapShowOverlaps ?? this.mapShowOverlaps,
       mapTimeFilterHours: mapTimeFilterHours ?? this.mapTimeFilterHours,
+      mapTimeFilterPins: mapTimeFilterPins ?? this.mapTimeFilterPins,
       mapKeyPrefixEnabled: mapKeyPrefixEnabled ?? this.mapKeyPrefixEnabled,
       mapKeyPrefix: mapKeyPrefix ?? this.mapKeyPrefix,
       mapShowMarkers: mapShowMarkers ?? this.mapShowMarkers,

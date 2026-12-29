@@ -922,6 +922,7 @@
   "map_filterByKeyPrefix": "Filtra per prefisso chiave",
   "map_publicKeyPrefix": "Prefisso chiave pubblica",
   "map_lastSeenTime": "Ultimo Tempo di Visualizzazione",
+  "map_timeFilterPins": "Nascondi i segnaposti più vecchi di «Ultimo Tempo di Visualizzazione»",
   "map_sharedPin": "Condividi PIN",
   "map_joinRoom": "Unisciti alla stanza",
   "map_manageRepeater": "Gestisci Ripetitore",

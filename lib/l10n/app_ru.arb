@@ -660,6 +660,7 @@
   "map_filterByKeyPrefix": "Фильтр по префиксу ключа",
   "map_publicKeyPrefix": "Префикс публичного ключа",
   "map_lastSeenTime": "Время последнего появления",
+  "map_timeFilterPins": "Скрывать метки старше «Время последнего появления»",
   "map_sharedPin": "Общая метка",
   "map_joinRoom": "Присоединиться к комнате",
   "map_manageRepeater": "Управление репитером",

@@ -1668,6 +1668,8 @@
   "map_guessedLocation": "Guessed location",
   "map_whichOne": "Which one?",
   "map_lastSeenTime": "Last Seen Time",
+  "map_timeFilterPins": "Hide pins older than Last Seen Time",
+  "@map_timeFilterPins": {"description": "Checkbox under the map filter's Last Seen Time slider: the slider also hides map pins (shared places) sent before its window"},
   "map_sharedPin": "Shared pin",
   "map_joinRoom": "Join Room",
   "map_manageRepeater": "Manage Repeater",

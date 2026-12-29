@@ -3199,6 +3199,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get map_lastSeenTime => '마지막으로 확인된 시간';
 
   @override
+  String get map_timeFilterPins => '\'마지막으로 확인된 시간\'보다 오래된 핀 숨기기';
+
+  @override
   String get map_sharedPin => '공유 비밀번호';
 
   @override

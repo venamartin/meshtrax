@@ -3346,6 +3346,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get map_lastSeenTime => 'Dernière fois vu';
 
   @override
+  String get map_timeFilterPins =>
+      'Masquer les épingles plus anciennes que « Dernière fois vu »';
+
+  @override
   String get map_sharedPin => 'Clé partagée';
 
   @override

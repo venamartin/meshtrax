@@ -410,6 +410,14 @@ field
        may carry its offset from UTC, as `at=` does
        (`expires=2026-11-18 16:45-06:00`); MeshTrax shows it in the
        reader's own time and sends it back in the phone's own offset.
+     - `expires=` on a `Location`: when the place stops applying (a road
+       closure, an outage), in the same shapes, or a clock time alone
+       (`18:30`, `6pm`) meaning the first such time after its `at=`, or
+       after it was sent when it has none. Its pin leaves the map then,
+       whatever the map's Last Seen filter says. A place without one
+       follows that filter when "Hide pins older than Last Seen Time" is
+       ticked under it: its pin is hidden when its `at=`, or else when it
+       arrived, is before the window.
      - `wx=`, `id=`, `act=` and `src=` on a `Notice` or `Alert`: see
        [Weather alerts and reports](#weather-alerts-and-reports).
      - `alt=`, `hdg=` and `spd=` on a `Location`: the sender's altitude,

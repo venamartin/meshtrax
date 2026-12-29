@@ -3348,6 +3348,10 @@ class AppLocalizationsSk extends AppLocalizations {
   String get map_lastSeenTime => 'Posledný čas sledovania';
 
   @override
+  String get map_timeFilterPins =>
+      'Skryť špendlíky staršie ako „Posledný čas sledovania“';
+
+  @override
   String get map_sharedPin => 'Zdieľaný PIN';
 
   @override

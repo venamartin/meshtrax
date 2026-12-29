@@ -3350,6 +3350,10 @@ class AppLocalizationsBg extends AppLocalizations {
   String get map_lastSeenTime => 'Последна видяна дата';
 
   @override
+  String get map_timeFilterPins =>
+      'Скриване на маркерите, по-стари от „Последна видяна дата“';
+
+  @override
   String get map_sharedPin => 'Споделено копие';
 
   @override

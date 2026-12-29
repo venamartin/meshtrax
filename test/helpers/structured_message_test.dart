@@ -255,6 +255,93 @@ void main() {
     });
   });
 
+  // A place that stops applying: expires=, in the shapes a notice takes.
+  // The dates are well away from any test run's today (and from DST
+  // changes), so a day taken from the clock instead of the message fails.
+  group('Location: expires', () {
+    LocationMessage parse(String wire) =>
+        StructuredMessage.parse(wire)! as LocationMessage;
+    final sent = DateTime.utc(2026, 2, 10, 19, 0);
+
+    test('a moment with its zone, on one line or several', () {
+      final want = DateTime.utc(2026, 2, 10, 22, 5);
+      for (final wire in [
+        'Location: Crash | $graz | expires=2026-02-10T22:05Z',
+        'Location: Crash\n$graz\nexpires=2026-02-10 14:05-08:00',
+      ]) {
+        final at = parse(wire).expiresAfter(sent);
+        expect(at!.isAtSameMomentAs(want), isTrue, reason: '$wire -> $at');
+      }
+    });
+
+    test('a date alone is the end of that day', () {
+      expect(
+        parse('Location: Fair\n$graz\nexpires=2026-02-11').expiresAfter(sent),
+        DateTime(2026, 2, 12),
+      );
+    });
+
+    test('a date and time without a zone is the reader\'s', () {
+      expect(
+        parse('Location: Crash\n$graz\nexpires=2026-02-10 14:05')
+            .expiresAfter(sent),
+        DateTime(2026, 2, 10, 14, 5),
+      );
+    });
+
+    test('a clock time alone is the reader\'s, from the day it was sent', () {
+      final local = DateTime(2026, 2, 10, 19, 0);
+      LocationMessage place(String raw) =>
+          parse('Location: Crash\n$graz\nexpires=$raw');
+      expect(place('20:00').expiresAfter(local), DateTime(2026, 2, 10, 20));
+      expect(place('18:30').expiresAfter(local), DateTime(2026, 2, 11, 18, 30));
+      expect(place('6pm').expiresAfter(local), DateTime(2026, 2, 11, 18));
+    });
+
+    test('a clock time with its zone is that zone\'s', () {
+      final at = parse('Location: Crash\n$graz\nexpires=18:30Z')
+          .expiresAfter(sent)!;
+      expect(at.isAtSameMomentAs(DateTime.utc(2026, 2, 11, 18, 30)), isTrue);
+    });
+
+    test('a clock time alone counts from the place\'s at=, not sending', () {
+      LocationMessage place(String at, String expires) =>
+          parse('Location: Fair\n$graz\nat=$at\nexpires=$expires');
+      // Sent on the 10th about a fair on the 14th.
+      final morning = place('2026-02-14 09:00Z', '18:30Z').expiresAfter(sent);
+      expect(
+        morning!.isAtSameMomentAs(DateTime.utc(2026, 2, 14, 18, 30)),
+        isTrue,
+      );
+      final evening = place('2026-02-14 20:00Z', '18:30Z').expiresAfter(sent);
+      expect(
+        evening!.isAtSameMomentAs(DateTime.utc(2026, 2, 15, 18, 30)),
+        isTrue,
+      );
+      // In the reader's time: noon UTC is still the 14th from UTC-11 to
+      // UTC+11, so 23:59 that day.
+      expect(
+        place('2026-02-14 12:00Z', '23:59').expiresAfter(sent),
+        DateTime(2026, 2, 14, 23, 59),
+      );
+    });
+
+    test('an expires= with its own date ignores at=', () {
+      final at = parse(
+        'Location: Fair\n$graz\nat=2026-02-14 09:00Z\n'
+        'expires=2026-02-11T10:00Z',
+      ).expiresAfter(sent)!;
+      expect(at.isAtSameMomentAs(DateTime.utc(2026, 2, 11, 10)), isTrue);
+    });
+
+    test('none, or one it can\'t read: never expires, kept as sent', () {
+      expect(parse('Location: Camp\n$graz').expiresAfter(sent), isNull);
+      final odd = parse('Location: Camp\n$graz\nexpires=soon');
+      expect(odd.expiresAfter(sent), isNull);
+      expect(odd.extensions['expires'], 'soon');
+    });
+  });
+
   // Martin, 2026-11-26: My location can also send heading, speed and
   // altitude, as short key=value lines, metric on the air.
   group('Location: heading, speed and altitude', () {

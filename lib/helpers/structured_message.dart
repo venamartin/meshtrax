@@ -720,6 +720,19 @@ class LocationMessage extends StructuredMessage {
   /// Standing still: a speed of 0 and no heading.
   bool get isStill => speed == 0 && heading == null;
 
+  /// When this place stops applying, from its `expires=` in the shapes a
+  /// notice's takes: `2026-12-29T22:05Z`, `2026-12-29 14:05`, `2026-12-29`
+  /// (the end of that day), or a clock time alone, `18:30`, meaning the
+  /// first such time after the place's own [at] when it has one, else
+  /// after [sentAt]. Null without one, or with one that can't be read: the
+  /// place doesn't expire.
+  DateTime? expiresAfter(DateTime sentAt) {
+    final raw = extensions['expires'];
+    if (raw == null) return null;
+    return NoticeMessage.parseExpiry(raw)?.at ??
+        ExpiryClock.parse(raw)?.after(at ?? sentAt);
+  }
+
   @override
   String get keyword => 'Location';
 

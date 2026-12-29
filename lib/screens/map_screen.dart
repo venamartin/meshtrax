@@ -106,6 +106,7 @@ import '../widgets/structured_message_dialogs.dart';
 import '../widgets/channel_kind.dart';
 import 'path_graph_screen.dart';
 import '../helpers/snack_bar_builder.dart';
+import '../helpers/pin_expiry.dart';
 import '../helpers/structured_message.dart';
 import '../helpers/trax_icons.dart';
 import '../helpers/trex_icon.dart';
@@ -627,6 +628,7 @@ class _MapScreenState extends State<MapScreen> {
       _viewState.setMapCamera(_viewState.mapCamera!);
     }
     _placesTimer?.cancel();
+    _expiryTimer?.cancel();
     _connector.removeSelfPositionViewer();
     unawaited(_channelLatest?.cancel());
     _mapController.dispose();
@@ -911,18 +913,20 @@ class _MapScreenState extends State<MapScreen> {
 
         final pin = _pin;
         _refreshDirectMarkersIfChanged(connector);
+        final now = DateTime.now();
+        final pinCutoff = settings.pinCutoff(now);
         // An SOS shows whatever the marker filter says, until removed.
         final sharedMarkers = _channelMarkers
             .where(
               (marker) =>
                   (settings.mapShowMarkers || marker.isSos) &&
+                  !marker.agedOut(now, pinCutoff) &&
                   !_hiddenMarkerIds.contains(marker.id) &&
                   !_removedMarkerIds.contains(marker.id),
             )
             .toList();
 
         // Filter by time
-        final now = DateTime.now();
         final filteredByTime = settings.mapTimeFilterHours == 0
             ? contacts
             : contacts.where((c) {
@@ -2391,6 +2395,7 @@ class _MapScreenState extends State<MapScreen> {
           message.text,
           outgoing: message.isOutgoing,
           fromName: fromName,
+          sentAt: message.timestamp,
         );
         if (payload == null) continue;
         final id = _buildMarkerId(
@@ -2409,6 +2414,8 @@ class _MapScreenState extends State<MapScreen> {
             isChannel: false,
             isPublicChannel: false,
             sentAt: message.timestamp,
+            expiresAt: payload.expiresAt,
+            placeAt: payload.at,
           ),
         );
       }
@@ -2417,6 +2424,24 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   List<_SharedMarker> _channelMarkers = const [];
+
+  /// Redraws the map when the next place's `expires=` passes.
+  Timer? _expiryTimer;
+
+  void _scheduleExpiryRedraw() {
+    _expiryTimer?.cancel();
+    final wait = PinExpiry.nextRedraw(
+      _channelMarkers.map((m) => m.expiresAt),
+      DateTime.now(),
+    );
+    if (wait == null) return;
+    _expiryTimer = Timer(wait, () {
+      if (!mounted) return;
+      setState(() {});
+      _scheduleExpiryRedraw();
+    });
+  }
+
   bool _refreshingChannelMarkers = false;
   bool _refreshAgain = false;
 
@@ -2456,6 +2481,7 @@ class _MapScreenState extends State<MapScreen> {
             message.text,
             outgoing: message.isOutgoing,
             fromName: message.senderName,
+            sentAt: message.timestamp,
           );
           if (payload == null) continue;
           // An SOS keeps its id as its repeats move it, so a removed one
@@ -2480,6 +2506,8 @@ class _MapScreenState extends State<MapScreen> {
               isChannel: true,
               isPublicChannel: isPublic,
               sentAt: message.timestamp,
+              expiresAt: payload.expiresAt,
+              placeAt: payload.at,
               updatedAt: message.sosUpdatedAt,
               cancelledAt: message.sosCancelledAt,
             ),
@@ -2494,6 +2522,7 @@ class _MapScreenState extends State<MapScreen> {
       if (newIds.length != oldIds.length || !newIds.containsAll(oldIds)) {
         setState(() => _channelMarkers = markers);
       }
+      _scheduleExpiryRedraw();
     } finally {
       _refreshingChannelMarkers = false;
     }
@@ -2510,6 +2539,7 @@ class _MapScreenState extends State<MapScreen> {
     String text, {
     required bool outgoing,
     required String fromName,
+    required DateTime sentAt,
   }) {
     final parsed = StructuredMessage.parse(text);
     final (LatLng position, String label, String flags) = switch (parsed) {
@@ -2536,6 +2566,8 @@ class _MapScreenState extends State<MapScreen> {
       position: position,
       label: label.isEmpty ? context.l10n.map_sharedPin : label,
       flags: flags,
+      expiresAt: parsed is LocationMessage ? parsed.expiresAfter(sentAt) : null,
+      at: parsed is LocationMessage ? parsed.at : null,
     );
   }
 
@@ -5243,6 +5275,14 @@ class _MapScreenState extends State<MapScreen> {
                       service.setMapTimeFilterHours(hours);
                     },
                   ),
+                  CheckboxListTile(
+                    title: Text(context.l10n.map_timeFilterPins),
+                    value: settings.mapTimeFilterPins,
+                    onChanged: (value) {
+                      service.setMapTimeFilterPins(value ?? false);
+                    },
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ],
               );
             },
@@ -5752,10 +5792,18 @@ class _MarkerPayload {
   final String label;
   final String flags;
 
+  /// A place's `expires=`, if it has one.
+  final DateTime? expiresAt;
+
+  /// A place's `at=`, if it has one.
+  final DateTime? at;
+
   _MarkerPayload({
     required this.position,
     required this.label,
     required this.flags,
+    this.expiresAt,
+    this.at,
   });
 }
 
@@ -5804,6 +5852,12 @@ class _SharedMarker {
   final bool isPublicChannel;
   final DateTime? sentAt;
 
+  /// A place's `expires=`: its pin leaves the map then.
+  final DateTime? expiresAt;
+
+  /// A place's `at=`: its time for the Last Seen filter, before [sentAt].
+  final DateTime? placeAt;
+
   /// An SOS: its latest repeat, and its cancel.
   final DateTime? updatedAt;
   final DateTime? cancelledAt;
@@ -5818,11 +5872,26 @@ class _SharedMarker {
     required this.isChannel,
     required this.isPublicChannel,
     this.sentAt,
+    this.expiresAt,
+    this.placeAt,
     this.updatedAt,
     this.cancelledAt,
   });
 
   bool get isSos => flags == 'sos';
+
+  /// A place's pin leaves the map by its `expires=`, or by the Last Seen
+  /// filter ([cutoff]) when it has none ([PinExpiry.offMap]). An SOS stays
+  /// until removed.
+  bool agedOut(DateTime now, DateTime? cutoff) =>
+      !isSos &&
+      PinExpiry.offMap(
+        expires: expiresAt,
+        at: placeAt,
+        sentAt: sentAt ?? now,
+        now: now,
+        cutoff: cutoff,
+      );
 
   /// What the map redraws on: an SOS moves and closes under one id.
   String get signature =>

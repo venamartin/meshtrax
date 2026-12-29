@@ -922,6 +922,7 @@
   "map_filterByKeyPrefix": "Filteren op sleutelvoorgemeld",
   "map_publicKeyPrefix": "Openbare sleutelvoorgemeld",
   "map_lastSeenTime": "Laatste Bekeken Tijd",
+  "map_timeFilterPins": "Spelden ouder dan 'Laatste Bekeken Tijd' verbergen",
   "map_sharedPin": "Gedeelde pin",
   "map_joinRoom": "Kamer Toetreden",
   "map_manageRepeater": "Beheer Repeater",

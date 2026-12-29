@@ -3313,6 +3313,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get map_lastSeenTime => 'Laatste Bekeken Tijd';
 
   @override
+  String get map_timeFilterPins =>
+      'Spelden ouder dan \'Laatste Bekeken Tijd\' verbergen';
+
+  @override
   String get map_sharedPin => 'Gedeelde pin';
 
   @override

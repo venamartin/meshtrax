@@ -541,6 +541,222 @@ void main() {
     });
   });
 
+  // Places age off the map: by their expires=, and by the Last Seen filter
+  // when its "Hide pins older than Last Seen Time" box is ticked.
+  group('pins that age off', () {
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    final ana = _node('Ana', advTypeChat, 1, 41.82, -71.41);
+    Message from(String text, DateTime sent) => Message(
+      senderKey: ana.publicKey,
+      text: text,
+      timestamp: sent,
+      isOutgoing: false,
+    );
+    String place(
+      String label, {
+      DateTime? at,
+      String? expires,
+      double lat = 41.8,
+    }) => LocationMessage(
+      position: ll.LatLng(lat, -71.4),
+      label: label,
+      at: at,
+      extensions: {'expires': ?expires},
+    ).toWire();
+    String utc(DateTime t) =>
+        '${t.toUtc().toIso8601String().substring(0, 16)}Z';
+
+    Set<String> shown(WidgetTester tester, List<String> labels) {
+      final ids = overlays(tester)
+          .whereType<MapMarker>()
+          .map((o) => o.id)
+          .where((id) => id.startsWith('pin:'))
+          .toList();
+      return {
+        for (final l in labels)
+          if (ids.any((id) => id.contains(l))) l,
+      };
+    }
+
+    testWidgets('the Last Seen filter hides old pins only when its box is '
+        'ticked; expires= and an SOS go their own way', (tester) async {
+      final now = DateTime.now();
+      final hoursAgo = now.subtract(const Duration(hours: 3));
+      final lately = now.subtract(const Duration(minutes: 10));
+      const all = [
+        'Old camp',
+        'New camp',
+        'Closure',
+        'Gone',
+        'Fair',
+        'Earlier',
+        'Help',
+      ];
+      final radio = _PinConnector(
+        nodes: [ana],
+        pins: {
+          ana.publicKeyHex: [
+            from(place('Old camp', lat: 41.80), hoursAgo),
+            from(place('New camp', lat: 41.81), lately),
+            // Old, but says it lasts two more hours.
+            from(
+              place(
+                'Closure',
+                expires: utc(now.add(const Duration(hours: 2))),
+                lat: 41.82,
+              ),
+              hoursAgo,
+            ),
+            // New, but its expires= has passed.
+            from(
+              place(
+                'Gone',
+                expires: utc(now.subtract(const Duration(minutes: 1))),
+                lat: 41.83,
+              ),
+              lately,
+            ),
+            // Sent long ago about lately, and just now about long ago.
+            from(place('Fair', at: lately, lat: 41.84), hoursAgo),
+            from(place('Earlier', at: hoursAgo, lat: 41.85), now),
+            from(
+              SosMessage(
+                position: const ll.LatLng(41.86, -71.4),
+                text: 'Help',
+              ).toWire(),
+              hoursAgo,
+            ),
+          ],
+        },
+      );
+      await pumpMap(tester, radio);
+      final settings = tester
+          .element(find.byType(MapScreen))
+          .read<AppSettingsService>();
+      await settings.setMapTimeFilterHours(1);
+      await settle(tester);
+
+      // The box is off at first: only an expires= that passed hides a pin.
+      expect(settings.settings.mapTimeFilterPins, isFalse);
+      expect(shown(tester, all), all.toSet().difference({'Gone'}));
+
+      await tester.tap(find.byTooltip('Filter Nodes'));
+      await settle(tester);
+      final box = find.text('Hide pins older than Last Seen Time');
+      await tester.ensureVisible(box);
+      await tester.tap(box);
+      await settle(tester);
+      expect(settings.settings.mapTimeFilterPins, isTrue);
+      expect(shown(tester, all), {'New camp', 'Closure', 'Fair', 'Help'});
+
+      // All time: the box has nothing to hide by.
+      await settings.setMapTimeFilterHours(0);
+      await settle(tester);
+      expect(shown(tester, all), all.toSet().difference({'Gone'}));
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the same for pins sent in a channel', (tester) async {
+      final now = DateTime.now();
+      final hoursAgo = now.subtract(const Duration(hours: 3));
+      final lately = now.subtract(const Duration(minutes: 10));
+      const all = ['Old camp', 'Closure', 'Gone', 'Fair'];
+      final radio = _SlowPinConnector(nodes: [ana]);
+      var n = 0;
+      ChannelMessage said(String text, DateTime sent) => ChannelMessage(
+        senderKey: null,
+        senderName: 'Ana',
+        text: text,
+        timestamp: sent,
+        isOutgoing: false,
+        status: ChannelMessageStatus.sent,
+        channelIndex: 1,
+        messageId: 'p${n++}',
+      );
+      radio.direct.complete(const {});
+      radio.channel.complete({
+        radio.hike.idKey: [
+          said(place('Old camp', lat: 41.80), hoursAgo),
+          said(
+            place(
+              'Closure',
+              expires: utc(now.add(const Duration(hours: 2))),
+              lat: 41.82,
+            ),
+            hoursAgo,
+          ),
+          said(
+            place(
+              'Gone',
+              expires: utc(now.subtract(const Duration(minutes: 1))),
+              lat: 41.83,
+            ),
+            lately,
+          ),
+          said(place('Fair', at: lately, lat: 41.84), hoursAgo),
+        ],
+      });
+      await pumpMap(tester, radio);
+      final settings = tester
+          .element(find.byType(MapScreen))
+          .read<AppSettingsService>();
+      await settings.setMapTimeFilterHours(1);
+      await settle(tester);
+      expect(shown(tester, all), {'Old camp', 'Closure', 'Fair'});
+
+      await settings.setMapTimeFilterPins(true);
+      await settle(tester);
+      expect(shown(tester, all), {'Closure', 'Fair'});
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    // expires= counts in whole minutes, so this waits, in real time, for the
+    // next one: up to a minute.
+    testWidgets('an open map drops a pin when its expires= passes', (
+      tester,
+    ) async {
+      final start = DateTime.now();
+      final next = DateTime(
+        start.year,
+        start.month,
+        start.day,
+        start.hour,
+        start.minute + 1,
+      );
+      final radio = _PinConnector(
+        nodes: [ana],
+        pins: {
+          ana.publicKeyHex: [from(place('Closure', expires: utc(next)), start)],
+        },
+      );
+      await pumpMap(tester, radio);
+      await settle(tester);
+      expect(shown(tester, ['Closure']), {'Closure'});
+
+      await tester.runAsync(
+        () => Future<void>.delayed(
+          next.difference(DateTime.now()) + const Duration(milliseconds: 200),
+        ),
+      );
+      // Past it now, but nothing has redrawn the map yet.
+      await tester.pump();
+      expect(shown(tester, ['Closure']), {'Closure'});
+
+      // Its timer does, a second after.
+      await tester.pump(const Duration(minutes: 1, seconds: 2));
+      expect(shown(tester, ['Closure']), isEmpty);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
   // Review, 2026-12-22: a scan for pins that ended after the map had closed
   // named its pins from the closed map, and failed.
   group('a pin scan that ends after the map closed', () {

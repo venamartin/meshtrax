@@ -3197,6 +3197,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get map_lastSeenTime => '最後に確認された時間';
 
   @override
+  String get map_timeFilterPins => '「最後に確認された時間」より古いピンを隠す';
+
+  @override
   String get map_sharedPin => '共有パスワード';
 
   @override
