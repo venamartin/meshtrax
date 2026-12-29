@@ -37,8 +37,8 @@ class ContourTerrain {
   /// Most decoded z13 tiles kept between calls (about 50 KB each).
   final int maxCachedTiles;
 
-  /// How far above the contours' own hilltop height a peak's height may
-  /// be and still be used, in metres. The packs' heights round a sharp
+  /// How far above the contours' own height at its place a peak's height
+  /// may be and still be used, in metres. The packs' heights round a sharp
   /// summit off by the same amount whatever the interval: of the named
   /// peaks in the Bavarian Alps and the eastern Sierra Nevada, half stand
   /// more than 17 m above the lines at their own spot, one in ten more
@@ -417,6 +417,7 @@ class ContourTerrain {
       endSeaGuard: seaGuardAt(b),
       peaks: peaks,
       peakMaxAboveM: peakMaxAboveM,
+      peaksOnSlopes: true,
     );
     final used = <Peak>[
       if (fg.peak != null) fg.peak!,

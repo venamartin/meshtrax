@@ -386,6 +386,44 @@ void main() {
         expect(r.peaksUsed.length, used ? 1 : 0);
       }
     });
+
+    test('a named peak within 30 m of the line counts where the lines show '
+        'a slope too, for a line of sight', () {
+      final slope = [
+        vertical(100, 1000),
+        vertical(120, 1500),
+        vertical(140, 2000),
+        vertical(160, 2500),
+      ];
+      const lines = 130 * ft; // the slope under the peak
+      final d = distanceM(at(500, 2048), at(1750, 2048));
+      for (final (y, ele, used) in [
+        (2060, lines + 59, true),
+        (2060, lines + 61, false),
+        (2060, lines - 1, false),
+        (2100, lines + 59, false),
+      ]) {
+        final t = terrainOf(
+          slope,
+          peakPacks: [
+            peakPack(dir, tx, ty, [('Needle', ele, 1750, y, 'peak')]),
+          ],
+        );
+        final r = across(t, 500, 3000, ground: 80);
+        expect(r.peaksUsed.length, used ? 1 : 0, reason: '$y $ele');
+        expect(
+          r.profile.groundAt(d),
+          closeTo(used ? ele : lines, 0.01),
+          reason: '$y $ele',
+        );
+        expect(r.verdict, used ? Verdict.blocked : Verdict.clear);
+        // A route on the ground may pass beside the peak.
+        final route = t.heightsAlong([
+          [at(500, 2048), at(3000, 2048)],
+        ]);
+        expect(route.highestM, lessThan(60));
+      }
+    });
   });
 
   group('packs', () {
