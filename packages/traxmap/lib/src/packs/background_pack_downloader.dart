@@ -67,24 +67,31 @@ class BackgroundPackDownloader implements PackDownloader {
   /// Why the plugin failed a download when it names no kind of failure.
   static const unknownError = 'Unknown error';
 
-  /// Why the plugin failed a download: a code for [PackDownload.error], and
-  /// what the plugin said for [PackDownload.detail]. An HTTP failure keeps
-  /// only its code: what the plugin says for it is the server's whole error
-  /// page.
+  /// Why the plugin ended a download in [status]: a code for
+  /// [PackDownload.error], and what the plugin said for [PackDownload.detail].
+  /// An HTTP failure keeps only its code: what the plugin says for it is the
+  /// server's whole error page. A file the server doesn't have ends as
+  /// [TaskStatus.notFound] with no exception (the plugin makes one only for
+  /// [TaskStatus.failed]), so it gets the code a failed 404 would have: the
+  /// routing services read it as gone from the server.
   @visibleForTesting
-  static ({String? error, String? detail}) failureOf(TaskException? e) =>
-      switch (e) {
-        null => (error: null, detail: null),
-        TaskHttpException(:final httpResponseCode) => (
-          error: 'HTTP $httpResponseCode',
-          detail: null,
-        ),
-        TaskConnectionException() => (error: connectionError, detail: '$e'),
-        TaskFileSystemException() => (error: fileSystemError, detail: '$e'),
-        TaskUrlException() => (error: urlError, detail: '$e'),
-        TaskResumeException() => (error: resumeError, detail: '$e'),
-        _ => (error: unknownError, detail: '$e'),
-      };
+  static ({String? error, String? detail}) failureOf(
+    TaskStatus status,
+    TaskException? e,
+  ) => status == TaskStatus.notFound
+      ? (error: 'HTTP 404', detail: null)
+      : switch (e) {
+          null => (error: null, detail: null),
+          TaskHttpException(:final httpResponseCode) => (
+            error: 'HTTP $httpResponseCode',
+            detail: null,
+          ),
+          TaskConnectionException() => (error: connectionError, detail: '$e'),
+          TaskFileSystemException() => (error: fileSystemError, detail: '$e'),
+          TaskUrlException() => (error: urlError, detail: '$e'),
+          TaskResumeException() => (error: resumeError, detail: '$e'),
+          _ => (error: unknownError, detail: '$e'),
+        };
 
   /// Why a finished download of [item] could not be installed or handed
   /// over, for [PackDownload.error]: a [PackException]'s code, else one for
@@ -128,14 +135,15 @@ class BackgroundPackDownloader implements PackDownloader {
 
   /// [scope] isolates traxmap's tasks from the app's own background_downloader
   /// use. Notifications start with English titles; see
-  /// [configureNotifications].
+  /// [configureNotifications]. A test gives its own [plugin].
   BackgroundPackDownloader(
     this.manager, {
     String scope = 'traxmap',
     Directory? files,
+    @visibleForTesting FileDownloader? plugin,
   }) : files =
            files ?? Directory(p.join(manager.root.parent.path, 'downloads')),
-       _downloader = FileDownloader.scoped(scope) {
+       _downloader = plugin ?? FileDownloader.scoped(scope) {
     configureNotifications();
   }
 
@@ -188,7 +196,7 @@ class BackgroundPackDownloader implements PackDownloader {
         unawaited(_install(record.task, item));
       } else {
         final progress = record.progress;
-        final (:error, :detail) = failureOf(record.exception);
+        final (:error, :detail) = failureOf(record.status, record.exception);
         _emit(
           PackDownload(
             item,
@@ -299,6 +307,8 @@ class BackgroundPackDownloader implements PackDownloader {
       // Nothing is running: drop the plugin's record, or the failure comes
       // back at every launch.
       await _downloader.database.deleteRecordWithId(id);
+      // Started again meanwhile: that download keeps its own state.
+      if (!identical(_latest[id], latest)) return;
       _emit(PackDownload(latest!.item, PackDownloadState.canceled));
       return;
     }
@@ -344,7 +354,7 @@ class BackgroundPackDownloader implements PackDownloader {
         if (status == TaskStatus.complete) {
           unawaited(_install(update.task, item));
         } else {
-          final (:error, :detail) = failureOf(exception);
+          final (:error, :detail) = failureOf(status, exception);
           _emit(
             PackDownload(
               item,

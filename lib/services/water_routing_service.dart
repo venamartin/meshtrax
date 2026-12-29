@@ -17,6 +17,7 @@ import 'package:traxwater/traxwater.dart';
 
 import '../utils/app_logger.dart';
 import 'map_packs_service.dart';
+import 'older_build.dart';
 import 'routing_service.dart' show RoutingDriveBlock;
 import '../utils/work_queue.dart';
 
@@ -49,6 +50,10 @@ class WaterRoutingService extends ChangeNotifier {
   /// Per build, the areas [download] asked for, so a new build waits for
   /// those the downloader hasn't started yet.
   final _expected = <String, Set<String>>{};
+
+  /// Areas [remove]d since [download] last asked for them, so neither a
+  /// retry nor an update brings them back meanwhile.
+  final _removed = <String>{};
 
   static WaterRoutingService create(MapPacksService maps) {
     final service = WaterRoutingService(
@@ -172,11 +177,14 @@ class WaterRoutingService extends ChangeNotifier {
   Future<void> download(Set<String> areas) async {
     final c = _catalog;
     if (c == null) return;
-    final todo = downloadsFor(areas);
+    _removed.removeAll(areas);
+    final todo = downloadsFor(areas).difference(_removed);
     (_expected[c.build] ??= {}).addAll(todo);
-    await maps.download([
+    final items = [
       for (final area in todo) ...[?chartFor(area), _item(area, c)],
-    ]);
+    ];
+    await maps.download(items);
+    await cancelRemoved(maps.downloader, items, _removed);
   }
 
   DownloadFile _item(String area, WaterCatalog c) {
@@ -203,18 +211,23 @@ class WaterRoutingService extends ChangeNotifier {
     );
   }
 
-  /// Removes [area]'s water routing. It waits behind any install, since a
-  /// new build deletes the old build's tiles.
-  Future<void> remove(String area) => _work.add(() async {
-    if (!isInstalled(area)) return;
-    try {
-      await store.remove(area);
-    } on Object catch (e) {
-      appLogger.warn('Water routing remove failed: $e', tag: 'Routing');
-    }
-    _readNotices();
-    notifyListeners();
-  });
+  /// Removes [area]'s water routing; from now on no build must bring it.
+  /// The removal waits behind any install, since a new build deletes the
+  /// old build's tiles.
+  Future<void> remove(String area) {
+    forgetRegion(_expected, area);
+    _removed.add(area);
+    return _work.add(() async {
+      if (!isInstalled(area)) return;
+      try {
+        await store.remove(area);
+      } on Object catch (e) {
+        appLogger.warn('Water routing remove failed: $e', tag: 'Routing');
+      }
+      _readNotices();
+      notifyListeners();
+    });
+  }
 
   /// A trip from [from] to [to], worked out in an isolate. Throws a
   /// [WaterRoutingException] where there's no trip to make.
@@ -256,8 +269,12 @@ class WaterRoutingService extends ChangeNotifier {
     }
   }
 
-  /// Installs everything the downloader has handed over, per build.
+  /// Installs everything the downloader has handed over, per build. An
+  /// update to a build the catalogue has moved past that can no longer come
+  /// whole goes on at the catalogue's build instead.
   Future<void> _installDownloaded() async {
+    final (:dropped, :regions) = await _dropOlderBuild();
+    if (regions.isNotEmpty) await download(regions);
     final byBuild = <String, Map<String, (File, WaterBundle)>>{};
     for (final d in maps.downloader.downloads) {
       final file = d.file;
@@ -282,7 +299,9 @@ class WaterRoutingService extends ChangeNotifier {
     for (final MapEntry(key: build, value: bundles) in byBuild.entries) {
       // A new build replaces the installed one in one step, keeping only
       // the areas it's given, so it waits for every bundle of it on its way.
-      if (store.build != null && build != store.build && _waiting(build)) {
+      // One given up above never installs.
+      if (dropped.contains(build) ||
+          store.build != null && build != store.build && _waiting(build)) {
         continue;
       }
       String? error;
@@ -330,19 +349,41 @@ class WaterRoutingService extends ChangeNotifier {
   }
 
   /// Reads the catalogue again and takes the current build of [d]'s area.
+  /// The areas of an update to an older build come with it. A download the
+  /// user canceled or retried meanwhile stays as it is, and an area removed
+  /// meanwhile stays removed.
   Future<void> _retryFromCatalog(PackDownload d) async {
     final area = d.item.region!;
     if (!_recovering.add(area)) return;
     try {
       await maps.refresh();
       final current = bundleFor(area);
-      if (current != null && current.url != d.item.url) {
-        await download({area});
+      if (stillFailed(maps.downloader, d) &&
+          current != null &&
+          current.url != d.item.url) {
+        final areas = (await _dropOlderBuild()).regions;
+        // Giving the older build up waits on the downloader: the area may have
+        // been removed meanwhile.
+        if (!_removed.contains(area)) areas.add(area);
+        if (areas.isNotEmpty) await download(areas);
       }
     } finally {
       _recovering.remove(area);
     }
   }
+
+  /// Gives up an update to a build the catalogue has moved past that can no
+  /// longer come whole ([dropOlderBuild]).
+  Future<({Set<String> dropped, Set<String> regions})> _dropOlderBuild() =>
+      dropOlderBuild(
+        maps.downloader,
+        downloadKind,
+        installed: store.build,
+        installedRegions: installedRegions,
+        current: _catalog?.build,
+        expected: _expected,
+        removed: _removed,
+      );
 
   void _readNotices() =>
       _notices = noticesIn([for (final r in store.regions.values) r.notice]);

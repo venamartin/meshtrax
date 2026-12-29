@@ -16,6 +16,7 @@ import 'package:traxroute/traxroute.dart';
 
 import '../utils/app_logger.dart';
 import 'map_packs_service.dart';
+import 'older_build.dart';
 import '../utils/work_queue.dart';
 
 /// Why routing can't come from a drive ([RoutingService.driveBlock]).
@@ -61,6 +62,10 @@ class RoutingService extends ChangeNotifier {
   /// Per build, the regions [download] asked for, so a new build waits for
   /// those the downloader hasn't started yet.
   final _expected = <String, Set<String>>{};
+
+  /// Regions [remove]d since [download] last asked for them, so neither a
+  /// retry nor an update brings them back meanwhile.
+  final _removed = <String>{};
 
   RoutingService({
     required this.maps,
@@ -189,9 +194,12 @@ class RoutingService extends ChangeNotifier {
   Future<void> download(Set<String> regions) async {
     final c = _catalog;
     if (c == null) return;
-    final todo = downloadsFor(regions);
+    _removed.removeAll(regions);
+    final todo = downloadsFor(regions).difference(_removed);
     (_expected[c.build] ??= {}).addAll(todo);
-    await maps.download([for (final region in todo) _item(region, c)]);
+    final items = [for (final region in todo) _item(region, c)];
+    await maps.download(items);
+    await cancelRemoved(maps.downloader, items, _removed);
   }
 
   DownloadFile _item(String region, RoutingCatalog c) {
@@ -212,19 +220,24 @@ class RoutingService extends ChangeNotifier {
     );
   }
 
-  /// Removes [region]'s routing. It waits behind any install, since both
-  /// rewrite the tile file and a new build deletes the old build's folder.
-  Future<void> remove(String region) => _work.add(() async {
-    if (!isInstalled(region)) return;
-    try {
-      await store.remove(region);
-    } on Object catch (e) {
-      appLogger.warn('Routing remove failed: $e', tag: 'Routing');
-    }
-    _readCredits();
-    await _openEngine();
-    notifyListeners();
-  });
+  /// Removes [region]'s routing; from now on no build must bring it. The
+  /// removal waits behind any install, since both rewrite the tile file and
+  /// a new build deletes the old build's folder.
+  Future<void> remove(String region) {
+    forgetRegion(_expected, region);
+    _removed.add(region);
+    return _work.add(() async {
+      if (!isInstalled(region)) return;
+      try {
+        await store.remove(region);
+      } on Object catch (e) {
+        appLogger.warn('Routing remove failed: $e', tag: 'Routing');
+      }
+      _readCredits();
+      await _openEngine();
+      notifyListeners();
+    });
+  }
 
   /// A route from [from] to [to] with [type] and [options], or to the
   /// nearest point [type] reaches. Throws [RouteError].
@@ -276,8 +289,12 @@ class RoutingService extends ChangeNotifier {
   }
 
   /// Installs everything the downloader has handed over, in one rewrite of
-  /// the tile file per build.
+  /// the tile file per build. An update to a build the catalogue has moved
+  /// past that can no longer come whole goes on at the catalogue's build
+  /// instead.
   Future<void> _installDownloaded() async {
+    final (:dropped, :regions) = await _dropOlderBuild();
+    if (regions.isNotEmpty) await download(regions);
     final byBuild = <String, Map<String, (File, RoutingBundle)>>{};
     for (final d in maps.downloader.downloads) {
       final file = d.file;
@@ -303,8 +320,9 @@ class RoutingService extends ChangeNotifier {
       // A new build replaces the installed one in one step, keeping only
       // the regions it's given, so it waits for every bundle of it still
       // on its way: installing early would drop their regions meanwhile,
-      // and for good if one failed.
-      if (store.build != null && build != store.build && _waiting(build)) {
+      // and for good if one failed. One given up above never installs.
+      if (dropped.contains(build) ||
+          store.build != null && build != store.build && _waiting(build)) {
         continue;
       }
       String? error;
@@ -352,20 +370,42 @@ class RoutingService extends ChangeNotifier {
   }
 
   /// Reads the catalogue again and takes the current build of [d]'s region:
-  /// a new build has a new URL, so the same URL would only 404 again.
+  /// a new build has a new URL, so the same URL would only 404 again. The
+  /// regions of an update to an older build come with it. A download the
+  /// user canceled or retried meanwhile stays as it is, and a region
+  /// removed meanwhile stays removed.
   Future<void> _retryFromCatalog(PackDownload d) async {
     final region = d.item.region!;
     if (!_recovering.add(region)) return;
     try {
       await maps.refresh();
       final current = bundleFor(region);
-      if (current != null && current.url != d.item.url) {
-        await download({region});
+      if (stillFailed(maps.downloader, d) &&
+          current != null &&
+          current.url != d.item.url) {
+        final regions = (await _dropOlderBuild()).regions;
+        // Giving the older build up waits on the downloader: the region may
+        // have been removed meanwhile.
+        if (!_removed.contains(region)) regions.add(region);
+        if (regions.isNotEmpty) await download(regions);
       }
     } finally {
       _recovering.remove(region);
     }
   }
+
+  /// Gives up an update to a build the catalogue has moved past that can no
+  /// longer come whole ([dropOlderBuild]).
+  Future<({Set<String> dropped, Set<String> regions})> _dropOlderBuild() =>
+      dropOlderBuild(
+        maps.downloader,
+        downloadKind,
+        installed: store.build,
+        installedRegions: installedRegions,
+        current: _catalog?.build,
+        expected: _expected,
+        removed: _removed,
+      );
 
   Future<void> _openEngine() async {
     final e = engine;
