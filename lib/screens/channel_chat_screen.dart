@@ -3021,16 +3021,25 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: ink.withValues(alpha: 0.45), width: 0.8),
       ),
-      child: Text(
-        region,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 9,
-          fontWeight: FontWeight.w600,
-          color: ink,
-          height: 1.2,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.hexagon_outlined, size: 10, color: ink),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(
+              region,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w600,
+                color: ink,
+                height: 1.2,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
