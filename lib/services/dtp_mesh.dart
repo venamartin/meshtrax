@@ -249,6 +249,7 @@ class DtpMesh {
   int? nextId;
 
   int takeId() {
+    _takeKept();
     final id = nextId ?? _ids.next();
     nextId = (id + 1) & 0xFF;
     _changed = true;
@@ -384,18 +385,26 @@ class DtpMesh {
     final held = <DtpHeld>[];
     final channels = connector.channels;
     for (final json in _toRestore) {
+      // Its keeping ends counted from when it came whole, or else from its
+      // first packet; read from the entry itself, since this runs for every
+      // packet heard and most entries wait for their channel.
+      final since = json['d'] ?? json['f'];
+      if (since is! int ||
+          now.millisecondsSinceEpoch - since >= rules.keepFor.inMilliseconds) {
+        _changed = true;
+        continue;
+      }
       final index = channels
           .where((c) => c.idKey == json['c'])
           .firstOrNull
           ?.index;
-      final transfer = _heldFromJson(json, index ?? -1);
-      if (transfer == null ||
-          now.difference(transfer.completedAt ?? transfer.firstSeen) >=
-              rules.keepFor) {
-        continue;
-      }
       if (index == null) {
         waiting.add(json);
+        continue;
+      }
+      final transfer = _heldFromJson(json, index);
+      if (transfer == null) {
+        _changed = true;
         continue;
       }
       held.add(transfer);
@@ -522,8 +531,11 @@ class DtpMesh {
   };
 
   DtpHeld? _heldFromJson(Map<String, Object?> json, int channelIndex) {
-    DateTime? at(Object? ms) =>
-        ms is int ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
+    // A time out of DateTime's range (a damaged file) makes the entry unread,
+    // rather than an error for every packet heard.
+    DateTime? at(Object? ms) => ms is int && ms.abs() <= 8640000000000000
+        ? DateTime.fromMillisecondsSinceEpoch(ms)
+        : null;
     if (json case {
       'p': final int prefix,
       'i': final int id,
@@ -533,6 +545,9 @@ class DtpMesh {
       'l': final int last,
       'x': final int highest,
     }) {
+      final firstSeen = at(first);
+      final lastSeen = at(last);
+      if (firstSeen == null || lastSeen == null) return null;
       if (total < 1 || total > DtpLayout.maxDataPackets) return null;
       final data = <int, Uint8List>{};
       for (final MapEntry(:key, :value) in bodies.entries) {
@@ -553,8 +568,8 @@ class DtpMesh {
         total: total,
         bodies: data,
         parityBody: DtpKept.bytesOf(json['r']),
-        firstSeen: at(first)!,
-        lastSeen: at(last)!,
+        firstSeen: firstSeen,
+        lastSeen: lastSeen,
         highest: highest,
         fewestHops: json['h'] is int ? json['h']! as int : null,
         incompleteSince: at(json['s']),

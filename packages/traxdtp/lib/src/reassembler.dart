@@ -419,6 +419,11 @@ class DtpReassembler {
   /// packet rate. A lone repair packet with `total == 1, idx == 1` completes
   /// a whole transfer by itself, so every received packet (noise, a fuzzer,
   /// a hostile neighbour) could add an entry.
+  ///
+  /// 128 by default: a transfer received whole is remembered for about a
+  /// day, so that late copies of its packets (answers to other receivers'
+  /// asks) start nothing, and through repeaters one sender alone can finish
+  /// over 70 in that time. 32 was too few for a busy day.
   final int maxCompletedStreams;
 
   final void Function(DtpReceived result)? onDone;
@@ -453,7 +458,7 @@ class DtpReassembler {
     required this.ttl,
     required this.keepFor,
     this.maxConcurrentStreams = 32,
-    this.maxCompletedStreams = 32,
+    this.maxCompletedStreams = 128,
     this.onDone,
     this.onFailed,
     DateTime Function()? clock,

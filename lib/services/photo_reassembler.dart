@@ -20,15 +20,6 @@ const Duration photoAskWindow = Duration(hours: 24);
 /// more for the answer to the last ask to come.
 const Duration photoKeepFor = Duration(hours: 24, minutes: 20);
 
-/// How many photos received whole a receiver remembers for [photoKeepFor],
-/// on every channel together, so that a late copy of one of their packets
-/// starts nothing: answers to other phones' asks come up to a day later.
-/// Through repeaters a sender's photos of 4 packets or more go 20 minutes
-/// apart at least, so one sender alone can send over 70 in that time, and
-/// zero hop or off the MeshCore frequencies there is no wait at all; 32 was
-/// too few for a busy day. Each costs its packets' bodies, 2.4 KB at most.
-const int photoKeepCount = 128;
-
 /// Identity of one photo being received: a transfer of kind photo.
 class ImageStreamKey extends DtpKey {
   const ImageStreamKey({
@@ -199,7 +190,7 @@ class ImageReassembler extends DtpReassembler {
     super.ttl = photoReceiveWindow,
     Duration? keepFor,
     super.maxConcurrentStreams,
-    super.maxCompletedStreams = photoKeepCount,
+    super.maxCompletedStreams,
     void Function(ImageReassemblyResult result)? onImage,
     void Function(ImageReassemblyFailure failure)? onFailed,
     super.clock,
