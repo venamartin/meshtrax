@@ -101,5 +101,20 @@ void main() {
     expect(inRowOf('Bob', '?'), findsOneWidget);
     expect(find.text('centralcoast'), findsOneWidget);
     expect(find.text('?'), findsOneWidget);
+
+    // Each tag starts with the app's region icon, so "?" can't pass for
+    // anything else; a message with no region has no tag.
+    for (final text in ['centralcoast', '?']) {
+      expect(
+        find.descendant(
+          of: find
+              .ancestor(of: find.text(text), matching: find.byType(Row))
+              .first,
+          matching: find.byIcon(Icons.hexagon_outlined),
+        ),
+        findsOneWidget,
+      );
+    }
+    expect(find.byIcon(Icons.hexagon_outlined), findsNWidgets(2));
   });
 }
