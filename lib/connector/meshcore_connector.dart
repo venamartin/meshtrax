@@ -6090,11 +6090,16 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       respCodeOk;
 
   /// Files a photo as a channel message, so it shows in the chat, the chat
-  /// list and notifications like any message.
-  /// [text] must differ between photos ("📷 Photo #3a"): the echo match merges
-  /// same-text messages from one sender within five minutes. Returns the
-  /// message id the photo store keys the photo by, or null when the channel
-  /// slot is unknown. [notify] false files it quietly, with no notification.
+  /// list and notifications like any message. A received photo whose
+  /// [packetHash] says what it holds is matched by that: one filed already,
+  /// from the same sender under the same id, takes this as a copy, whenever
+  /// it came. Any other row filed here is matched by its [text], which must
+  /// differ between them ("📷 Photo 3a incomplete: 2 of 4 packets"): the
+  /// echo match merges same-text messages from one sender within five
+  /// minutes. Returns the message id the photo store keys the photo by, or
+  /// null when the channel slot is unknown or a photo was filed already
+  /// (nothing new to keep). [notify] false files it quietly, with no
+  /// notification.
   /// [hops], of a received photo: the fewest repeaters any of its packets
   /// came through, 0 when this radio heard the sender's own (Direct, as for
   /// a message); null when unknown. [messageId], of a photo of mine: the id
@@ -6128,6 +6133,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     if (isNew && !isOutgoing && notify) {
       _maybeNotifyChannelMessage(message, channelName: channel.displayName);
     }
+    if (!isNew && ReactionHelper.photoHashOf(packetHash) != null) return null;
     return message.messageId;
   }
 
@@ -17811,13 +17817,27 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       }
     }
 
-    // Repeat/echo by packet hash: one targeted row update via the index.
+    // Repeat/echo by packet hash: one targeted row update via the index. A
+    // received photo's ends with the hash of what it holds, and names the
+    // photo but for when this phone filed it: the same photo filed again,
+    // its rest asked for after the app forgot it, is a copy of its row
+    // however much later (field, 2026-12-31: the next morning it was a
+    // second message).
     final incomingHash = sanitizedMessage.packetHash;
+    final receivedPhoto =
+        !sanitizedMessage.isOutgoing &&
+        ReactionHelper.photoHashOf(incomingHash) != null;
     if (incomingHash != null) {
-      final existing = await _channelMessageStore.findByPacketHash(
+      var existing = await _channelMessageStore.findByPacketHash(
         idKey,
         incomingHash,
       );
+      if (existing == null && receivedPhoto) {
+        existing = await _channelMessageStore.findSamePhoto(
+          idKey,
+          incomingHash,
+        );
+      }
       if (existing != null) {
         await _mergeChannelRepeat(idKey, existing, sanitizedMessage);
         return _notNew;
@@ -17904,8 +17924,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // in-memory pass did — else our own send comes back as a new message.
     // A send of mine is never a copy: the same text sent again is a new
     // message with its own ticks and retries. Counted as a repeat, it showed
-    // the first send ✓✓ with no repeater heard (Martin, 2026-11-25).
+    // the first send ✓✓ with no repeater heard (Martin, 2026-11-25). Nor is
+    // a received photo, matched by what it holds above: another photo under
+    // the same id is a row of its own, though its text is the same.
     if (!processedMessage.isOutgoing &&
+        !receivedPhoto &&
         (!sosTraffic || processedMessage.senderName == _selfName)) {
       final recent = await _channelMessageStore
           .watchChannelMessages(idKey, limit: 80)

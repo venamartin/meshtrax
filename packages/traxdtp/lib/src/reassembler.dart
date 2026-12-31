@@ -513,7 +513,11 @@ class DtpReassembler {
   }
 
   /// Takes back what an earlier run held ([held]), reporting nothing: a
-  /// transfer it already has again is left as it is.
+  /// transfer it already has again is left as it is. Its user takes it back
+  /// before the first packet goes in ([add]), or a late copy of a transfer
+  /// held whole starts it again. The finished ones stay within
+  /// [maxCompletedStreams], and all are forgotten at the end of their
+  /// keeping ([evictExpired]).
   void restore(Iterable<DtpHeld> transfers) {
     for (final transfer in transfers) {
       final key = transfer.key;
@@ -562,6 +566,7 @@ class DtpReassembler {
       }
       _pending[key] = entry;
     }
+    _forgetOldestCompleted();
   }
 
   /// Number of finished transfers remembered for late copies.
@@ -779,10 +784,15 @@ class DtpReassembler {
     return expired;
   }
 
-  /// Records a finished transfer and keeps [_recentlyCompleted] within
-  /// [maxCompletedStreams], oldest first.
+  /// Records a finished transfer.
   void _remember(DtpKey key, DateTime at, _Pending entry) {
     _recentlyCompleted[key] = _Completed(at, entry);
+    _forgetOldestCompleted();
+  }
+
+  /// Keeps [_recentlyCompleted] within [maxCompletedStreams], forgetting the
+  /// oldest first.
+  void _forgetOldestCompleted() {
     while (_recentlyCompleted.length > maxCompletedStreams) {
       DtpKey? oldestKey;
       DateTime? oldest;

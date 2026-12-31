@@ -183,6 +183,7 @@ class DtpMesh {
     required DateTime at,
     bool fromBacklog = false,
   }) {
+    _takeKept();
     final header = layout.read(blob);
     if (header != null && !fromBacklog) {
       _copyHeard(header, channelIndex, at, hops: hops);
@@ -352,7 +353,13 @@ class DtpMesh {
 
   /// Takes back what this radio kept before the app was last closed: its
   /// next transfer's id and the transfers it sent at once, the ones it was
-  /// receiving as their channels become known.
+  /// receiving as their channels become known; one whose channel is no
+  /// longer on the radio is forgotten at the end of its keeping, as the
+  /// reassembler forgets one. Done before each packet or ask heard is
+  /// taken in, besides every sweep: the radio hands over what it heard
+  /// while the app was closed the moment the channels are known, and a late
+  /// copy of a transfer received whole would otherwise start it again
+  /// ([DtpReassembler.restore]).
   void _takeKept() {
     final kept = _kept;
     final radio = connector.selfPublicKeyHex;
@@ -375,21 +382,25 @@ class DtpMesh {
     if (_toRestore.isEmpty || reassembler == null) return;
     final waiting = <Map<String, Object?>>[];
     final held = <DtpHeld>[];
+    final channels = connector.channels;
     for (final json in _toRestore) {
-      final index = connector.channels
+      final index = channels
           .where((c) => c.idKey == json['c'])
           .firstOrNull
           ?.index;
-      final transfer = index == null ? null : _heldFromJson(json, index);
+      final transfer = _heldFromJson(json, index ?? -1);
+      if (transfer == null ||
+          now.difference(transfer.completedAt ?? transfer.firstSeen) >=
+              rules.keepFor) {
+        continue;
+      }
       if (index == null) {
         waiting.add(json);
-      } else if (transfer != null &&
-          now.difference(transfer.completedAt ?? transfer.firstSeen) <
-              rules.keepFor) {
-        held.add(transfer);
-        if (json['an'] case final List<Object?> numbers) {
-          _numbers[transfer.key] = [...numbers.whereType<int>()];
-        }
+        continue;
+      }
+      held.add(transfer);
+      if (json['an'] case final List<Object?> numbers) {
+        _numbers[transfer.key] = [...numbers.whereType<int>()];
       }
     }
     _toRestore = waiting;
@@ -766,6 +777,7 @@ class DtpMesh {
     ChannelRequest request,
     ChannelRequestHeard heard,
   ) {
+    _takeKept();
     final asked = DtpRequest.decode(request.body);
     if (asked == null || _disposed) return;
     final key = DtpKey(
@@ -1172,6 +1184,7 @@ class DtpMesh {
     ChannelRequest request,
     ChannelRequestHeard heard,
   ) {
+    _takeKept();
     final asked = DtpRequest.decode(request.body);
     if (asked != null && heard.live) {
       // Its answer counts in the area's budget, as on every phone that

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
+import 'package:meshtrax/helpers/reaction_helper.dart';
 import 'package:meshtrax/helpers/region_helper.dart';
 import 'package:meshtrax/models/channel_datagram.dart';
 import 'package:meshtrax/models/channel_message.dart';
@@ -1630,6 +1631,100 @@ void main() {
       expect(PhotoMesh.receiving.value, isEmpty);
     });
 
+    // Field, 2026-12-31: a photo came whole in the evening and the app was
+    // closed overnight. Its answers to other phones' asks went meanwhile;
+    // the radio kept three of them, and handed them over the moment the
+    // app was connected again, before what the app kept was taken back.
+    // They started the photo again, with Ask for the rest.
+    test('a photo received whole before the app was closed is known when '
+        'the radio hands over late copies of it at once', () async {
+      final r = await radio((n, index) => true);
+      PhotoMesh.of(r);
+      final photo = buildImageChunks(
+        payload: Uint8List.fromList(List.generate(700, (i) => i * 5)),
+        metadata: const ImageStreamMetadata(rate: ImageCodecRatePoint.ft8),
+        senderPrefix: 0xBEEF,
+        imgId: 0x5c,
+        parity: true,
+      );
+      expect(photo.blobs, hasLength(6), reason: '5 data packets and repair');
+      for (final blob in photo.blobs) {
+        r.handleFrameForTest(_received(blob, 1));
+      }
+      await pumpEventQueue(times: 200);
+      await PhotoMesh.restartForTest();
+
+      // The app starts again: photos listen before the radio is connected.
+      final again = _Radio((n, index) => true)
+        ..initialize(
+          retryService: MessageRetryService(),
+          appSettingsService: settings,
+        );
+      await PhotoMesh.of(again).sweepForTest();
+      again.handleFrameForTest(_selfInfo());
+      await pumpEventQueue(times: 200);
+      again.handleFrameForTest(_channelInfo());
+      await pumpEventQueue(times: 200);
+      again.markChannelsVerifiedForTest();
+      for (final i in [0, 2, 4]) {
+        again.handleFrameForTest(
+          _received(photoPacketAgain(photo.blobs[i], 9), 1),
+        );
+      }
+      await pumpEventQueue(times: 200);
+      expect(PhotoMesh.receiving.value, isEmpty);
+      await PhotoMesh.of(again).sweepForTest();
+      expect(PhotoMesh.receiving.value, isEmpty);
+      final trip = again.channels.firstWhere((c) => c.index == 1);
+      final rows = await again.loadChannelMessagesFor(trip);
+      expect(rows.single.text, '📷 Photo 5c');
+    });
+
+    test('a photo kept for a channel no longer on the radio is forgotten at '
+        'the end of its keeping', () async {
+      final r = await radio((n, index) => true);
+      final now = DateTime.now();
+      Map<String, Object?> kept(int id, Duration ago) {
+        final at = now.subtract(ago).millisecondsSinceEpoch;
+        return {
+          'p': 0xBEEF,
+          'i': id,
+          'c': 'another channel',
+          'n': 1,
+          'b': {'0': base64Encode(List.filled(40, id))},
+          'f': at,
+          'l': at,
+          'x': 1,
+          'd': at,
+        };
+      }
+
+      final file = File('${tmp.path}/photo_packets.json')
+        ..writeAsStringSync(
+          jsonEncode({
+            'radios': {
+              r.selfPublicKeyHex: {
+                'received': [
+                  kept(1, photoKeepFor + const Duration(minutes: 1)),
+                  kept(2, const Duration(hours: 1)),
+                ],
+                'sent': <Object?>[],
+              },
+            },
+          }),
+        );
+      await PhotoMesh.of(r).sweepForTest();
+      // Something to write.
+      r.handleFrameForTest(_received(theirs(0x3a).blobs[0], 1));
+      await PhotoMesh.of(r).sweepForTest();
+      final radios = jsonDecode(file.readAsStringSync())['radios'] as Map;
+      final received = radios[r.selfPublicKeyHex]['received'] as List;
+      expect(received.map((t) => (t['c'], t['i'])), [
+        ('another channel', 2),
+        (r.channels.firstWhere((c) => c.index == 1).idKey, 0x3a),
+      ]);
+    });
+
     // 1.13.0 review: a deleted photo went on answering asks.
     test('a deleted photo answers no ask', () async {
       final r = await radio((n, index) => true);
@@ -1845,6 +1940,89 @@ void main() {
       ask(r, imgId, 0x02, asker: 0x7777); // my own request heard back
       await Future<void>.delayed(const Duration(milliseconds: 600));
       expect(photoPackets(r), hasLength(4));
+    });
+  });
+
+  // Field, 2026-12-31: a photo whose rest was asked for again the next
+  // morning came whole a second time, 12 hours after the first, and was
+  // filed as a second message: a photo's row took copies by its text, and
+  // only within five minutes.
+  group('a photo that comes whole again', () {
+    Uint8List payload(int seed) =>
+        Uint8List.fromList(List.generate(590, (i) => i * seed));
+
+    /// BEEF's photo 5c, of 4 data packets and the repair packet.
+    List<Uint8List> blobs(int seed) => buildImageChunks(
+      payload: payload(seed),
+      metadata: const ImageStreamMetadata(rate: ImageCodecRatePoint.ft8),
+      senderPrefix: 0xBEEF,
+      imgId: 0x5c,
+      parity: true,
+    ).blobs;
+
+    Future<void> hear(_Radio r, List<Uint8List> blobs) async {
+      for (final blob in blobs) {
+        r.handleFrameForTest(_received(blob, 1));
+      }
+      await pumpEventQueue(times: 200);
+    }
+
+    Future<List<ChannelMessage>> photoRows(_Radio r) async => [
+      for (final m in await r.loadChannelMessagesFor(
+        r.channels.firstWhere((c) => c.index == 1),
+      ))
+        if (PhotoMesh.isPhotoMessage(m)) m,
+    ];
+
+    /// The photos the photo store keeps.
+    int kept() => Directory('${tmp.path}/photos').existsSync()
+        ? Directory('${tmp.path}/photos')
+              .listSync()
+              .where((f) => f.path.endsWith('.aeic'))
+              .length
+        : 0;
+
+    test('hours later, is a copy of its row, and nothing more of it is '
+        'kept', () async {
+      final r = await radio((n, index) => true);
+      // Filed as the photo came whole 12 hours ago.
+      final ms = DateTime.now()
+          .subtract(const Duration(hours: 12))
+          .millisecondsSinceEpoch;
+      final hash = ReactionHelper.computePhotoHash(payload(3));
+      final first = await r.ingestPhotoMessage(
+        channelIndex: 1,
+        senderName: 'Node beef',
+        text: '📷 Photo 5c',
+        isOutgoing: false,
+        packetHash: 'photo:beef:${0x5c}:$ms:$hash',
+        messageId: '${ms}_1_2',
+      );
+      final before = kept();
+
+      PhotoMesh.of(r);
+      await hear(r, blobs(3));
+      final rows = await photoRows(r);
+      expect(rows.single.messageId, first);
+      expect(rows.single.repeatCount, 1);
+      expect(kept(), before);
+    });
+
+    test('another photo under the same id is a row of its own, though its '
+        'text is the same', () async {
+      final r = await radio((n, index) => true);
+      PhotoMesh.of(r);
+      await hear(r, blobs(3));
+      await hear(r, blobs(5));
+      final rows = await photoRows(r);
+      expect(rows.map((m) => m.text), ['📷 Photo 5c', '📷 Photo 5c']);
+      expect(rows.map((m) => ReactionHelper.photoHashOf(m.packetHash)), [
+        ReactionHelper.computePhotoHash(payload(3)),
+        ReactionHelper.computePhotoHash(payload(5)),
+      ]);
+      for (final row in rows) {
+        expect(PhotoStore.instance.recordFor(row.messageId), isNotNull);
+      }
     });
   });
 
