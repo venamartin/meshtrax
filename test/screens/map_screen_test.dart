@@ -127,16 +127,28 @@ class _FakeConnector extends MeshCoreConnector {
 
 // The values a real radio reports: frequency in kHz despite the getter's name.
 
-/// A radio whose DMs hold location pins.
+/// A radio whose DMs hold location pins, and its one channel [channelPins].
 class _PinConnector extends _FakeConnector {
-  _PinConnector({required super.nodes, required this.pins});
+  _PinConnector({
+    required super.nodes,
+    required this.pins,
+    this.channelPins = const [],
+  });
 
   final Map<String, List<Message>> pins;
+  final List<ChannelMessage> channelPins;
+  final hike = Channel(index: 1, name: '#hike', psk: Uint8List(16));
 
+  @override
+  List<Channel> get channels => channelPins.isEmpty ? const [] : [hike];
   @override
   Future<Map<String, List<Message>>> loadPossiblePinMessages(
     Iterable<Contact> contacts,
   ) async => pins;
+  @override
+  Future<Map<String, List<ChannelMessage>>> loadPossiblePinChannelMessages(
+    Iterable<Channel> channels,
+  ) async => {hike.idKey: channelPins};
 }
 
 /// A radio whose database is slow to hand over the messages that may hold
@@ -2847,6 +2859,262 @@ void main() {
             .map((o) => o.id)
             .where((id) => id.startsWith('node:'));
     expect(nodes(), ['node:${heard.publicKeyHex}']);
+  });
+
+  // Issue #621: a place's pin leaves the map at its expires=, and with
+  // "Hide pins older than Last Seen Time" ticked, one without leaves with
+  // the Last Seen window. An SOS never leaves by time. The map judges pins
+  // by MapScreen.clock, so nothing here waits in real time.
+  group('pins by time', () {
+    final now = DateTime(2026, 12, 8, 14);
+    var clock = now;
+    setUp(() {
+      clock = now;
+      MapScreen.clock = () => clock;
+    });
+    tearDown(() => MapScreen.clock = DateTime.now);
+
+    final ana = _node('Ana', advTypeChat, 1, 41.82, -71.41);
+    String zoned(Duration fromNow) => ZonedTime.format(now.add(fromNow));
+    const where = '41.800000, -71.400000';
+    String place(String name, [String? field]) =>
+        ['Location: $name', where, ?field].join('\n');
+    Message dm(String text, Duration ago, {bool outgoing = false}) => Message(
+      senderKey: ana.publicKey,
+      text: text,
+      timestamp: now.subtract(ago),
+      isOutgoing: outgoing,
+    );
+    ChannelMessage post(String text, Duration ago, String id) => ChannelMessage(
+      senderKey: null,
+      senderName: 'Bo',
+      text: text,
+      timestamp: now.subtract(ago),
+      isOutgoing: false,
+      status: ChannelMessageStatus.sent,
+      channelIndex: 1,
+      messageId: id,
+    );
+
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    /// The pins drawn, each by the first line of its message; a channel's
+    /// SOS by its message id.
+    Set<String> pins(WidgetTester tester) => {
+      for (final o in overlays(tester).whereType<MapMarker>())
+        if (o.id.startsWith('pin:')) o.id.split('|').last.split('\n').first,
+    };
+
+    AppSettingsService settingsOf(WidgetTester tester) =>
+        tester.element(find.byType(MapScreen)).read<AppSettingsService>();
+
+    testWidgets('the box is right under the Last Seen Time slider, off', (
+      tester,
+    ) async {
+      await pumpMap(tester, _FakeConnector(nodes: const []));
+      await tester.tap(find.byTooltip('Filter Nodes'));
+      await settle(tester);
+      final box = find.widgetWithText(
+        CheckboxListTile,
+        'Hide pins older than Last Seen Time',
+      );
+      final sheet = tester.widget<Column>(
+        find.ancestor(of: box, matching: find.byType(Column)).first,
+      );
+      final slider = sheet.children.indexWhere((w) => w is Slider);
+      expect(slider, isNonNegative);
+      expect(sheet.children[slider + 1], same(tester.widget(box)));
+      final tile = tester.widget<CheckboxListTile>(box);
+      expect(tile.value, isFalse);
+      expect(tile.contentPadding, EdgeInsets.zero, reason: 'as the others');
+
+      await tester.ensureVisible(box);
+      await tester.tap(box);
+      await settle(tester);
+      expect(settingsOf(tester).settings.mapTimeFilterPins, isTrue);
+      expect(tester.widget<CheckboxListTile>(box).value, isTrue);
+    });
+
+    testWidgets('ticked, a pin older than the window leaves, by its at= '
+        'first, else when it was sent; an expires= alone decides; an SOS '
+        'stays', (tester) async {
+      const recent = Duration(minutes: 10);
+      const old = Duration(hours: 3);
+      await pumpMap(
+        tester,
+        _PinConnector(
+          nodes: [ana],
+          pins: {
+            ana.publicKeyHex: [
+              dm(place('Fresh'), recent),
+              dm(place('Old'), old),
+              dm(place('Mine'), old, outgoing: true),
+              dm(
+                place('Soon', 'at=${zoned(const Duration(minutes: -20))}'),
+                old,
+              ),
+              dm(place('Was', 'at=${zoned(-old)}'), recent),
+              dm(
+                place('Lasts', 'expires=${zoned(const Duration(hours: 1))}'),
+                old,
+              ),
+              dm(
+                place('Ended', 'expires=${zoned(const Duration(minutes: -5))}'),
+                recent,
+              ),
+              // An SOS stays whatever an expires= on it says.
+              dm('SOS: Help\n$where\nexpires=${zoned(-old)}', old),
+            ],
+          },
+          channelPins: [
+            post(place('Hut'), old, 'c1'),
+            post(place('Camp'), recent, 'c2'),
+            // Sent at 13:50: its 13:55 had passed when the map opened.
+            post(place('Gate', 'expires=13:55'), recent, 'c3'),
+            post('SOS: Stuck\n$where\nexpires=13:00', old, 'sos1'),
+          ],
+        ),
+      );
+      await settle(tester);
+      final settings = settingsOf(tester);
+      const every = {
+        'Location: Fresh',
+        'Location: Old',
+        'Location: Mine',
+        'Location: Soon',
+        'Location: Was',
+        'Location: Lasts',
+        'SOS: Help',
+        'Location: Hut',
+        'Location: Camp',
+        'sos1',
+      };
+      expect(pins(tester), every, reason: 'only the expired ones are gone');
+
+      await settings.setMapTimeFilterHours(1);
+      await tester.pump();
+      expect(pins(tester), every, reason: 'the slider alone leaves pins be');
+
+      await settings.setMapTimeFilterPins(true);
+      await tester.pump();
+      const recentOnes = {
+        'Location: Fresh',
+        'Location: Soon',
+        'Location: Lasts',
+        'SOS: Help',
+        'Location: Camp',
+        'sos1',
+      };
+      expect(pins(tester), recentOnes);
+
+      await tester.tap(mapButton('Map layers'));
+      await settle(tester);
+      expect(
+        tester
+            .widget<MapLayersSheet>(find.byType(MapLayersSheet))
+            .legendCounts!()
+            .pins,
+        recentOnes.length,
+        reason: 'the legend counts the pins drawn',
+      );
+      await tester.tap(find.byTooltip('Close'));
+      await settle(tester);
+
+      // The slider's smallest step, a quarter of an hour: Soon, placed 20
+      // minutes ago, leaves too.
+      await settings.setMapTimeFilterHours(0.25);
+      await tester.pump();
+      const quarterHour = {
+        'Location: Fresh',
+        'Location: Lasts',
+        'SOS: Help',
+        'Location: Camp',
+        'sos1',
+      };
+      expect(pins(tester), quarterHour);
+
+      await settings.setMapTimeFilterHours(0);
+      await tester.pump();
+      expect(pins(tester), every, reason: 'All time keeps them all');
+    });
+
+    testWidgets('a pin leaves the open map once its expires= has passed', (
+      tester,
+    ) async {
+      const ago = Duration(minutes: 5);
+      await pumpMap(
+        tester,
+        _PinConnector(
+          nodes: [ana],
+          pins: {
+            ana.publicKeyHex: [
+              dm(place('Road', 'expires=14:10'), ago),
+              dm(
+                place(
+                  'Bridge',
+                  'expires=${zoned(const Duration(minutes: 30))}',
+                ),
+                ago,
+              ),
+              dm(place('Camp'), ago),
+            ],
+          },
+        ),
+      );
+      await settle(tester);
+      expect(pins(tester), {
+        'Location: Road',
+        'Location: Bridge',
+        'Location: Camp',
+      });
+
+      // Past its time the pin stays until the map's own timer, a second
+      // past it, redraws the map.
+      clock = now.add(const Duration(minutes: 10, seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(pins(tester), contains('Location: Road'));
+      await tester.pump(const Duration(minutes: 10));
+      expect(pins(tester), {'Location: Bridge', 'Location: Camp'});
+
+      clock = now.add(const Duration(minutes: 30, seconds: 1));
+      await tester.pump(const Duration(minutes: 20));
+      expect(pins(tester), {'Location: Camp'});
+    });
+
+    testWidgets('an expires= gone, unreadable or years off redraws the map '
+        'at most once a day', (tester) async {
+      const ago = Duration(minutes: 5);
+      await pumpMap(
+        tester,
+        _PinConnector(
+          nodes: [ana],
+          pins: {
+            ana.publicKeyHex: [
+              dm(
+                place('Ended', 'expires=${zoned(const Duration(minutes: -1))}'),
+                ago,
+              ),
+              dm(place('Someday', 'expires=soon'), ago),
+              dm(place('Far', 'expires=2099-01-01'), ago),
+            ],
+          },
+        ),
+      );
+      await settle(tester);
+      expect(pins(tester), {'Location: Someday', 'Location: Far'});
+
+      AppMap map() => tester.widget<AppMap>(find.byType(AppMap));
+      final drawn = map();
+      await tester.pump(const Duration(hours: 23));
+      expect(map(), same(drawn), reason: 'no redraw within the day');
+      await tester.pump(const Duration(hours: 1));
+      expect(map(), isNot(same(drawn)), reason: 'a day on, it looks again');
+      expect(pins(tester), {'Location: Someday', 'Location: Far'});
+    });
   });
 
   testWidgets('the layers Charts tile, not downloaded, opens the Charts tab', (

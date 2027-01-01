@@ -3348,6 +3348,10 @@ class AppLocalizationsSl extends AppLocalizations {
   String get map_lastSeenTime => 'Datum zadnjega vpogleda';
 
   @override
+  String get map_timeFilterPins =>
+      'Skrij žebljičke, starejše od »Datum zadnjega vpogleda«';
+
+  @override
   String get map_sharedPin => 'Deljeno naslovno geslo';
 
   @override

@@ -3304,6 +3304,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get map_lastSeenTime => 'Senaste Visats Tid';
 
   @override
+  String get map_timeFilterPins => 'Dölj nålar äldre än ”Senaste Visats Tid”';
+
+  @override
   String get map_sharedPin => 'Delad PIN';
 
   @override

@@ -1070,6 +1070,7 @@
   "map_showDiscoveryContacts": "Megjelenítse a Discovery-nál elérhet kontaktokat",
   "map_guessedLocation": "Tippolt hely",
   "map_lastSeenTime": "Utoljára megjelent idő",
+  "map_timeFilterPins": "Az „Utoljára megjelent idő”-nél régebbi jelölők elrejtése",
   "map_sharedPin": "Gemeinsames PIN-kód",
   "map_joinRoom": "Csatlakozás a szobához",
   "map_manageRepeater": "Ellenőriző eszköz kezelése",

@@ -246,11 +246,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     if (pending != null && !at.isBefore(pending)) return;
     _clockTimer?.cancel();
     _clockAt = at;
-    // A second late, so the moment has surely passed; at most a day, since
-    // a web timer past ~24.8 days fires at once.
-    var wait = at.difference(DateTime.now()) + const Duration(seconds: 1);
-    if (wait > const Duration(days: 1)) wait = const Duration(days: 1);
-    _clockTimer = Timer(wait, () {
+    _clockTimer = Timer(DateTimeHelper.waitFor(at), () {
       _clockAt = null;
       if (mounted) setState(() => _clockTick++);
     });

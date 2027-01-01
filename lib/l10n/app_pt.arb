@@ -922,6 +922,7 @@
   "map_filterByKeyPrefix": "Filtrar por prefixo-chave",
   "map_publicKeyPrefix": "Prefixo de chave pública",
   "map_lastSeenTime": "Último Tempo de Visualização",
+  "map_timeFilterPins": "Ocultar marcadores mais antigos que “Último Tempo de Visualização”",
   "map_sharedPin": "Pin compartilhado",
   "map_joinRoom": "Junte-se à Sala",
   "map_manageRepeater": "Gerenciar Repetidor",

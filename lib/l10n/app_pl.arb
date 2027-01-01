@@ -932,6 +932,7 @@
   "map_filterByKeyPrefix": "Filtruj po prefiksie klucza",
   "map_publicKeyPrefix": "Prefiks klucza publicznego",
   "map_lastSeenTime": "Ostatni raz widziany",
+  "map_timeFilterPins": "Ukryj pinezki starsze niż „Ostatni raz widziany”",
   "map_sharedPin": "Udostępniona pinezka",
   "map_joinRoom": "Dołącz do pokoju",
   "map_manageRepeater": "Zarządzaj przekaźnikiem",

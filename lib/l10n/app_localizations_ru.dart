@@ -3374,6 +3374,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get map_lastSeenTime => 'Время последнего появления';
 
   @override
+  String get map_timeFilterPins =>
+      'Скрывать метки старше, чем «Время последнего появления»';
+
+  @override
   String get map_sharedPin => 'Общая метка';
 
   @override

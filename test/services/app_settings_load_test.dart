@@ -118,4 +118,15 @@ void main() {
     expect(service.settings.pathGraphEnabled, isTrue);
     expect(service.settings.maxMessageRetries, 5);
   });
+
+  test("the map's Hide pins older than Last Seen Time is saved", () async {
+    final service = await load({});
+    await service.loadSettings();
+    await service.setMapTimeFilterPins(true);
+    expect(service.settings.mapTimeFilterPins, isTrue);
+
+    final later = AppSettingsService();
+    await later.loadSettings();
+    expect(later.settings.mapTimeFilterPins, isTrue);
+  });
 }

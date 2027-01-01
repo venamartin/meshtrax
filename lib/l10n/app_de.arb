@@ -922,6 +922,7 @@
   "map_filterByKeyPrefix": "Filter nach Schlüsselpräfix",
   "map_publicKeyPrefix": "Schlüsselpräfix",
   "map_lastSeenTime": "Letzte Sichtung",
+  "map_timeFilterPins": "Pins älter als „Letzte Sichtung“ ausblenden",
   "map_sharedPin": "Gemeinsames Passwort",
   "map_joinRoom": "Beitreten Sie dem Raum",
   "map_manageRepeater": "Repeater verwalten",

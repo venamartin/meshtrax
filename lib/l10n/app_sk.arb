@@ -922,6 +922,7 @@
   "map_filterByKeyPrefix": "Filtrovať podľa predponového kľúča",
   "map_publicKeyPrefix": "Prefix verejného kľúča",
   "map_lastSeenTime": "Posledný čas sledovania",
+  "map_timeFilterPins": "Skryť špendlíky staršie ako „Posledný čas sledovania“",
   "map_sharedPin": "Zdieľaný PIN",
   "map_joinRoom": "Pripojiť miestnosť",
   "map_manageRepeater": "Spravovať Opakovanie",

@@ -1070,6 +1070,7 @@
   "map_showDiscoveryContacts": "Discovery社の連絡先を表示する",
   "map_guessedLocation": "推測された場所",
   "map_lastSeenTime": "最後に確認された時間",
+  "map_timeFilterPins": "「最後に確認された時間」より古いピンを隠す",
   "map_sharedPin": "共有パスワード",
   "map_joinRoom": "部屋に参加する",
   "map_manageRepeater": "リピーターの管理",

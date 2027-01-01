@@ -409,7 +409,10 @@ field
        pins a room's notice until then and greys it out afterwards. A time
        may carry its offset from UTC, as `at=` does
        (`expires=2026-11-18 16:45-06:00`); MeshTrax shows it in the
-       reader's own time and sends it back in the phone's own offset.
+       reader's own time and sends it back in the phone's own offset. A
+       time alone (`expires=18:30`, `6:30pm`, `6pm`) is the first such
+       time after the notice was sent, in the reader's own time unless it
+       carries an offset (`18:30-07:00`).
      - `wx=`, `id=`, `act=` and `src=` on a `Notice` or `Alert`: see
        [Weather alerts and reports](#weather-alerts-and-reports).
      - `alt=`, `hdg=` and `spd=` on a `Location`: the sender's altitude,
@@ -431,6 +434,17 @@ field
        sends no `at=`, as every message carries the time it was sent. A
        value it can't read is shown as sent. This is the zone-in-the-time
        shape the weather proposal uses for `expires=`.
+     - `expires=` on a `Location`: when the place stops applying, in the
+       shapes it takes on a `Notice`; a time alone is the first such time
+       after the place's `at=`, or after the message was sent when it has
+       none. The pin leaves MeshTrax's map then, whatever the map's Last
+       Seen filter says, and one already past when the message arrives
+       puts no pin there. A place without one follows that filter when
+       "Hide pins older than Last Seen Time" is ticked under it: its pin
+       is hidden when its `at=`, or else the time it was sent, is before
+       the window. An SOS pin never leaves by time. MeshTrax reads
+       `expires=` on a `Location` and shows it as sent, but sends none; a
+       value it can't read is no expiry.
    - **Free text**: anything else. The first free-text field is the title or
      label, the second the detail (the place of an event, a note on a
      location), the rest are extra lines.

@@ -132,6 +132,10 @@ class MapScreen extends StatefulWidget {
   /// Where picking starts, pinned.
   final LatLng? pickAround;
 
+  /// The time shared pins are judged by; tests set it.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
   const MapScreen({
     super.key,
     this.focus,
@@ -627,6 +631,7 @@ class _MapScreenState extends State<MapScreen> {
       _viewState.setMapCamera(_viewState.mapCamera!);
     }
     _placesTimer?.cancel();
+    _expiryTimer?.cancel();
     _connector.removeSelfPositionViewer();
     unawaited(_channelLatest?.cancel());
     _mapController.dispose();
@@ -911,11 +916,14 @@ class _MapScreenState extends State<MapScreen> {
 
         final pin = _pin;
         _refreshDirectMarkersIfChanged(connector);
-        // An SOS shows whatever the marker filter says, until removed.
+        final pinsNow = MapScreen.clock();
+        // An SOS shows whatever the marker filter says, until removed; a
+        // place for as long as [_pinShown] says.
         final sharedMarkers = _channelMarkers
             .where(
               (marker) =>
                   (settings.mapShowMarkers || marker.isSos) &&
+                  _pinShown(marker, settings, pinsNow) &&
                   !_hiddenMarkerIds.contains(marker.id) &&
                   !_removedMarkerIds.contains(marker.id),
             )
@@ -925,10 +933,9 @@ class _MapScreenState extends State<MapScreen> {
         final now = DateTime.now();
         final filteredByTime = settings.mapTimeFilterHours == 0
             ? contacts
-            : contacts.where((c) {
-                final minutes = now.difference(c.lastSeen).inMinutes;
-                return minutes <= settings.mapTimeFilterHours * 60;
-              }).toList();
+            : contacts
+                  .where((c) => _withinLastSeen(settings, c.lastSeen, now))
+                  .toList();
 
         // Filter by key prefix
         final keyPrefix = settings.mapKeyPrefix.trim();
@@ -2316,6 +2323,25 @@ class _MapScreenState extends State<MapScreen> {
       settings.mapShowMarkers ||
       settings.mapShowGuessedLocations;
 
+  /// Whether [t], when a node was last heard or a pin's place was, is in
+  /// the Last Seen window at [now]. Everything is at All time.
+  static bool _withinLastSeen(AppSettings settings, DateTime t, DateTime now) =>
+      settings.mapTimeFilterHours == 0 ||
+      now.difference(t).inMinutes <= settings.mapTimeFilterHours * 60;
+
+  /// Whether a shared pin is on the map at [now]. An SOS always is. A
+  /// place with an `expires=` is until then, whatever the Last Seen filter
+  /// says. One without is, when pins follow that filter, while its `at=`,
+  /// or else the time it was sent, is in the window.
+  static bool _pinShown(_SharedMarker pin, AppSettings settings, DateTime now) {
+    if (pin.isSos) return true;
+    if (pin.expires case final end?) return end.isAfter(now);
+    final t = pin.at ?? pin.sentAt;
+    return !settings.mapTimeFilterPins ||
+        t == null ||
+        _withinLastSeen(settings, t, now);
+  }
+
   /// The node filters, a tap away while nodes are on the map; the layers
   /// sheet has the same button. It fades in full screen with the others.
   Widget _filterButton(AppSettingsService settingsService) {
@@ -2391,6 +2417,7 @@ class _MapScreenState extends State<MapScreen> {
           message.text,
           outgoing: message.isOutgoing,
           fromName: fromName,
+          sentAt: message.timestamp,
         );
         if (payload == null) continue;
         final id = _buildMarkerId(
@@ -2409,6 +2436,8 @@ class _MapScreenState extends State<MapScreen> {
             isChannel: false,
             isPublicChannel: false,
             sentAt: message.timestamp,
+            at: payload.at,
+            expires: payload.expires,
           ),
         );
       }
@@ -2417,6 +2446,35 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   List<_SharedMarker> _channelMarkers = const [];
+
+  /// Redraws the map once the soonest `expires=` still ahead has passed,
+  /// so that pin leaves.
+  Timer? _expiryTimer;
+
+  /// Sets [_expiryTimer] for the pins as they are now: after each marker
+  /// refresh, and after each redraw it brings. Only a time still ahead
+  /// counts, and each wait is over a second, whatever the messages say.
+  void _wakeAtNextExpiry() {
+    _expiryTimer?.cancel();
+    _expiryTimer = null;
+    final now = MapScreen.clock();
+    DateTime? next;
+    for (final marker in _channelMarkers) {
+      final end = marker.expires;
+      if (end != null &&
+          end.isAfter(now) &&
+          (next == null || end.isBefore(next))) {
+        next = end;
+      }
+    }
+    if (next == null) return;
+    _expiryTimer = Timer(DateTimeHelper.waitFor(next, now: now), () {
+      if (!mounted) return;
+      setState(() {});
+      _wakeAtNextExpiry();
+    });
+  }
+
   bool _refreshingChannelMarkers = false;
   bool _refreshAgain = false;
 
@@ -2456,6 +2514,7 @@ class _MapScreenState extends State<MapScreen> {
             message.text,
             outgoing: message.isOutgoing,
             fromName: message.senderName,
+            sentAt: message.timestamp,
           );
           if (payload == null) continue;
           // An SOS keeps its id as its repeats move it, so a removed one
@@ -2480,6 +2539,8 @@ class _MapScreenState extends State<MapScreen> {
               isChannel: true,
               isPublicChannel: isPublic,
               sentAt: message.timestamp,
+              at: payload.at,
+              expires: payload.expires,
               updatedAt: message.sosUpdatedAt,
               cancelledAt: message.sosCancelledAt,
             ),
@@ -2494,6 +2555,7 @@ class _MapScreenState extends State<MapScreen> {
       if (newIds.length != oldIds.length || !newIds.containsAll(oldIds)) {
         setState(() => _channelMarkers = markers);
       }
+      _wakeAtNextExpiry();
     } finally {
       _refreshingChannelMarkers = false;
     }
@@ -2505,11 +2567,14 @@ class _MapScreenState extends State<MapScreen> {
 
   /// Location and SOS messages become shared markers. Events and notices
   /// carry no pin of their own. A sender's own position is named as the
-  /// chat card names it: "My location" or "{fromName}'s location".
+  /// chat card names it: "My location" or "{fromName}'s location". A
+  /// place keeps its `at=` and, for a copy sent at [sentAt], its
+  /// `expires=`.
   _MarkerPayload? _parseMarkerText(
     String text, {
     required bool outgoing,
     required String fromName,
+    required DateTime sentAt,
   }) {
     final parsed = StructuredMessage.parse(text);
     final (LatLng position, String label, String flags) = switch (parsed) {
@@ -2532,10 +2597,13 @@ class _MapScreenState extends State<MapScreen> {
       _ => (const LatLng(0, 0), '', ''),
     };
     if (flags.isEmpty) return null;
+    final place = parsed is LocationMessage ? parsed : null;
     return _MarkerPayload(
       position: position,
       label: label.isEmpty ? context.l10n.map_sharedPin : label,
       flags: flags,
+      at: place?.at,
+      expires: place?.expiresFor(sentAt),
     );
   }
 
@@ -5243,6 +5311,14 @@ class _MapScreenState extends State<MapScreen> {
                       service.setMapTimeFilterHours(hours);
                     },
                   ),
+                  CheckboxListTile(
+                    title: Text(context.l10n.map_timeFilterPins),
+                    value: settings.mapTimeFilterPins,
+                    onChanged: (value) {
+                      service.setMapTimeFilterPins(value ?? false);
+                    },
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ],
               );
             },
@@ -5751,11 +5827,15 @@ class _MarkerPayload {
   final LatLng position;
   final String label;
   final String flags;
+  final DateTime? at;
+  final DateTime? expires;
 
   _MarkerPayload({
     required this.position,
     required this.label,
     required this.flags,
+    this.at,
+    this.expires,
   });
 }
 
@@ -5804,6 +5884,11 @@ class _SharedMarker {
   final bool isPublicChannel;
   final DateTime? sentAt;
 
+  /// A place: when the sender was there, or will be ([LocationMessage.at]),
+  /// and when it stops applying ([LocationMessage.expiresFor]).
+  final DateTime? at;
+  final DateTime? expires;
+
   /// An SOS: its latest repeat, and its cancel.
   final DateTime? updatedAt;
   final DateTime? cancelledAt;
@@ -5818,6 +5903,8 @@ class _SharedMarker {
     required this.isChannel,
     required this.isPublicChannel,
     this.sentAt,
+    this.at,
+    this.expires,
     this.updatedAt,
     this.cancelledAt,
   });

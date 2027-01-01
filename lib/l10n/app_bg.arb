@@ -922,6 +922,7 @@
   "map_filterByKeyPrefix": "Филтрирайте по префикс на ключ",
   "map_publicKeyPrefix": "Префикс на публичен ключ",
   "map_lastSeenTime": "Последна видяна дата",
+  "map_timeFilterPins": "Скриване на маркерите, по-стари от „Последна видяна дата“",
   "map_sharedPin": "Споделено копие",
   "map_joinRoom": "Присъедини се към стаята",
   "map_manageRepeater": "Управление на Повтарящ се Елемент",

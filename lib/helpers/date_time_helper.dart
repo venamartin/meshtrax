@@ -137,6 +137,16 @@ class DateTimeHelper {
     return t.subtract(shift).toLocal();
   }
 
+  /// How long a timer for [at] waits, from [now] (this moment when left
+  /// out): until a second after it, so [at] has surely passed when it
+  /// fires, and a day at most, since a web timer past ~24.8 days fires at
+  /// once. A timer cut short by the day must look again when it fires.
+  static Duration waitFor(DateTime at, {DateTime? now}) {
+    final wait =
+        at.difference(now ?? DateTime.now()) + const Duration(seconds: 1);
+    return wait > const Duration(days: 1) ? const Duration(days: 1) : wait;
+  }
+
   /// "11/3/2026" or "03/11/2026".
   static String date(BuildContext context, DateTime t) =>
       _format(context, 'yMd').format(t);

@@ -255,6 +255,110 @@ void main() {
     });
   });
 
+  // Issue #621: a place can stop applying, as a notice does; its pin then
+  // leaves the map. Times are built in this phone's time, or compared as
+  // moments, so any time zone reads them the same.
+  group('Location: expires=', () {
+    LocationMessage parse(String fields) =>
+        StructuredMessage.parse('Location: Road closed\n$graz\n$fields')!
+            as LocationMessage;
+    final sent = DateTime(2026, 12, 8, 9);
+
+    test("a notice's shapes, as moments", () {
+      expect(
+        parse('expires=2026-12-08 18:30-08:00').expiresFor(sent)!.toUtc(),
+        DateTime.utc(2026, 12, 9, 2, 30),
+      );
+      expect(
+        parse('expires=2026-12-08T18:30Z').expiresFor(sent)!.toUtc(),
+        DateTime.utc(2026, 12, 8, 18, 30),
+      );
+      final zoned = DateTime(2026, 12, 8, 16, 45);
+      expect(
+        parse('expires=${ZonedTime.format(zoned)}').expiresFor(sent),
+        zoned,
+      );
+      expect(
+        parse('expires=2026-12-08 18:30').expiresFor(sent),
+        DateTime(2026, 12, 8, 18, 30),
+      );
+      // A date alone lasts to the end of that day.
+      expect(
+        parse('expires=2026-12-08').expiresFor(sent),
+        DateTime(2026, 12, 9),
+      );
+    });
+
+    test('a time alone: the first such time after it was sent', () {
+      for (final (raw, expected) in [
+        ('18:30', DateTime(2026, 12, 8, 18, 30)),
+        ('6pm', DateTime(2026, 12, 8, 18)),
+        ('6:30 p.m.', DateTime(2026, 12, 8, 18, 30)),
+        ('9:00', DateTime(2026, 12, 9, 9)),
+        ('7:05am', DateTime(2026, 12, 9, 7, 5)),
+      ]) {
+        expect(parse('expires=$raw').expiresFor(sent), expected, reason: raw);
+      }
+      // With its offset: 18:30 where it was sent at 09:00.
+      expect(
+        parse('expires=18:30-08:00')
+            .expiresFor(DateTime.utc(2026, 12, 8, 17))!
+            .toUtc(),
+        DateTime.utc(2026, 12, 9, 2, 30),
+      );
+    });
+
+    test("a time alone after the place's own at= when it has one", () {
+      final at = DateTime(2026, 12, 8, 20);
+      final loc = parse('at=${ZonedTime.format(at)}\nexpires=18:30');
+      expect(loc.expiresFor(sent), DateTime(2026, 12, 9, 18, 30));
+      expect(
+        parse('expires=18:30').expiresFor(sent),
+        DateTime(2026, 12, 8, 18, 30),
+        reason: 'without at=, after it was sent',
+      );
+    });
+
+    test('one before at= still decides', () {
+      final at = DateTime(2026, 12, 8, 20);
+      expect(
+        parse('at=${ZonedTime.format(at)}\nexpires=2026-12-08 12:00')
+            .expiresFor(sent),
+        DateTime(2026, 12, 8, 12),
+      );
+    });
+
+    test("none, or one it can't read: no expiry, and the line as sent", () {
+      expect(parse('at=2026-12-08 14:30Z').expiresFor(sent), isNull);
+      for (final raw in [
+        'soon',
+        '',
+        '25:00',
+        '2026-02-30',
+        '2026-12-08 14:00-16:00',
+        '18:30-20:00',
+      ]) {
+        final loc = parse('expires=$raw');
+        expect(loc.expiresFor(sent), isNull, reason: raw);
+        expect(loc.extensions, {'expires': raw}, reason: raw);
+      }
+    });
+
+    test('the card and the wire keep it as sent; MeshTrax writes none', () {
+      const wire = 'Location: Road closed\n$graz\nexpires=18:30';
+      final loc = StructuredMessage.parse(wire)! as LocationMessage;
+      expect(loc.extensions, {'expires': '18:30'});
+      expect(loc.toWire(), wire);
+      expect(
+        const LocationMessage(
+          position: LatLng(47.070123, 15.440123),
+          label: 'Road closed',
+        ).toWire(),
+        isNot(contains('expires=')),
+      );
+    });
+  });
+
   // Martin, 2026-11-26: My location can also send heading, speed and
   // altitude, as short key=value lines, metric on the air.
   group('Location: heading, speed and altitude', () {

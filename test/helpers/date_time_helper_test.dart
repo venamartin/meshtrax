@@ -143,4 +143,29 @@ void main() {
         'en_US.UTF-8');
     expect(DateTimeHelper.linuxFormats({}), isNull);
   });
+
+  // The one wait the chats, the pinned bar and the map's pins share.
+  test('a timer waits until a second after the moment, a day at most', () {
+    final now = DateTime(2026, 12, 8, 14);
+    Duration waitFor(Duration ahead) =>
+        DateTimeHelper.waitFor(now.add(ahead), now: now);
+    expect(
+      waitFor(const Duration(minutes: 10)),
+      const Duration(minutes: 10, seconds: 1),
+    );
+    expect(waitFor(Duration.zero), const Duration(seconds: 1));
+    expect(
+      waitFor(const Duration(hours: 23, minutes: 59, seconds: 59)),
+      const Duration(days: 1),
+    );
+    expect(waitFor(const Duration(days: 400)), const Duration(days: 1));
+    // Moments compare as moments, in UTC or this phone's time.
+    expect(
+      DateTimeHelper.waitFor(
+        now.toUtc().add(const Duration(hours: 1)),
+        now: now,
+      ),
+      const Duration(hours: 1, seconds: 1),
+    );
+  });
 }

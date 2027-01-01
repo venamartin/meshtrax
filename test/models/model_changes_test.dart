@@ -346,4 +346,28 @@ void main() {
       },
     );
   });
+
+  // Issue #621: "Hide pins older than Last Seen Time", under the map
+  // filter's slider.
+  group('AppSettings — mapTimeFilterPins', () {
+    test('off for a new install, an older one and a file without the key', () {
+      expect(AppSettings().mapTimeFilterPins, isFalse);
+      expect(AppSettings.olderInstall().mapTimeFilterPins, isFalse);
+      expect(AppSettings.fromJson({}).mapTimeFilterPins, isFalse);
+    });
+
+    test('round-trips through JSON and survives other changes', () {
+      final json = AppSettings().copyWith(mapTimeFilterPins: true).toJson();
+      expect(json['map_time_filter_pins'], isTrue);
+      final back = AppSettings.fromJson(json);
+      expect(back.mapTimeFilterPins, isTrue);
+      expect(back.copyWith(mapTimeFilterHours: 2).mapTimeFilterPins, isTrue);
+      expect(
+        back
+            .copyWith(mapTimeFilterPins: false)
+            .toJson()['map_time_filter_pins'],
+        isFalse,
+      );
+    });
+  });
 }

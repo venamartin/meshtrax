@@ -922,6 +922,7 @@
   "map_filterByKeyPrefix": "Filtrera efter nyckelprefix",
   "map_publicKeyPrefix": "Allmänt nyckelprästegenskap",
   "map_lastSeenTime": "Senaste Visats Tid",
+  "map_timeFilterPins": "Dölj nålar äldre än ”Senaste Visats Tid”",
   "map_sharedPin": "Delad PIN",
   "map_joinRoom": "Gå med i rum",
   "map_manageRepeater": "Hantera Upprepare",

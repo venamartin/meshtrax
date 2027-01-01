@@ -922,6 +922,7 @@
   "map_filterByKeyPrefix": "Filtrer par préfixe de clé",
   "map_publicKeyPrefix": "Préfixe de clé publique",
   "map_lastSeenTime": "Dernière fois vu",
+  "map_timeFilterPins": "Masquer les épingles plus anciennes que « Dernière fois vu »",
   "map_sharedPin": "Clé partagée",
   "map_joinRoom": "Rejoindre le room server",
   "map_manageRepeater": "Gérer le répéteur",
