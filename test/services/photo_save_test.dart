@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshtrax/services/photo_save.dart';
@@ -44,6 +45,23 @@ void main() {
       expect(red(side ~/ 2, side ~/ 2), grey, reason: 'the middle untouched');
       expect(red(side - 2, 2), grey, reason: 'the top-right untouched');
       expect(Uint8List.fromList(png).isNotEmpty, isTrue);
+    });
+  });
+
+  testWidgets('the footprint file is no taller than a phone draws it', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final data = await rootBundle.load(PhotoFootprintMark.asset);
+      final buffer = await ui.ImmutableBuffer.fromUint8List(
+        data.buffer.asUint8List(),
+      );
+      final file = await ui.ImageDescriptor.encoded(buffer);
+      // About the most a phone draws it (6x zoom on a foldable's inner
+      // screen); it is decoded whole wherever it's drawn.
+      expect(file.height, lessThanOrEqualTo(800));
+      file.dispose();
+      buffer.dispose();
     });
   });
 }
