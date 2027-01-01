@@ -5849,6 +5849,42 @@ abstract class AppLocalizations {
   /// **'Login'**
   String get login_login;
 
+  /// No description provided for @request_tryLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Logging in {route}, try {current} of {max}'**
+  String request_tryLogin(String route, int current, int max);
+
+  /// No description provided for @request_tryAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking {route}, try {current} of {max}'**
+  String request_tryAsk(String route, int current, int max);
+
+  /// No description provided for @request_routeDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'direct'**
+  String get request_routeDirect;
+
+  /// No description provided for @request_routeFlood.
+  ///
+  /// In en, this message translates to:
+  /// **'by flood'**
+  String get request_routeFlood;
+
+  /// No description provided for @request_routeVia.
+  ///
+  /// In en, this message translates to:
+  /// **'via {path}'**
+  String request_routeVia(String path);
+
+  /// No description provided for @request_noAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer after {max} tries'**
+  String request_noAnswer(int max);
+
   /// No description provided for @login_attempt.
   ///
   /// In en, this message translates to:

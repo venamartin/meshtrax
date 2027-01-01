@@ -8,6 +8,7 @@ import '../models/contact.dart';
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../services/app_settings_service.dart';
+import '../widgets/request_status_line.dart';
 import '../services/repeater_command_service.dart';
 import '../utils/battery_utils.dart';
 import '../widgets/routing_dialog.dart';
@@ -35,6 +36,7 @@ class _RepeaterStatusScreenState extends State<RepeaterStatusScreen> {
       _statusPayloadOffset + _statusStatsSize;
 
   bool _isLoading = false;
+  RequestProgress? _status;
   StreamSubscription<Uint8List>? _frameSubscription;
   RepeaterCommandService? _commandService;
   DateTime? _statusRequestedAt;
@@ -271,6 +273,7 @@ class _RepeaterStatusScreenState extends State<RepeaterStatusScreen> {
 
     setState(() {
       _isLoading = true;
+      _status = null;
       _statusRequestedAt = DateTime.now();
       _batteryMv = null;
       _uptimeSecs = null;
@@ -297,13 +300,23 @@ class _RepeaterStatusScreenState extends State<RepeaterStatusScreen> {
       // Retries, per-attempt escalation, timeout-model training and path
       // stats all live in the service — this used to be one frame and one
       // timer, which turned every ~5%-loss packet into a red banner.
-      final frame = await _commandService!.sendStatusRequest(repeater);
+      final frame = await _commandService!.sendStatusRequest(
+        repeater,
+        onAttempt: (attempt, attempts, route, wait) {
+          if (!mounted) return;
+          setState(() =>
+              _status = RequestProgress.asking(attempt, attempts, route, wait));
+        },
+      );
       if (!mounted) return;
+      _status = null;
       _handleStatusResponse(frame);
     } on TimeoutException {
       if (mounted) {
         setState(() {
           _isLoading = false;
+          _status = const RequestProgress.noAnswer(
+              RepeaterCommandService.maxBinaryRequestAttempts);
         });
         showDismissibleSnackBar(
           context,
@@ -315,6 +328,7 @@ class _RepeaterStatusScreenState extends State<RepeaterStatusScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
+          _status = null;
         });
 
         showDismissibleSnackBar(
@@ -376,6 +390,7 @@ class _RepeaterStatusScreenState extends State<RepeaterStatusScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (_status != null) RequestStatusLine(_status!, widget.repeater),
               _buildSystemInfoCard(),
               const SizedBox(height: 16),
               _buildRadioStatsCard(),

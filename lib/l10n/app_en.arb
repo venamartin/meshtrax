@@ -1727,6 +1727,16 @@
   "login_repeaterDescription": "Enter the repeater password for guest or admin access.",
   "login_roomDescription": "Enter the room password for guest or admin access.",
   "login_login": "Login",
+  "request_tryLogin": "Logging in {route}, try {current} of {max}",
+  "@request_tryLogin": {"placeholders": {"route": {"type": "String"}, "current": {"type": "int"}, "max": {"type": "int"}}},
+  "request_tryAsk": "Asking {route}, try {current} of {max}",
+  "@request_tryAsk": {"placeholders": {"route": {"type": "String"}, "current": {"type": "int"}, "max": {"type": "int"}}},
+  "request_routeDirect": "direct",
+  "request_routeFlood": "by flood",
+  "request_routeVia": "via {path}",
+  "@request_routeVia": {"placeholders": {"path": {"type": "String"}}},
+  "request_noAnswer": "No answer after {max} tries",
+  "@request_noAnswer": {"placeholders": {"max": {"type": "int"}}},
   "login_attempt": "Attempt {current}/{max}",
   "@login_attempt": {
     "placeholders": {
