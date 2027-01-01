@@ -16,6 +16,7 @@ import '../view/overlays.dart';
 import '../packs/attribution.dart';
 import 'composite_pmtiles_provider.dart';
 import 'gap_fill_provider.dart';
+import 'map_memory_on_hide.dart';
 import 'sprite_sheets.dart';
 
 /// Renders a resolved style with flutter_map + flutter_map_vector_tiles.
@@ -203,10 +204,12 @@ class _FlutterMapRendererState extends State<FlutterMapRenderer>
       setState(() {
         _providers = tileProviders;
         _local = providers;
-        _vectorLayer = vt.VectorTileLayer(
-          theme: theme,
-          tileProviders: tileProviders,
-          sprites: sprites,
+        _vectorLayer = MapMemoryOnHide(
+          child: vt.VectorTileLayer(
+            theme: theme,
+            tileProviders: tileProviders,
+            sprites: sprites,
+          ),
         );
         _error = null;
       });
