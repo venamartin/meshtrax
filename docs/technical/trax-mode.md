@@ -342,5 +342,5 @@ These are ideas from the closed plans, kept for later. None of them is decided.
 - **The phone's GPS** as an opt-in local fallback for your own dot, Route here's start and your track. It would never be sent.
 - **A recorder:** start and stop, no cap, and a list of tracks. Today the track exists only in TRAX mode, for the trail.
 - **SOS:** a full-screen SOS alarm, and Beep their radio.
-- **A Leave action** on the Android foreground notification. The service has no channel from its isolate to the app yet, so tapping the notification opens the app.
+- **A Leave action** on the Android foreground notification. The package hands a notification button only to a Dart task in the service, and the service runs none (one costs about 54 MB), so tapping the notification opens the app.
 - **Saved routes:** planned again as Trex in [Trex: plan](trex-plan.md) (2026-12-04), which takes over from the closed #242.
