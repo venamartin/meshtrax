@@ -113,6 +113,15 @@ controller.fitPoints(points, maxZoom: 15);
 - **Sharpness:** tile bitmaps are drawn at twice the screen density, capped
   at 4, so lines stay crisp between whole zoom levels. `tileResolution`
   overrides it on memory-constrained devices.
+- **Memory while the app is hidden** (`MapMemoryOnHide`; inactive alone,
+  such as the notification shade or a dialog, frees nothing):
+  - With a map mounted, its finished tile bitmaps go at once. The map
+    throws them away when the app comes back anyway, and redraws them from
+    its decoded tiles, which stay.
+  - With no map mounted, all map memory goes once the app has been hidden
+    for 5 minutes. The next map draws its tiles afresh.
+  - Flutter's image cache (avatars, photos) stays. `releaseMapMemory()`
+    frees it too, with the map memory.
 - **Hooks:**
   - `OfflineMapController` is a `ChangeNotifier`: camera, visible bounds,
     ready state.
