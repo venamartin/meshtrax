@@ -73,6 +73,15 @@
         <meta-data
             android:name="com.meshtrax.notification.icon"
             android:resource="@drawable/ic_notification" />
+        <!-- HCPP off, as on Flutter's stable channel. An SDK checked out at a
+             tag counts as master, where the build turns HCPP on. In Flutter
+             3.50 its swapchain takes a new screen buffer for every frame drawn
+             while a call's ear sensor has the display off, until the phone
+             runs out of memory (flutter/flutter#197221). MeshTrax has no
+             platform views, so HCPP gives it nothing. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableHcpp"
+            android:value="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
