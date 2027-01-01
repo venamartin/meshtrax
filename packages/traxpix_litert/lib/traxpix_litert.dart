@@ -15,10 +15,12 @@ export 'src/image_codec_memory.dart'
     show
         kImageCodecEnhanceBytes,
         kImageCodecRebuildBytes,
+        imageCodecAndroidMemory,
         imageCodecAvailableMemory,
         imageCodecHasRoom,
         imageCodecHasRoomToEnhance,
-        imageCodecHasRoomToRebuild;
+        imageCodecHasRoomToRebuild,
+        imageCodecIosMemory;
 export 'src/image_codec_session.dart' show ImageCodecSession;
 export 'src/image_safety.dart'
     show

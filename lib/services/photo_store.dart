@@ -419,9 +419,11 @@ class PhotoStore extends ChangeNotifier {
     );
   }
 
-  /// Rebuilds and checks one photo, one at a time. With [makeRoom] it frees
-  /// the map's memory if short; either way it gives up with
-  /// [RebuildOutcome.noMemory] rather than let iOS stop the app.
+  /// Rebuilds and checks one photo, one at a time. Short of memory it gives
+  /// up with [RebuildOutcome.noMemory] rather than let iOS stop the app.
+  /// With [makeRoom] it frees the map's memory first and checks again, and
+  /// on Android it doesn't check: Android closes other apps to make room.
+  /// Without it, it gives up on Android too when the phone is short now.
   Future<RebuildOutcome> rebuild(String messageId, {bool makeRoom = true}) {
     final done = Completer<RebuildOutcome>();
     _queue = _queue.then((_) async {
@@ -453,8 +455,10 @@ class PhotoStore extends ChangeNotifier {
       return RebuildOutcome.shown;
     }
     if (!await modelsReady()) return RebuildOutcome.noModel;
-    if (!imageCodecHasRoomToRebuild()) {
-      if (!makeRoom) return RebuildOutcome.noMemory;
+    if (!makeRoom && !imageCodecHasRoom(kImageCodecRebuildBytes)) {
+      return RebuildOutcome.noMemory;
+    }
+    if (makeRoom && !imageCodecHasRoomToRebuild()) {
       releaseMapMemory();
       await Future<void>.delayed(const Duration(seconds: 1));
       if (!imageCodecHasRoomToRebuild()) return RebuildOutcome.noMemory;

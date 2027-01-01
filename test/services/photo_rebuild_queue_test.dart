@@ -12,6 +12,7 @@ import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/widgets/photo_message_card.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:traxpix_litert/traxpix_litert.dart';
 
 // Owner, 2026-12-20: people said a photo opened full screen kept saying
 // "Rebuilding…", and pressing X showed it sooner. The viewer queued a second
@@ -85,6 +86,100 @@ void main() {
       final before = store.codecSessions;
       await store.rebuild('new');
       expect(store.codecSessions, before + 1);
+    });
+  });
+
+  group('short of memory', () {
+    const short = 100 << 20, room = 4 << 30;
+    final ios = imageCodecIosMemory, android = imageCodecAndroidMemory;
+    tearDown(() {
+      imageCodecIosMemory = ios;
+      imageCodecAndroidMemory = android;
+    });
+
+    Future<({RebuildOutcome outcome, bool started})> rebuildNew(
+      String id, {
+      required bool tapped,
+    }) async {
+      await store.save(record(id), code);
+      final before = store.codecSessions;
+      final outcome = await store.rebuild(id, makeRoom: tapped);
+      return (outcome: outcome, started: store.codecSessions > before);
+    }
+
+    group('on Android', () {
+      setUp(() => imageCodecIosMemory = () => null);
+
+      test('a photo rebuilding by itself waits for a tap', () async {
+        imageCodecAndroidMemory = () => short;
+        expect(await rebuildNew('android-short', tapped: false), (
+          outcome: RebuildOutcome.noMemory,
+          started: false,
+        ));
+      });
+
+      test('a photo rebuilds by itself when the phone has room', () async {
+        imageCodecAndroidMemory = () => room;
+        expect(
+          (await rebuildNew('android-room', tapped: false)).started,
+          isTrue,
+        );
+      });
+
+      test('a tap rebuilds without a check: Android closes other apps to '
+          'make room', () async {
+        var reads = 0;
+        imageCodecAndroidMemory = () {
+          reads++;
+          return short;
+        };
+        expect((await rebuildNew('android-tap', tapped: true)).started, isTrue);
+        expect(reads, 0);
+      });
+    });
+
+    group('on iOS, as before', () {
+      setUp(() => imageCodecAndroidMemory = () => null);
+
+      test(
+        'a photo rebuilding by itself waits for a tap, freeing nothing',
+        () async {
+          var reads = 0;
+          imageCodecIosMemory = () {
+            reads++;
+            return short;
+          };
+          expect(await rebuildNew('ios-short', tapped: false), (
+            outcome: RebuildOutcome.noMemory,
+            started: false,
+          ));
+          expect(reads, 1);
+        },
+      );
+
+      test("a tap frees the map's memory, checks again and rebuilds", () async {
+        var reads = 0;
+        imageCodecIosMemory = () => ++reads == 1 ? short : room;
+        expect((await rebuildNew('ios-freed', tapped: true)).started, isTrue);
+        expect(reads, 2);
+      });
+
+      test('a tap gives up if that made no room', () async {
+        imageCodecIosMemory = () => short;
+        expect(await rebuildNew('ios-tap-short', tapped: true), (
+          outcome: RebuildOutcome.noMemory,
+          started: false,
+        ));
+      });
+
+      test('with room, a photo rebuilds by itself or on a tap', () async {
+        imageCodecIosMemory = () => room;
+        expect((await rebuildNew('ios-room', tapped: false)).started, isTrue);
+        expect(
+          (await rebuildNew('ios-room-tap', tapped: true)).started,
+          isTrue,
+        );
+      });
     });
   });
 

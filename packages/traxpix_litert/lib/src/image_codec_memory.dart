@@ -1,6 +1,8 @@
 import 'dart:ffi' as ffi;
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 /// Memory a photo rebuild needs on top of what the app already uses: the
 /// decoder, the safety classifier and their working buffers.
 ///
@@ -9,21 +11,31 @@ import 'dart:io';
 /// included, plus 0.1 GiB for the app's own growth.
 const int kImageCodecRebuildBytes = 1444 * 1024 * 1024;
 
-final int Function()? _osProcAvailableMemory = Platform.isIOS
+/// What iOS says this app may still use (`os_proc_available_memory`), in
+/// bytes; null elsewhere. Tests set it.
+@visibleForTesting
+int? Function() imageCodecIosMemory = Platform.isIOS
     ? ffi.DynamicLibrary.process()
           .lookupFunction<ffi.Size Function(), int Function()>(
             'os_proc_available_memory',
           )
-    : null;
+    : () => null;
+
+/// What Android says the whole phone has available (`MemAvailable`), in
+/// bytes; null elsewhere. Tests set it.
+@visibleForTesting
+int? Function() imageCodecAndroidMemory = _androidMemAvailable;
 
 /// How many more bytes this app may use before the system stops it, or null
 /// where the platform doesn't say (everywhere but iOS, so far).
 ///
 /// On iOS this counts the app's whole footprint, graphics and compressed
 /// memory included, which the resident set size leaves out.
-int? imageCodecAvailableMemory() => _osProcAvailableMemory?.call();
+int? imageCodecAvailableMemory() => imageCodecIosMemory();
 
-/// Whether a rebuild fits now. True where the platform can't tell.
+/// Whether a rebuild fits now in what iOS lets this app use. True elsewhere,
+/// which lets Android close other apps to make room for it; to rule that
+/// out, check the phone's available memory ([imageCodecHasRoom]).
 bool imageCodecHasRoomToRebuild() {
   final available = imageCodecAvailableMemory();
   return available == null || available >= kImageCodecRebuildBytes;
@@ -42,7 +54,7 @@ bool imageCodecHasRoomToEnhance() => imageCodecHasRoom(kImageCodecEnhanceBytes);
 /// given, this is the memory the whole phone has available: a little less
 /// than the app could get. True where the platform can't tell.
 bool imageCodecHasRoom(int bytes) {
-  final available = imageCodecAvailableMemory() ?? _androidMemAvailable();
+  final available = imageCodecAvailableMemory() ?? imageCodecAndroidMemory();
   return available == null || available >= bytes;
 }
 
