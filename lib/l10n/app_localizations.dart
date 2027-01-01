@@ -449,6 +449,30 @@ abstract class AppLocalizations {
   /// **'Turn on photos'**
   String get photo_getPhotos;
 
+  /// Button under Turn on photos, on a received photo that can't be shown: from now on, photos others send show nothing on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'No photos'**
+  String get photo_noPhotos;
+
+  /// No description provided for @photo_noPhotosDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos from others are hidden. Change it in App settings, Messaging.'**
+  String get photo_noPhotosDone;
+
+  /// Switch under the Photos switch while photos are off.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide photos from others'**
+  String get photo_hideOthers;
+
+  /// No description provided for @photo_hideOthersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats show nothing when someone sends a photo.'**
+  String get photo_hideOthersHint;
+
   /// No description provided for @photo_getPhotosTitle.
   ///
   /// In en, this message translates to:
@@ -6333,6 +6357,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Decimal degrees (e.g., -122.4194)'**
   String get repeater_longitudeHelper;
+
+  /// Button under a repeater's latitude and longitude boxes: opens a map where a tap places the repeater.
+  ///
+  /// In en, this message translates to:
+  /// **'Set on map'**
+  String get repeater_setOnMap;
+
+  /// No description provided for @repeater_setOnMapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map where the repeater is.'**
+  String get repeater_setOnMapHint;
 
   /// No description provided for @repeater_features.
   ///

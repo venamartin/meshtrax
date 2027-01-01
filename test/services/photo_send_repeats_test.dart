@@ -1394,6 +1394,95 @@ void main() {
 
     ImageStreamKey coming() => PhotoMesh.receiving.value.single.key;
 
+    // Owner, 2027-01-01: "If it missed the first one, how can it ask for
+    // it? Do we have to have the first to even know?" Every packet names
+    // its photo, its own number and how many there are.
+    test('the first packet lost: the photo starts with the second, and the '
+        'ask names the first', () async {
+      PhotoMesh.askWaitLeast = Duration.zero;
+      PhotoMesh.askWaitMost = Duration.zero;
+      final r = await radio((n, index) => true);
+      PhotoMesh.of(r);
+      final photo = theirs(0x3a);
+      r.handleFrameForTest(_received(photo.blobs[1], 1));
+      await pumpEventQueue();
+      var line = PhotoMesh.receiving.value.single;
+      expect((line.received, line.total), (1, 4));
+
+      r.handleFrameForTest(_received(photo.blobs[2], 1));
+      r.handleFrameForTest(_received(photo.blobs[3], 1));
+      await pumpEventQueue();
+      line = PhotoMesh.receiving.value.single;
+      // The repair packet may still come and rebuild the one.
+      expect((line.received, line.lost, line.canAsk), (3, 0, false));
+
+      PhotoMesh.askSilence = const Duration(milliseconds: 100);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await PhotoMesh.of(r).sweepForTest();
+      line = PhotoMesh.receiving.value.single;
+      expect((line.lost, line.canAsk), (1, true));
+      expect(await PhotoMesh.of(r).askForRest(coming()), isTrue);
+      expect(readPhotoPacketsRequest(requests(r).single.body)!.missing, 0x01);
+
+      r.handleFrameForTest(_received(photoPacketAgain(photo.blobs[0], 8), 1));
+      await pumpEventQueue(times: 200);
+      final trip = r.channels.firstWhere((c) => c.index == 1);
+      expect(
+        (await r.loadChannelMessagesFor(trip)).single.text,
+        '📷 Photo 3a',
+      );
+      expect(PhotoMesh.receiving.value, isEmpty);
+    });
+
+    test('the first packet lost: the repair packet rebuilds it', () async {
+      final r = await radio((n, index) => true);
+      PhotoMesh.of(r);
+      final photo = theirs(0x3a);
+      for (final i in [1, 2, 3, 4]) {
+        r.handleFrameForTest(_received(photo.blobs[i], 1));
+      }
+      await pumpEventQueue(times: 200);
+      final trip = r.channels.firstWhere((c) => c.index == 1);
+      expect(
+        (await r.loadChannelMessagesFor(trip)).single.text,
+        '📷 Photo 3a',
+      );
+      expect(PhotoMesh.receiving.value, isEmpty);
+    });
+
+    // Owner, 2027-01-01: some don't want the model, "and so they do not
+    // want to see the photo loading indicator in the chat window".
+    test('No photos: a photo coming in is dropped, later ones pass by '
+        'unseen, and turning photos on ends it', () async {
+      final r = await lostTwo();
+      final trip = r.channels.firstWhere((c) => c.index == 1);
+
+      PhotoStore.instance.noPhotos = true;
+      expect(PhotoMesh.receiving.value, isEmpty);
+      final photo = theirs(0x3a);
+      r.handleFrameForTest(_received(photo.blobs[1], 1));
+      r.handleFrameForTest(_received(photo.blobs[2], 1));
+      for (final blob in theirs(0x3b).blobs) {
+        r.handleFrameForTest(_received(blob, 1));
+      }
+      await pumpEventQueue(times: 200);
+      expect(PhotoMesh.receiving.value, isEmpty);
+      expect(await r.loadChannelMessagesFor(trip), isEmpty);
+
+      PhotoStore.instance.photosEnabled = true;
+      expect(PhotoStore.instance.noPhotos, isFalse);
+      PhotoStore.instance.photosEnabled = false;
+      expect(PhotoStore.instance.noPhotos, isFalse);
+      for (final blob in theirs(0x3c).blobs) {
+        r.handleFrameForTest(_received(blob, 1));
+      }
+      await pumpEventQueue(times: 200);
+      expect(
+        (await r.loadChannelMessagesFor(trip)).single.text,
+        '📷 Photo 3c',
+      );
+    });
+
     // Martin, 2026-11-27: "if ten people request missing packets, we will
     // flood the mesh. We need to group the requested resends." His pick: a
     // random wait of 5 to 30 s.

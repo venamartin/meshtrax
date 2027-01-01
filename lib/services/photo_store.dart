@@ -322,6 +322,21 @@ class PhotoStore extends ChangeNotifier {
 
   set photosEnabled(bool on) {
     unawaited(PrefsManager.instance.setBool(_enabledKey, on));
+    if (on) unawaited(PrefsManager.instance.setBool(_noPhotosKey, false));
+    notifyListeners();
+  }
+
+  static const _noPhotosKey = 'photos_ignored';
+
+  /// "No photos": with photos off, the photos others send pass by as on a
+  /// phone that can't do photos. Nothing of them shows in a chat and none
+  /// of their packets is kept (owner, 2027-01-01: some don't want the
+  /// model, so they don't want to see a photo coming in either).
+  bool get noPhotos =>
+      !photosEnabled && (PrefsManager.instance.getBool(_noPhotosKey) ?? false);
+
+  set noPhotos(bool on) {
+    unawaited(PrefsManager.instance.setBool(_noPhotosKey, on));
     notifyListeners();
   }
 

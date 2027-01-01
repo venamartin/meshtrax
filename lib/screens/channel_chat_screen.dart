@@ -216,6 +216,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
   // from (see ChatScreen): a notify that changed none of it reuses them.
   List<ChannelMessage>? _visibleFrom;
   Set<String>? _visibleBlocked;
+  bool? _visibleNoPhotos;
   List<ChannelMessage> _visible = const [];
   Object? _listKey;
   Widget? _list;
@@ -416,6 +417,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
   @override
   void initState() {
     super.initState();
+    PhotoStore.instance.addListener(_onNoPhotos);
     _textFieldFocusNode.addListener(_closeTrayOnFocus);
     _textFieldFocusNode.addListener(_onTextFieldFocusChange);
     _itemPositionsListener.itemPositions.addListener(_scrollListener);
@@ -926,6 +928,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
 
   @override
   void dispose() {
+    PhotoStore.instance.removeListener(_onNoPhotos);
     _disarmAdvertWatch();
     _messagesSub?.cancel();
     _searchDebounce?.cancel();
@@ -1381,17 +1384,35 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
 
   List<ChannelMessage> _visibleMessages(AppSettingsService settingsService) {
     final blocked = settingsService.settings.blockedSenderNames;
+    final noPhotos = PhotoStore.instance.noPhotos;
     if (!identical(_visibleFrom, _messages) ||
-        !identical(_visibleBlocked, blocked)) {
+        !identical(_visibleBlocked, blocked) ||
+        _visibleNoPhotos != noPhotos) {
       _visibleFrom = _messages;
       _visibleBlocked = blocked;
+      _visibleNoPhotos = noPhotos;
       _visible = _messages
           .where((m) =>
-              m.isOutgoing || !settingsService.isSenderBlocked(m.senderName))
+              m.isOutgoing ||
+              !settingsService.isSenderBlocked(m.senderName) &&
+                  !(noPhotos && _photoNotShown(m)))
           .toList();
     }
     return _visible;
   }
+
+  /// "No photos" changed: its lines go or come back.
+  void _onNoPhotos() {
+    if (mounted && _visibleNoPhotos != PhotoStore.instance.noPhotos) {
+      setState(() {});
+    }
+  }
+
+  /// A photo line from before "No photos" that has no picture to show.
+  static bool _photoNotShown(ChannelMessage m) =>
+      PhotoMesh.isIncompleteLine(m) ||
+      PhotoMesh.isPhotoMessage(m) &&
+          PhotoStore.instance.imageFor(m.messageId) == null;
 
   /// The list, built again only when something its rows show has changed.
   /// The rows hear about settings, text size, theme and retries by

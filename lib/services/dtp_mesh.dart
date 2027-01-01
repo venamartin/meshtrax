@@ -102,6 +102,7 @@ class DtpMesh {
     required this.newReassembler,
     required this.onReceiving,
     required this.log,
+    this.ignoring,
     this._gapFor,
     String? keptFile,
   }) {
@@ -183,6 +184,7 @@ class DtpMesh {
     required DateTime at,
     bool fromBacklog = false,
   }) {
+    if (ignoring?.call() ?? false) return;
     _takeKept();
     final header = layout.read(blob);
     if (header != null && !fromBacklog) {
@@ -194,6 +196,10 @@ class DtpMesh {
   }
 
   final MeshCoreConnector connector;
+
+  /// While true, packets of its kind heard are dropped unread: the user
+  /// wants none of them.
+  final bool Function()? ignoring;
 
   /// The packets of its kind.
   final DtpLayout layout;

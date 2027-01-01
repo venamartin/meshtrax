@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
+import '../services/repeater_command_service.dart';
 import 'debug_frame_viewer.dart';
 
 class CliQuickCommand {
@@ -35,9 +36,19 @@ class CliHelpSection {
   const CliHelpSection(this.title, this.entries, {this.note});
 }
 
+/// Thrown by [CliConsole.onSend] for a command that got no reply: the
+/// console shows [message] as it is.
+class CliNoReply implements Exception {
+  final String message;
+
+  const CliNoReply(this.message);
+}
+
 /// A terminal-style console: quick commands, scrolling history, input with
 /// up/down recall, a command list and a frame debugger. Delivery is the
-/// caller's: [onSend] returns the reply, or throws to show an error.
+/// caller's: [onSend] returns the reply, or throws to show an error. A
+/// command that failed (it threw, or its reply refuses it) goes back into
+/// the box for another try.
 class CliConsole extends StatefulWidget {
   final String title;
   final String subtitle;
@@ -103,13 +114,23 @@ class _CliConsoleState extends State<CliConsole> {
     }
 
     String response;
+    var failed = false;
     try {
       response = await widget.onSend(command);
+      failed = RepeaterCommandService.isRefusal(response);
+    } on CliNoReply catch (e) {
+      response = e.message;
+      failed = true;
     } catch (e) {
       if (!mounted) return;
       response = context.l10n.repeater_cliCommandError(e.toString());
+      failed = true;
     }
     if (!mounted) return;
+    // Not over a command typed while this one waited.
+    if (failed && _commandController.text.isEmpty) {
+      _commandController.text = command;
+    }
     setState(() {
       _pending = false;
       _history.add((isCommand: false, text: response));
@@ -364,6 +385,12 @@ class _CliConsoleState extends State<CliConsole> {
                   prefixText: '> ',
                 ),
                 style: const TextStyle(fontFamily: 'monospace'),
+                // Commands are typed as they are: "tx" stays "tx".
+                autocorrect: false,
+                enableSuggestions: false,
+                textCapitalization: TextCapitalization.none,
+                smartDashesType: SmartDashesType.disabled,
+                smartQuotesType: SmartQuotesType.disabled,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _sendCommand(),
               ),
