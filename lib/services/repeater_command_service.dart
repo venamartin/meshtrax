@@ -6,6 +6,10 @@ import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../helpers/timeout_helper.dart';
 
+/// Try [attempt] of [attempts] of a request is going out on [route].
+typedef RequestTry = void Function(
+    int attempt, int attempts, PathSelection route);
+
 class RepeaterCommandService {
   final MeshCoreConnector _connector;
   final Map<String, Completer<String>> _pendingCommands = {};
@@ -234,7 +238,7 @@ class RepeaterCommandService {
     Contact repeater,
     Uint8List requestPayload, {
     int retries = maxBinaryRequestAttempts,
-    void Function(int attempt)? onAttempt,
+    RequestTry? onAttempt,
     List<PathSelection>? plan,
   }) {
     return _requestWithRetries(
@@ -260,7 +264,7 @@ class RepeaterCommandService {
   Future<Uint8List> sendStatusRequest(
     Contact repeater, {
     int retries = maxBinaryRequestAttempts,
-    void Function(int attempt)? onAttempt,
+    RequestTry? onAttempt,
     List<PathSelection>? plan,
   }) {
     return _requestWithRetries(
@@ -287,7 +291,7 @@ class RepeaterCommandService {
   Future<Uint8List> sendTelemetryRequest(
     Contact contact, {
     int retries = maxBinaryRequestAttempts,
-    void Function(int attempt)? onAttempt,
+    RequestTry? onAttempt,
     List<PathSelection>? plan,
   }) {
     if (contact.type != advTypeChat) {
@@ -334,13 +338,13 @@ class RepeaterCommandService {
     required Uint8List Function() buildFrame,
     required Uint8List? Function(Uint8List frame, Uint8List? tag) match,
     required int retries,
-    void Function(int attempt)? onAttempt,
+    RequestTry? onAttempt,
     List<PathSelection>? plan,
   }) async {
     final attemptCount = retries < 1 ? 1 : retries;
     final routes = plan ?? preparePath(repeater, attempts: attemptCount);
     for (var attempt = 0; attempt < attemptCount; attempt++) {
-      onAttempt?.call(attempt + 1);
+      onAttempt?.call(attempt + 1, attemptCount, _routeFor(routes, attempt));
       try {
         final response = await _requestAttempt(
           repeater: repeater,

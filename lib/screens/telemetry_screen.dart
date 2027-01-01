@@ -14,6 +14,7 @@ import '../services/app_settings_service.dart';
 import '../services/repeater_command_service.dart';
 import '../services/server_login_service.dart';
 import '../widgets/routing_dialog.dart';
+import '../widgets/request_status_line.dart';
 import '../helpers/cayenne_lpp.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/geo_format.dart';
@@ -37,6 +38,7 @@ class TelemetryScreen extends StatefulWidget {
 
 class _TelemetryScreenState extends State<TelemetryScreen> {
   bool _isLoading = false;
+  RequestProgress? _status;
   RepeaterCommandService? _commandService;
   bool _loggedIn = false;
   List<Map<String, dynamic>>? _parsedTelemetry;
@@ -84,6 +86,7 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
       _parsedTelemetry = parsedTelemetry;
       _receivedAt = DateTime.now();
       _isLoading = false;
+      _status = null;
     });
   }
 
@@ -93,17 +96,29 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
 
     setState(() {
       _isLoading = true;
+      _status = null;
     });
     try {
       final connector = Provider.of<MeshCoreConnector>(context, listen: false);
+      final repeater = _resolveContact(connector);
       final password = widget.loginPassword;
       if (password != null && !_loggedIn) {
-        final outcome = await ServerLoginService(
-          connector,
-        ).login(_resolveContact(connector), password, tag: 'Telemetry login');
+        final outcome = await ServerLoginService(connector).login(
+          repeater,
+          password,
+          tag: 'Telemetry login',
+          onTry: (attempt, attempts, route) {
+            if (!mounted) return;
+            setState(() => _status =
+                RequestProgress.loggingIn(attempt, attempts, route));
+          },
+        );
         if (!mounted) return;
         if (outcome.success != true) {
-          setState(() => _isLoading = false);
+          setState(() {
+            _isLoading = false;
+            _status = null;
+          });
           showDismissibleSnackBar(
             context,
             content: Text(context.l10n.login_failedMessage),
@@ -118,7 +133,12 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
       // the companion's est_timeout — an OUTBOUND-only estimate that never
       // budgeted the repeater's 300 ms reply hold or the response airtime.
       final payload = await service.sendTelemetryRequest(
-        _resolveContact(connector),
+        repeater,
+        onAttempt: (attempt, attempts, route) {
+          if (!mounted) return;
+          setState(() =>
+              _status = RequestProgress.asking(attempt, attempts, route));
+        },
       );
       if (!mounted) return;
       _handleTelemetryResponse(payload);
@@ -126,6 +146,8 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
+          _status = const RequestProgress.noAnswer(
+              RepeaterCommandService.maxBinaryRequestAttempts);
         });
         showDismissibleSnackBar(
           context,
@@ -137,6 +159,7 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
+          _status = null;
         });
 
         showDismissibleSnackBar(
@@ -213,7 +236,8 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              if (readings.isEmpty)
+              if (_status != null) RequestStatusLine(_status!, widget.contact),
+              if (readings.isEmpty && _status == null)
                 Center(
                   child: Text(
                     l10n.telemetry_noData,

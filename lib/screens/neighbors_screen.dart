@@ -7,6 +7,7 @@ import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
+import '../widgets/request_status_line.dart';
 import '../services/repeater_command_service.dart';
 import '../widgets/routing_dialog.dart';
 import '../widgets/snr_indicator.dart';
@@ -63,6 +64,7 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
   int _neighborCount = 0;
 
   bool _isLoading = false;
+  RequestProgress? _status;
   bool _isLoaded = false;
   bool _hasData = false;
   RepeaterCommandService? _commandService;
@@ -168,6 +170,7 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
     setState(() {
       _isLoading = true;
       _isLoaded = false;
+      _status = null;
     });
     try {
       final connector = Provider.of<MeshCoreConnector>(context, listen: false);
@@ -187,14 +190,22 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
           0x00,
           _neighborsKeyLen,
         ]),
+        onAttempt: (attempt, attempts, route) {
+          if (!mounted) return;
+          setState(() =>
+              _status = RequestProgress.asking(attempt, attempts, route));
+        },
       );
       if (!mounted) return;
+      _status = null;
       _handleNeighborsResponse(connector, payload);
     } on TimeoutException {
       if (mounted) {
         setState(() {
           _isLoading = false;
           _isLoaded = false;
+          _status = const RequestProgress.noAnswer(
+              RepeaterCommandService.maxBinaryRequestAttempts);
         });
         showDismissibleSnackBar(
           context,
@@ -207,6 +218,7 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
         setState(() {
           _isLoading = false;
           _isLoaded = false;
+          _status = null;
         });
 
         showDismissibleSnackBar(
@@ -277,7 +289,9 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              if (!_isLoaded &&
+              if (_status != null) RequestStatusLine(_status!, widget.repeater),
+              if (_status == null &&
+                  !_isLoaded &&
                   !_hasData &&
                   (_parsedNeighbors == null || _parsedNeighbors!.isEmpty))
                 Center(

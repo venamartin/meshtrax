@@ -63,6 +63,7 @@ class ServerLoginService {
     String password, {
     int maxAttempts = 5,
     void Function(int attempt)? onAttempt,
+    void Function(int attempt, int attempts, PathSelection route)? onTry,
     String tag = 'Login',
     bool forceFlood = false,
     bool Function()? cancelled,
@@ -107,6 +108,7 @@ class ServerLoginService {
           ? flood
           : plan[attempt < plan.length ? attempt : plan.length - 1];
       final timeout = timeoutFor(selection);
+      onTry?.call(attempt + 1, maxAttempts, selection);
       final described = !selection.useFlood
           ? '${selection.hopCount} hops'
               '${selection.source == RouteSource.graph ? ' (Pathfinder ${PathHelper.formatPathHex(selection.pathBytes, stride: selection.hashSize)})' : ''}'
