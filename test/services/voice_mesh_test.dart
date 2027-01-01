@@ -52,12 +52,17 @@ void main() {
     radio.cardReads = mesh.notes.load;
   });
 
-  tearDown(() {
+  tearDown(() async {
     mesh.dispose();
     VoiceMesh.receiving.value = const [];
     VoiceMesh.sending.value = {};
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(folders, null);
+    // A note heard whole is saved as it comes in, through the store's
+    // queue. A read queued behind those writes ends after them, so none can
+    // land in the folder once it's deleted (the same race as
+    // local_repair_test.dart's, CI 2027-01-01).
+    await mesh.notes.load('tear-down');
     dir.deleteSync(recursive: true);
   });
 
