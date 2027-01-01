@@ -38,7 +38,7 @@ class BackgroundService {
         playSound: false,
       ),
       foregroundTaskOptions: ForegroundTaskOptions(
-        eventAction: ForegroundTaskEventAction.repeat(5000),
+        eventAction: ForegroundTaskEventAction.nothing(),
         autoRunOnBoot: false,
         allowWifiLock: wifiLock,
       ),
@@ -56,11 +56,12 @@ class BackgroundService {
     // without the lock; restart it with the right options.
     if (running) await FlutterForegroundTask.stopService();
     await initialize(wifiLock: wifiLock);
+    // No task callback: it would start a second Dart isolate that does
+    // nothing, and a tap on the notification opens the app without one.
     final result = await FlutterForegroundTask.startService(
       notificationTitle: _traxNote?.title ?? _title,
       notificationText: _traxNote?.text ?? _text,
       notificationIcon: const NotificationIcon(metaDataName: 'com.meshtrax.notification.icon'),
-      callback: startCallback,
     );
     if (result is ServiceRequestFailure) {
       appLogger.warn('Background service did not start: ${result.error}',
@@ -85,29 +86,5 @@ class BackgroundService {
     final running = await FlutterForegroundTask.isRunningService;
     if (!running) return;
     await FlutterForegroundTask.stopService();
-  }
-}
-
-@pragma('vm:entry-point')
-void startCallback() {
-  FlutterForegroundTask.setTaskHandler(_MeshTraxTaskHandler());
-}
-
-class _MeshTraxTaskHandler extends TaskHandler {
-  @override
-  Future<void> onStart(DateTime timestamp, TaskStarter starter) async {}
-
-  @override
-  void onRepeatEvent(DateTime timestamp) {}
-
-  @override
-  Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {}
-
-  @override
-  void onNotificationButtonPressed(String id) {}
-
-  @override
-  void onNotificationPressed() {
-    FlutterForegroundTask.launchApp('/');
   }
 }
