@@ -83,17 +83,17 @@ void main() {
   );
   final parts = theirs.length - 1;
 
+  /// Every store a test opened, for the tear-down to wait on.
+  final shares = <TrexShareStore>[];
+  final notes = <VoiceStore>[];
+
   void open() {
-    trex = TrexMesh(
-      radio,
-      shares: TrexShareStore(folder: () async => dir),
-      rules: () => times,
-    )..start();
-    voice = VoiceMesh(
-      radio,
-      notes: VoiceStore(folder: () async => dir),
-      rules: () => times,
-    )..start();
+    final share = TrexShareStore(folder: () async => dir);
+    final note = VoiceStore(folder: () async => dir);
+    shares.add(share);
+    notes.add(note);
+    trex = TrexMesh(radio, shares: share, rules: () => times)..start();
+    voice = VoiceMesh(radio, notes: note, rules: () => times)..start();
     radio.cardReads = (_) async => null;
   }
 
@@ -126,6 +126,18 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(folders, null);
     await Future<void>.delayed(const Duration(milliseconds: 50));
+    // A Trex or voice note heard whole is saved as it comes in, through its
+    // store's queue. A read queued behind those writes ends after them, so
+    // none can land in the folder once it's deleted (CI, 2027-01-01: a
+    // slow runner's write was still going when the folder went).
+    for (final share in shares) {
+      await share.load('tear-down');
+    }
+    for (final note in notes) {
+      await note.load('tear-down');
+    }
+    shares.clear();
+    notes.clear();
     dir.deleteSync(recursive: true);
   });
 
