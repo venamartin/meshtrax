@@ -3330,6 +3330,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get map_lastSeenTime => 'Letzte Sichtung';
 
   @override
+  String get map_timeFilterPins =>
+      'Pins älter als „Letzte Sichtung“ ausblenden';
+
+  @override
   String get map_sharedPin => 'Gemeinsames Passwort';
 
   @override

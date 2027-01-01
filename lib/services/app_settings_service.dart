@@ -89,6 +89,10 @@ class AppSettingsService extends ChangeNotifier {
     await updateSettings(_settings.copyWith(mapTimeFilterHours: value));
   }
 
+  Future<void> setMapTimeFilterPins(bool value) async {
+    await updateSettings(_settings.copyWith(mapTimeFilterPins: value));
+  }
+
   Future<void> setMapKeyPrefixEnabled(bool value) async {
     await updateSettings(_settings.copyWith(mapKeyPrefixEnabled: value));
   }

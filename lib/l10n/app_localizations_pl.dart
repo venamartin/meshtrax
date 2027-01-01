@@ -3368,6 +3368,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get map_lastSeenTime => 'Ostatni raz widziany';
 
   @override
+  String get map_timeFilterPins =>
+      'Ukryj pinezki starsze niż „Ostatni raz widziany”';
+
+  @override
   String get map_sharedPin => 'Udostępniona pinezka';
 
   @override

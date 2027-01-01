@@ -1668,6 +1668,8 @@
   "map_guessedLocation": "Guessed location",
   "map_whichOne": "Which one?",
   "map_lastSeenTime": "Last Seen Time",
+  "map_timeFilterPins": "Hide pins older than Last Seen Time",
+  "@map_timeFilterPins": {"description": "Checkbox directly under the Last Seen Time slider in the map's node filter: the slider's window also hides shared pins (places sent in messages) older than it. A pin whose message has expires= goes by that instead."},
   "map_sharedPin": "Shared pin",
   "map_joinRoom": "Join Room",
   "map_manageRepeater": "Manage Repeater",

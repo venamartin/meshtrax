@@ -3334,6 +3334,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get map_lastSeenTime => 'Utoljára megjelent idő';
 
   @override
+  String get map_timeFilterPins =>
+      'Az „Utoljára megjelent idő”-nél régebbi jelölők elrejtése';
+
+  @override
   String get map_sharedPin => 'Gemeinsames PIN-kód';
 
   @override

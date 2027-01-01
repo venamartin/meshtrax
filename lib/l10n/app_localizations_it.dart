@@ -3335,6 +3335,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get map_lastSeenTime => 'Ultimo Tempo di Visualizzazione';
 
   @override
+  String get map_timeFilterPins =>
+      'Nascondi i segnaposti più vecchi di «Ultimo Tempo di Visualizzazione»';
+
+  @override
   String get map_sharedPin => 'Condividi PIN';
 
   @override

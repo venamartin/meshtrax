@@ -3374,6 +3374,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get map_lastSeenTime => 'Час останньої активності';
 
   @override
+  String get map_timeFilterPins =>
+      'Приховувати мітки, старіші за «Час останньої активності»';
+
+  @override
   String get map_sharedPin => 'Спільний пін';
 
   @override

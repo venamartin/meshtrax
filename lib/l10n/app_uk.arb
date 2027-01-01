@@ -923,6 +923,7 @@
   "map_filterByKeyPrefix": "Фільтрувати за префіксом ключа",
   "map_publicKeyPrefix": "Префікс відкритого ключа",
   "map_lastSeenTime": "Час останньої активності",
+  "map_timeFilterPins": "Приховувати мітки, старіші за «Час останньої активності»",
   "map_sharedPin": "Спільний пін",
   "map_joinRoom": "Приєднатися до кімнати",
   "map_manageRepeater": "Керувати ретранслятором",

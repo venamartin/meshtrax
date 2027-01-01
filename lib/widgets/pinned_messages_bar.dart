@@ -242,13 +242,10 @@ class _PinnedMessagesBarState extends State<PinnedMessagesBar> {
     _timer?.cancel();
     _timerAt = at;
     if (at == null) return;
-    final wait = at.difference(DateTime.now());
-    final delay =
-        wait.isNegative ? Duration.zero : wait + const Duration(seconds: 1);
-    // At most a day: a web timer past ~24.8 days overflows and fires at
-    // once. Waking early only rebuilds and waits again.
+    final now = DateTime.now();
+    // Waking early only rebuilds and waits again.
     _timer = Timer(
-      delay > const Duration(days: 1) ? const Duration(days: 1) : delay,
+      at.isBefore(now) ? Duration.zero : DateTimeHelper.waitFor(at, now: now),
       () {
         if (!mounted) return;
         setState(() => _timerAt = null);

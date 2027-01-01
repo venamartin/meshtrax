@@ -3332,6 +3332,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get map_lastSeenTime => 'Último Tempo de Visualização';
 
   @override
+  String get map_timeFilterPins =>
+      'Ocultar marcadores mais antigos que “Último Tempo de Visualização”';
+
+  @override
   String get map_sharedPin => 'Pin compartilhado';
 
   @override

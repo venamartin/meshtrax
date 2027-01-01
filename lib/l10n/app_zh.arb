@@ -942,6 +942,7 @@
   "map_filterByKeyPrefix": "按关键字前缀筛选",
   "map_publicKeyPrefix": "关键字前缀",
   "map_lastSeenTime": "最后在线时间",
+  "map_timeFilterPins": "隐藏早于“最后在线时间”的标记",
   "map_sharedPin": "共享标记",
   "map_joinRoom": "加入房间",
   "map_manageRepeater": "管理转发节点",

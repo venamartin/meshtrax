@@ -3285,6 +3285,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get map_lastSeenTime => 'Last Seen Time';
 
   @override
+  String get map_timeFilterPins => 'Hide pins older than Last Seen Time';
+
+  @override
   String get map_sharedPin => 'Shared pin';
 
   @override

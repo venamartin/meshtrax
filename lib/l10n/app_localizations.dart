@@ -5627,6 +5627,12 @@ abstract class AppLocalizations {
   /// **'Last Seen Time'**
   String get map_lastSeenTime;
 
+  /// Checkbox directly under the Last Seen Time slider in the map's node filter: the slider's window also hides shared pins (places sent in messages) older than it. A pin whose message has expires= goes by that instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide pins older than Last Seen Time'**
+  String get map_timeFilterPins;
+
   /// No description provided for @map_sharedPin.
   ///
   /// In en, this message translates to:

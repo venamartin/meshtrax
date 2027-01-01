@@ -720,6 +720,19 @@ class LocationMessage extends StructuredMessage {
   /// Standing still: a speed of 0 and no heading.
   bool get isStill => speed == 0 && heading == null;
 
+  /// When the place stops applying, for a copy sent at [sentAt]: its
+  /// `expires=` in any shape a notice's takes ([NoticeMessage.parseExpiry]),
+  /// and a time alone ([ExpiryClock]) is the first such time after [at],
+  /// else after [sentAt]. Null with none or one it can't read. The value
+  /// stays in [extensions], so the card shows it and [toWire] sends it as
+  /// it came.
+  DateTime? expiresFor(DateTime sentAt) {
+    final raw = extensions['expires'];
+    if (raw == null) return null;
+    return NoticeMessage.parseExpiry(raw)?.at ??
+        ExpiryClock.parse(raw)?.after(at ?? sentAt);
+  }
+
   @override
   String get keyword => 'Location';
 
