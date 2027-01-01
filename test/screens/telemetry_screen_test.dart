@@ -32,10 +32,14 @@ import '../helpers/map_fakes.dart';
 // then flat tiles per channel, the GPS reading as its position (no map).
 // Owner, 2026-12-18: "This location needs to be clickable to go to the map."
 class _Radio extends MeshCoreConnector {
-  _Radio(this.lpp, {this.loginWorks = true});
+  _Radio(this.lpp, {this.loginWorks = true, this.silent = false});
   final List<int> lpp;
   final bool loginWorks;
+  final bool silent;
   final sent = <int>[];
+
+  /// The login's answer waits for this.
+  Completer<void>? holdLogin;
   final _frames = StreamController<Uint8List>.broadcast();
 
   /// False ends the channel download the map starts, which this radio never
@@ -63,15 +67,16 @@ class _Radio extends MeshCoreConnector {
     if (data[0] == cmdSendLogin) {
       final answer = loginWorks ? pushCodeLoginSuccess : pushCodeLoginFail;
       // After the login starts listening, as an answer over the air does.
-      Future<void>.delayed(
+      final held = holdLogin?.future ?? Future<void>.value();
+      held.then((_) => Future<void>.delayed(
         const Duration(milliseconds: 10),
         () => _frames.add(
           Uint8List.fromList([answer, 0, ..._key.sublist(0, 6), 0, 0, 0, 0, 0]),
         ),
-      );
+      ));
       return;
     }
-    if (data[0] != cmdSendTelemetryReq) return;
+    if (data[0] != cmdSendTelemetryReq || silent) return;
     scheduleMicrotask(() => _frames.add(Uint8List.fromList(
         [pushCodeTelemetryResponse, 0, ..._key.sublist(0, 6), ...lpp])));
   }
@@ -238,6 +243,48 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     expect(radio.sent, [cmdSendLogin]);
     expect(find.text('Battery'), findsNothing);
+  });
+
+  testWidgets('while it asks, a line says the try and the way; no answer '
+      'says so', (tester) async {
+    await open(
+      tester,
+      const [],
+      radio: _Radio(const [], silent: true),
+      settle: false,
+    );
+
+    expect(find.text('Asking by flood, try 1 of 3'), findsOneWidget);
+    expect(find.text('No telemetry data available.'), findsNothing);
+
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)));
+      await tester.pump(const Duration(seconds: 5));
+    }
+    expect(find.text('No answer after 3 tries'), findsOneWidget);
+    expect(find.textContaining('Asking'), findsNothing);
+  });
+
+  testWidgets('the login before it says its try and way', (tester) async {
+    final radio = _Radio([..._battery]);
+    final maps = Completer<void>();
+    radio.holdLogin = maps;
+    await open(tester, const [], radio: radio, loginPassword: 'secret',
+        settle: false);
+
+    expect(find.text('Logging in by flood, try 1 of 5'), findsOneWidget);
+    maps.complete();
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.textContaining('Logging in'), findsNothing);
+    expect(find.text('Battery'), findsOneWidget);
+    for (var i = 0; i < 50; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
   });
 
   testWidgets('no fix (0,0) shows a dash and no altitude', (tester) async {

@@ -3330,6 +3330,32 @@ class AppLocalizationsKo extends AppLocalizations {
   String get login_login => '로그인';
 
   @override
+  String request_tryLogin(String route, int current, int max) {
+    return 'Logging in $route, try $current of $max';
+  }
+
+  @override
+  String request_tryAsk(String route, int current, int max) {
+    return 'Asking $route, try $current of $max';
+  }
+
+  @override
+  String get request_routeDirect => 'direct';
+
+  @override
+  String get request_routeFlood => 'by flood';
+
+  @override
+  String request_routeVia(String path) {
+    return 'via $path';
+  }
+
+  @override
+  String request_noAnswer(int max) {
+    return 'No answer after $max tries';
+  }
+
+  @override
   String login_attempt(int current, int max) {
     return '시도 $current/$max';
   }

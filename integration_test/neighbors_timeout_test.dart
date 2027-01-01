@@ -369,7 +369,7 @@ void main() {
           Uint8List.fromList(
             [reqTypeGetNeighbors, 0x00, 0x0F, 0x00, 0x00, 0x00, 4],
           ),
-          onAttempt: (a) => attempts = a,
+          onAttempt: (a, _, _, _) => attempts = a,
         );
         final ms = DateTime.now().difference(started).inMilliseconds;
         expect(payload.length, greaterThanOrEqualTo(4),
@@ -384,7 +384,7 @@ void main() {
       var started = DateTime.now();
       final statusFrame = await service.sendStatusRequest(
         rep,
-        onAttempt: (a) => attempts = a,
+        onAttempt: (a, _, _, _) => attempts = a,
       );
       blog('status: ${DateTime.now().difference(started).inMilliseconds}ms '
           'in $attempts attempt(s), ${statusFrame.length}B frame');
@@ -395,7 +395,7 @@ void main() {
       started = DateTime.now();
       final telemetry = await service.sendTelemetryRequest(
         rep,
-        onAttempt: (a) => attempts = a,
+        onAttempt: (a, _, _, _) => attempts = a,
       );
       blog('telemetry: '
           '${DateTime.now().difference(started).inMilliseconds}ms '
