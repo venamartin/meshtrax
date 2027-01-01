@@ -190,10 +190,10 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
           0x00,
           _neighborsKeyLen,
         ]),
-        onAttempt: (attempt, attempts, route) {
+        onAttempt: (attempt, attempts, route, wait) {
           if (!mounted) return;
           setState(() =>
-              _status = RequestProgress.asking(attempt, attempts, route));
+              _status = RequestProgress.asking(attempt, attempts, route, wait));
         },
       );
       if (!mounted) return;

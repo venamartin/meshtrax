@@ -107,10 +107,16 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
           repeater,
           password,
           tag: 'Telemetry login',
-          onTry: (attempt, attempts, route) {
+          onTry: (attempt, attempts, route, wait) {
             if (!mounted) return;
-            setState(() => _status =
-                RequestProgress.loggingIn(attempt, attempts, route));
+            setState(
+              () => _status = RequestProgress.loggingIn(
+                attempt,
+                attempts,
+                route,
+                wait,
+              ),
+            );
           },
         );
         if (!mounted) return;
@@ -134,10 +140,16 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
       // budgeted the repeater's 300 ms reply hold or the response airtime.
       final payload = await service.sendTelemetryRequest(
         repeater,
-        onAttempt: (attempt, attempts, route) {
+        onAttempt: (attempt, attempts, route, wait) {
           if (!mounted) return;
-          setState(() =>
-              _status = RequestProgress.asking(attempt, attempts, route));
+          setState(
+            () => _status = RequestProgress.asking(
+              attempt,
+              attempts,
+              route,
+              wait,
+            ),
+          );
         },
       );
       if (!mounted) return;
@@ -147,7 +159,8 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
         setState(() {
           _isLoading = false;
           _status = const RequestProgress.noAnswer(
-              RepeaterCommandService.maxBinaryRequestAttempts);
+            RepeaterCommandService.maxBinaryRequestAttempts,
+          );
         });
         showDismissibleSnackBar(
           context,

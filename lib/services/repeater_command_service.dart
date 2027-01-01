@@ -6,9 +6,11 @@ import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../helpers/timeout_helper.dart';
 
-/// Try [attempt] of [attempts] of a request is going out on [route].
+/// Try [attempt] of [attempts] of a request is going out on [route];
+/// again with [wait] once the radio took it and the wait for the answer
+/// began.
 typedef RequestTry = void Function(
-    int attempt, int attempts, PathSelection route);
+    int attempt, int attempts, PathSelection route, Duration? wait);
 
 class RepeaterCommandService {
   final MeshCoreConnector _connector;
@@ -76,6 +78,22 @@ class RepeaterCommandService {
     int attemptCount,
   ) =>
       TimeoutHelper.attemptMs(baseTimeoutMs, attempt, attemptCount);
+
+  /// A try's wait. A direct try and a flood wait one round trip, every
+  /// time: what a direct answer takes does not grow with the try, and a
+  /// flood's budget is already doubled (owner, 2027-01-01: a repeater with
+  /// none between waited 6, 12, then 37 s). A route through repeaters keeps
+  /// the growing ladder of [attemptTimeoutMs].
+  @visibleForTesting
+  static int tryTimeoutMs(
+    PathSelection route,
+    int baseTimeoutMs,
+    int attempt,
+    int attemptCount,
+  ) =>
+      route.useFlood || route.hopCount == 0
+          ? TimeoutHelper.attemptMs(baseTimeoutMs, 0, 1)
+          : attemptTimeoutMs(baseTimeoutMs, attempt, attemptCount);
 
   /// Send a CLI command to a repeater with automatic retries
   /// Returns a future that completes when a response is received or after max retries
@@ -186,7 +204,8 @@ class RepeaterCommandService {
         messageBytes: responseBytes,
         contact: repeater,
       );
-      final timeoutMs = attemptTimeoutMs(baseTimeoutMs, attempt, attemptCount);
+      final timeoutMs =
+          tryTimeoutMs(selection, baseTimeoutMs, attempt, attemptCount);
       final timeoutSeconds = (timeoutMs / 1000).ceil();
       await _connector.sendOnRoute(repeater, selection, () async {
         if (!lateReply.isCompleted) await _connector.sendFrame(frame);
@@ -344,15 +363,18 @@ class RepeaterCommandService {
     final attemptCount = retries < 1 ? 1 : retries;
     final routes = plan ?? preparePath(repeater, attempts: attemptCount);
     for (var attempt = 0; attempt < attemptCount; attempt++) {
-      onAttempt?.call(attempt + 1, attemptCount, _routeFor(routes, attempt));
+      final route = _routeFor(routes, attempt);
+      onAttempt?.call(attempt + 1, attemptCount, route, null);
       try {
         final response = await _requestAttempt(
           repeater: repeater,
           frame: buildFrame(),
           match: match,
-          selection: _routeFor(routes, attempt),
+          selection: route,
           attempt: attempt,
           attemptCount: attemptCount,
+          onWait: (wait) =>
+              onAttempt?.call(attempt + 1, attemptCount, route, wait),
         );
         return response;
       } on TimeoutException {
@@ -369,6 +391,7 @@ class RepeaterCommandService {
     required PathSelection selection,
     required int attempt,
     required int attemptCount,
+    void Function(Duration wait)? onWait,
   }) async {
     final pathLengthValue = selection.useFlood ? -1 : selection.hopCount;
     // The RESPONSE dominates the round trip — a full neighbors reply is
@@ -382,7 +405,8 @@ class RepeaterCommandService {
       messageBytes: messageBytes,
       contact: repeater,
     );
-    final timeoutMs = attemptTimeoutMs(baseTimeoutMs, attempt, attemptCount);
+    final timeoutMs =
+        tryTimeoutMs(selection, baseTimeoutMs, attempt, attemptCount);
 
     final completer = Completer<Uint8List>();
     // Ended by a refusal even when the write failed and nothing awaits it.
@@ -423,6 +447,7 @@ class RepeaterCommandService {
         MeshCoreConnector.requestSentWindow,
         onTimeout: () => throw TimeoutException('Not sent'),
       );
+      onWait?.call(Duration(milliseconds: timeoutMs));
       return await completer.future
           .timeout(Duration(milliseconds: timeoutMs));
     } finally {

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshtrax/models/path_selection.dart';
 import 'package:meshtrax/services/repeater_command_service.dart';
 
 /// Values produced by the connector's physics bound
@@ -11,6 +12,48 @@ const int _threeHop = 15036;
 const int _flood = 9524;
 
 void main() {
+  group('a try\'s wait', () {
+    PathSelection routed(int hops) => PathSelection(
+          pathBytes: List.filled(hops * 2, 0xA1),
+          hopCount: hops,
+          hashSize: 2,
+          useFlood: false,
+        );
+
+    test('a direct try waits one round trip, every time', () {
+      for (var attempt = 0; attempt < 3; attempt++) {
+        expect(
+          RepeaterCommandService.tryTimeoutMs(routed(0), _direct, attempt, 3),
+          _direct,
+        );
+      }
+    });
+
+    test('a flood waits its round trip once, the last try too', () {
+      for (var attempt = 0; attempt < 3; attempt++) {
+        expect(
+          RepeaterCommandService.tryTimeoutMs(
+              const PathSelection.flood(2), _flood, attempt, 3),
+          _flood,
+        );
+      }
+    });
+
+    test('a route through repeaters keeps the growing ladder', () {
+      expect(RepeaterCommandService.tryTimeoutMs(routed(1), _oneHop, 0, 3),
+          _oneHop);
+      expect(RepeaterCommandService.tryTimeoutMs(routed(1), _oneHop, 1, 3),
+          _oneHop * 2);
+      expect(RepeaterCommandService.tryTimeoutMs(routed(1), _oneHop, 2, 3),
+          _oneHop * 3);
+    });
+
+    test('never under the floor', () {
+      expect(RepeaterCommandService.tryTimeoutMs(routed(0), 100, 0, 3),
+          RepeaterCommandService.minAttemptTimeoutMs);
+    });
+  });
+
   group('CLI attempt timeouts', () {
     test('the first attempt scales with the path, not a flat constant', () {
       // The bug this replaced: a flat 3 s first attempt expired on nearly

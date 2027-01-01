@@ -13,17 +13,30 @@ class RequestProgress {
   final int attempts;
   final PathSelection? route;
 
-  const RequestProgress.asking(this.attempt, this.attempts, this.route)
-      : login = false;
-  const RequestProgress.loggingIn(this.attempt, this.attempts, this.route)
-      : login = true;
+  /// How long this try waits for its answer, once the radio took it.
+  final Duration? wait;
+
+  const RequestProgress.asking(
+    this.attempt,
+    this.attempts,
+    this.route,
+    this.wait,
+  ) : login = false;
+  const RequestProgress.loggingIn(
+    this.attempt,
+    this.attempts,
+    this.route,
+    this.wait,
+  ) : login = true;
   const RequestProgress.noAnswer(this.attempts)
-      : login = false,
-        attempt = attempts,
-        route = null;
+    : login = false,
+      attempt = attempts,
+      route = null,
+      wait = null;
 }
 
-/// What a repeater page is doing while it waits: one grey line.
+/// What a repeater page is doing while it waits: one grey line, and under
+/// it a bar that fills over the try's wait.
 class RequestStatusLine extends StatelessWidget {
   final RequestProgress progress;
   final Contact contact;
@@ -33,7 +46,10 @@ class RequestStatusLine extends StatelessWidget {
   /// "direct", "by flood" or "via A1B2,C3D4": the way [route] goes to
   /// [contact]. The radio's own route reads from the contact.
   static String routeWords(
-      BuildContext context, PathSelection route, Contact contact) {
+    BuildContext context,
+    PathSelection route,
+    Contact contact,
+  ) {
     final l10n = context.l10n;
     var hops = route.hopCount;
     var bytes = route.pathBytes;
@@ -47,8 +63,9 @@ class RequestStatusLine extends StatelessWidget {
       bytes = contact.path.take(hops * width).toList();
     }
     if (hops == 0) return l10n.request_routeDirect;
-    return l10n
-        .request_routeVia(PathHelper.formatPathHex(bytes, stride: width));
+    return l10n.request_routeVia(
+      PathHelper.formatPathHex(bytes, stride: width),
+    );
   }
 
   @override
@@ -64,15 +81,36 @@ class RequestStatusLine extends StatelessWidget {
           ? l10n.request_tryLogin(way, progress.attempt, progress.attempts)
           : l10n.request_tryAsk(way, progress.attempt, progress.attempts);
     }
+    final wait = progress.wait;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: 14,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
+      child: Column(
+        children: [
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (route != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: SizedBox(
+                width: 160,
+                child: wait == null
+                    ? const LinearProgressIndicator()
+                    : TweenAnimationBuilder<double>(
+                        key: ValueKey((progress.login, progress.attempt)),
+                        tween: Tween(begin: 0, end: 1),
+                        duration: wait,
+                        builder: (_, value, _) =>
+                            LinearProgressIndicator(value: value),
+                      ),
+              ),
+            ),
+        ],
       ),
     );
   }

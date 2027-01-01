@@ -35,12 +35,19 @@ void main() {
       home: Builder(builder: (c) {
         context = c;
         return RequestStatusLine(
-          RequestProgress.asking(1, 3, _route(const [])),
+          RequestProgress.asking(1, 3, _route(const []), null),
           _repeater(-1, const []),
         );
       }),
     ));
     expect(find.text('Asking direct, try 1 of 3'), findsOneWidget);
+    // Until the radio took it, the bar only runs.
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value,
+      isNull,
+    );
 
     String words(PathSelection route, Contact contact) =>
         RequestStatusLine.routeWords(context, route, contact);
@@ -59,5 +66,34 @@ void main() {
     expect(words(radios, none), 'by flood');
     expect(words(radios, _repeater(0, const [])), 'direct');
     expect(words(radios, _repeater(1, const [0xA1, 0xB2, 0, 0])), 'via A1B2');
+  });
+
+  testWidgets('the bar fills over the wait, and none after no answer',
+      (tester) async {
+    Widget line(RequestProgress p) => MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: RequestStatusLine(p, _repeater(0, const [])),
+        );
+    double? bar() => tester
+        .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+        .value;
+
+    await tester.pumpWidget(line(RequestProgress.asking(
+        1, 3, _route(const []), const Duration(seconds: 6))));
+    expect(bar(), 0);
+    await tester.pump(const Duration(seconds: 3));
+    expect(bar(), closeTo(0.5, 0.01));
+    await tester.pump(const Duration(seconds: 3));
+    expect(bar(), 1);
+
+    // The next try starts its own.
+    await tester.pumpWidget(line(RequestProgress.asking(
+        2, 3, _route(const []), const Duration(seconds: 6))));
+    expect(bar(), 0);
+
+    await tester.pumpWidget(line(const RequestProgress.noAnswer(3)));
+    expect(find.text('No answer after 3 tries'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 }

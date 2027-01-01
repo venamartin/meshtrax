@@ -302,10 +302,10 @@ class _RepeaterStatusScreenState extends State<RepeaterStatusScreen> {
       // timer, which turned every ~5%-loss packet into a red banner.
       final frame = await _commandService!.sendStatusRequest(
         repeater,
-        onAttempt: (attempt, attempts, route) {
+        onAttempt: (attempt, attempts, route, wait) {
           if (!mounted) return;
           setState(() =>
-              _status = RequestProgress.asking(attempt, attempts, route));
+              _status = RequestProgress.asking(attempt, attempts, route, wait));
         },
       );
       if (!mounted) return;
