@@ -12673,6 +12673,14 @@ class AppLocalizationsSv extends AppLocalizations {
       'Sätt nya försök för kanalmeddelanden till 1.';
 
   @override
+  String get healthRule_appHeardCheckTitle =>
+      '”Kontrollera sändningar med observatörer” är av';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'Slå på det så kontrollerar MeshTrax om ett kanalmeddelande kom ut innan det skickas igen. Inga observatörer i ditt område? Tryck på ”Visa inte igen”.';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       'Ge ohörda kanalmeddelanden fler försök';
 

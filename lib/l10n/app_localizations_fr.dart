@@ -12815,6 +12815,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Régler les nouveaux essais des messages de canal sur 1.';
 
   @override
+  String get healthRule_appHeardCheckTitle =>
+      '« Vérifier les envois auprès d\'observateurs » est désactivé';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'Activez-le et MeshTrax vérifiera si un message de canal est parti avant de le renvoyer. Pas d\'observateurs près de chez vous ? Touchez « Ne plus afficher ».';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       'Donner plus d\'essais aux messages de canal non entendus';
 

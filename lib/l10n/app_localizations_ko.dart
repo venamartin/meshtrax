@@ -12217,6 +12217,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get healthRule_appChannelRetriesFix => '채널 메시지 재시도를 1회로 설정합니다.';
 
   @override
+  String get healthRule_appHeardCheckTitle => '\'옵저버로 전송 확인\'이 꺼져 있습니다';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      '켜면 MeshTrax가 채널 메시지를 다시 보내기 전에 메시지가 나갔는지 확인합니다. 주변에 옵저버가 없다면 \'다시 표시 안 함\'을 누르세요.';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       '수신되지 않은 채널 메시지에 시도를 더 주세요';
 

@@ -12780,6 +12780,14 @@ class AppLocalizationsIt extends AppLocalizations {
       'Imposta le ripetizioni dei messaggi dei canali a 1.';
 
   @override
+  String get healthRule_appHeardCheckTitle =>
+      '«Verifica gli invii con gli osservatori» è disattivato';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'Attivalo e MeshTrax controllerà se un messaggio di canale è partito prima di inviarlo di nuovo. Nessun osservatore nella tua zona? Tocca «Non mostrare più».';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       'Dai più tentativi ai messaggi dei canali non sentiti';
 

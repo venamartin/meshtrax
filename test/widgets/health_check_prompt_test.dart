@@ -11,8 +11,10 @@ import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/screens/settings_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
+import 'package:meshtrax/services/heard_service.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/widgets/health_check_prompt.dart';
+import 'package:meshtrax/widgets/heard_check_settings.dart';
 
 class _Radio extends MeshCoreConnector {
   _Radio(this.connected, this.synced);
@@ -207,5 +209,28 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Settings'), findsOneWidget);
+  });
+
+  // The owner, 2026-12-31: Fix on the observers tip is the switch in App
+  // settings, which asks for a server when none is saved.
+  testWidgets('Fix on the observers tip asks for a server', (tester) async {
+    addTearDown(HeardService.resetForTesting);
+    await show(tester);
+    await tester.tap(find.text('Run check'));
+    await tester.pumpAndSettle();
+
+    final title = find.text('Check sends with observers is off');
+    final fix = find.descendant(
+      of: find.ancestor(of: title, matching: find.byType(Card)),
+      matching: find.text('Fix'),
+    );
+    await tester.tap(fix);
+    await tester.pumpAndSettle();
+    expect(find.byType(HeardServerDialog), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(HeardService.instance.enabled, isFalse);
+    expect(title, findsOneWidget);
   });
 }

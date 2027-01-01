@@ -20776,6 +20776,18 @@ abstract class AppLocalizations {
   /// **'Set channel message retries to 1.'**
   String get healthRule_appChannelRetriesFix;
 
+  /// No description provided for @healthRule_appHeardCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check sends with observers is off'**
+  String get healthRule_appHeardCheckTitle;
+
+  /// No description provided for @healthRule_appHeardCheckWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on and MeshTrax checks whether a channel message got out before sending it again. No observers in your area? Tap Don\'t show again.'**
+  String get healthRule_appHeardCheckWhy;
+
   /// No description provided for @healthRule_appChannelRetriesObserversTitle.
   ///
   /// In en, this message translates to:

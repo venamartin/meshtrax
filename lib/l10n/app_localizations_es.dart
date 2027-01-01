@@ -12753,6 +12753,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Poner los reintentos de mensajes de canal en 1.';
 
   @override
+  String get healthRule_appHeardCheckTitle =>
+      '«Comprobar envíos con observadores» está desactivado';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'Actívalo y MeshTrax comprobará si un mensaje de canal salió antes de volver a enviarlo. ¿No hay observadores en tu zona? Toca «No volver a mostrar».';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       'Dar más intentos a los mensajes de canal no oídos';
 

@@ -4364,6 +4364,8 @@
   "healthRule_appDmRetriesFix": "Ustaw liczbę prób wiadomości bezpośrednich na 4.",
   "healthRule_appChannelRetriesTitle": "Ponowne próby wiadomości na kanałach",
   "healthRule_appChannelRetriesFix": "Ustaw ponowne próby wiadomości na kanałach na 1.",
+  "healthRule_appHeardCheckTitle": "„Sprawdzaj wysyłki u obserwatorów” jest wyłączone",
+  "healthRule_appHeardCheckWhy": "Włącz tę opcję, a MeshTrax sprawdzi, czy wiadomość na kanale wyszła, zanim wyśle ją ponownie. Nie ma obserwatorów w twojej okolicy? Dotknij „Nie pokazuj ponownie”.",
   "healthRule_appChannelRetriesObserversTitle": "Daj więcej prób niesłyszanym wiadomościom na kanałach",
   "healthRule_appChannelRetriesObserversWhy": "Gdy twoje radio nie słyszy żadnego przekaźnika, który przekazałby wiadomość na kanale, MeshTrax wysyła ją ponownie najwyżej raz. Przy włączonym „Sprawdzaj wysyłki u obserwatorów” aplikacja najpierw pyta serwer obserwatorów i nigdy nie wysyła ponownie wiadomości, którą obserwator usłyszał, więc dodatkowe próby idą tylko do wiadomości, które naprawdę nie wyszły. „Napraw” ustawia ponowne próby na kanałach na 2.",
   "healthRule_appChannelRetriesObserversFix": "Ustaw ponowne próby wiadomości na kanałach na 2.",

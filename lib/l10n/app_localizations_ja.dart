@@ -12183,6 +12183,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get healthRule_appChannelRetriesFix => 'チャンネルメッセージの再送回数を1回にします。';
 
   @override
+  String get healthRule_appHeardCheckTitle => '「オブザーバーで送信を確認」がオフです';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'オンにすると、MeshTraxはチャンネルメッセージを再送する前に、届いたかどうかを確認します。お住まいの地域にオブザーバーがいない場合は、「今後表示しない」をタップしてください。';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       '受信されなかったチャンネルメッセージの試行を増やしましょう';
 

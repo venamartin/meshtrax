@@ -4354,6 +4354,8 @@
   "healthRule_appDmRetriesFix": "Poner los intentos de mensajes directos en 4.",
   "healthRule_appChannelRetriesTitle": "Reintentos de mensajes de canal",
   "healthRule_appChannelRetriesFix": "Poner los reintentos de mensajes de canal en 1.",
+  "healthRule_appHeardCheckTitle": "«Comprobar envíos con observadores» está desactivado",
+  "healthRule_appHeardCheckWhy": "Actívalo y MeshTrax comprobará si un mensaje de canal salió antes de volver a enviarlo. ¿No hay observadores en tu zona? Toca «No volver a mostrar».",
   "healthRule_appChannelRetriesObserversTitle": "Dar más intentos a los mensajes de canal no oídos",
   "healthRule_appChannelRetriesObserversWhy": "Cuando tu radio no oye a ningún repetidor reenviar un mensaje de canal, MeshTrax lo vuelve a enviar como mucho una vez. Con «Comprobar envíos con observadores» activado, primero pregunta al servidor de observadores y nunca reenvía un mensaje que un observador oyó, así que los intentos extra solo van a mensajes que de verdad no salieron. «Corregir» pone los reintentos de canal en 2.",
   "healthRule_appChannelRetriesObserversFix": "Poner los reintentos de mensajes de canal en 2.",

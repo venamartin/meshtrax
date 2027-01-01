@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/health/health_rules.dart';
+import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/models/app_settings.dart';
 import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/contact.dart';
@@ -114,8 +115,11 @@ void main() {
     ctx = HealthContext(c, AppSettingsService(), canShowNotifications: true);
   });
 
-  test('default app settings raise no finding', () async {
-    expect(await findings((r) => !r.needsRadio), isEmpty);
+  // The one finding the app's default settings raise (the owner, 2026-12-31,
+  // and 2027-01-01: as a tip): "Check sends with observers" can't be on from
+  // the start, since it needs a server picked.
+  test('default app settings raise no finding but the observers one', () async {
+    expect(await findings((r) => !r.needsRadio), ['app_heard_check']);
   });
 
   test('a factory radio is moved to the recommended values', () async {
@@ -282,6 +286,35 @@ void main() {
     ]) {
       await ctx.settingsService.setMaxMessageRetries(retries);
       expect(await rule.check(ctx), flagged, reason: '$retries tries');
+    }
+  });
+
+  // The owner, 2026-12-31: "Check sends with observers" is offered while off;
+  // 2027-01-01: as a tip.
+  test('observers: a tip until sends are checked with them', () async {
+    final rule = healthRules.firstWhere((r) => r.id == 'app_heard_check');
+    addTearDown(HeardService.resetForTesting);
+
+    expect(await rule.check(ctx), isTrue);
+    expect(rule.severity, HealthSeverity.tip);
+    expect(rule.fix, HealthFix.ask);
+    expect(rule.dialog, HealthDialog.heardCheck);
+
+    await HeardService.instance.setEnabled(true);
+    expect(await rule.check(ctx), isFalse);
+  });
+
+  // The owner, 2027-01-01: someone with no observers nearby is told how to be
+  // rid of the tip. The text names the button as the card labels it.
+  test("observers: the tip names Don't show again in every language", () {
+    final rule = healthRules.firstWhere((r) => r.id == 'app_heard_check');
+    for (final locale in AppLocalizations.supportedLocales) {
+      final l10n = lookupAppLocalizations(locale);
+      expect(
+        rule.why(l10n),
+        contains(l10n.healthCheck_hide),
+        reason: '$locale',
+      );
     }
   });
 

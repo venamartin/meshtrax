@@ -12724,6 +12724,14 @@ class AppLocalizationsNl extends AppLocalizations {
       'Herhalingen van kanaalberichten op 1 zetten.';
 
   @override
+  String get healthRule_appHeardCheckTitle =>
+      '‘Verzendingen controleren bij waarnemers’ staat uit';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'Zet het aan en MeshTrax controleert of een kanaalbericht is weggekomen voordat het opnieuw wordt verstuurd. Geen waarnemers in je omgeving? Tik op ‘Niet meer tonen’.';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       'Geef ongehoorde kanaalberichten meer pogingen';
 

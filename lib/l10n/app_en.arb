@@ -5647,6 +5647,8 @@
   "healthRule_appDmRetriesFix": "Set direct message tries to 4.",
   "healthRule_appChannelRetriesTitle": "Channel message retries",
   "healthRule_appChannelRetriesFix": "Set channel message retries to 1.",
+  "healthRule_appHeardCheckTitle": "Check sends with observers is off",
+  "healthRule_appHeardCheckWhy": "Turn it on and MeshTrax checks whether a channel message got out before sending it again. No observers in your area? Tap Don't show again.",
   "healthRule_appChannelRetriesObserversTitle": "Give unheard channel messages more tries",
   "healthRule_appChannelRetriesObserversWhy": "When your radio hears no repeater pass a channel message on, MeshTrax sends it again at most once. With Check sends with observers on, it asks the observer server first and never resends a message an observer heard, so extra tries only go to messages that really didn't get out. Fix sets channel retries to 2.",
   "healthRule_appChannelRetriesObserversFix": "Set channel message retries to 2.",

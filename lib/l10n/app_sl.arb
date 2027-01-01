@@ -4326,6 +4326,8 @@
   "healthRule_appDmRetriesFix": "Nastavi poskuse za neposredna sporočila na 4.",
   "healthRule_appChannelRetriesTitle": "Ponovitve sporočil v kanalih",
   "healthRule_appChannelRetriesFix": "Nastavi ponovitve sporočil v kanalih na 1.",
+  "healthRule_appHeardCheckTitle": "»Preverjaj pošiljanje pri opazovalcih« je izklopljeno",
+  "healthRule_appHeardCheckWhy": "Vklopite to in MeshTrax bo preveril, ali je sporočilo v kanalu odšlo, preden ga pošlje znova. Na vašem območju ni opazovalcev? Tapnite »Ne prikaži več«.",
   "healthRule_appChannelRetriesObserversTitle": "Neslišanim sporočilom v kanalih dajte več poskusov",
   "healthRule_appChannelRetriesObserversWhy": "Ko vaš radio ne sliši nobenega ponovitelja, da bi posredoval sporočilo v kanalu, ga MeshTrax pošlje znova največ enkrat. Z vklopljenim »Preverjaj pošiljanje pri opazovalcih« najprej vpraša strežnik opazovalcev in nikoli znova ne pošlje sporočila, ki ga je opazovalec slišal, zato gredo dodatni poskusi samo sporočilom, ki res niso odšla. »Popravi« nastavi ponovitve v kanalih na 2.",
   "healthRule_appChannelRetriesObserversFix": "Nastavi ponovitve sporočil v kanalih na 2.",

@@ -4326,6 +4326,8 @@
   "healthRule_appDmRetriesFix": "Pogingen voor directe berichten op 4 zetten.",
   "healthRule_appChannelRetriesTitle": "Herhalingen van kanaalberichten",
   "healthRule_appChannelRetriesFix": "Herhalingen van kanaalberichten op 1 zetten.",
+  "healthRule_appHeardCheckTitle": "‘Verzendingen controleren bij waarnemers’ staat uit",
+  "healthRule_appHeardCheckWhy": "Zet het aan en MeshTrax controleert of een kanaalbericht is weggekomen voordat het opnieuw wordt verstuurd. Geen waarnemers in je omgeving? Tik op ‘Niet meer tonen’.",
   "healthRule_appChannelRetriesObserversTitle": "Geef ongehoorde kanaalberichten meer pogingen",
   "healthRule_appChannelRetriesObserversWhy": "Als je radio geen repeater een kanaalbericht hoort doorgeven, verstuurt MeshTrax het hoogstens één keer opnieuw. Met ‘Verzendingen controleren bij waarnemers’ aan vraagt de app eerst de waarnemersserver en verstuurt hij nooit een bericht opnieuw dat een waarnemer hoorde, dus extra pogingen gaan alleen naar berichten die echt niet weg zijn gekomen. ‘Oplossen’ zet de kanaalherhalingen op 2.",
   "healthRule_appChannelRetriesObserversFix": "Herhalingen van kanaalberichten op 2 zetten.",

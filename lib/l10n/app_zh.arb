@@ -4331,6 +4331,8 @@
   "healthRule_appDmRetriesFix": "将私信尝试次数设为 4 次。",
   "healthRule_appChannelRetriesTitle": "频道消息重试",
   "healthRule_appChannelRetriesFix": "将频道消息重试次数设为 1 次。",
+  "healthRule_appHeardCheckTitle": "“通过观测站确认发送”已关闭",
+  "healthRule_appHeardCheckWhy": "开启后，MeshTrax 会在重发频道消息前先确认它是否已发出。你所在地区没有观测站？请点按“不再显示”。",
   "healthRule_appChannelRetriesObserversTitle": "给未被听到的频道消息更多尝试",
   "healthRule_appChannelRetriesObserversWhy": "当你的电台没有听到任何转发节点转发某条频道消息时，MeshTrax 最多会再发送一次。开启“通过观测站确认发送”后，它会先询问观测站服务器，并且从不重发观测站已听到的消息，因此额外的尝试只会用于真正没有发出去的消息。“修复”会把频道重试次数设为 2 次。",
   "healthRule_appChannelRetriesObserversFix": "将频道消息重试次数设为 2 次。",

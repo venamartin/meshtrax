@@ -12746,6 +12746,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'Definir as novas tentativas de mensagens de canal como 1.';
 
   @override
+  String get healthRule_appHeardCheckTitle =>
+      '“Verificar envios com observadores” está desligado';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'Ligue a opção e o MeshTrax verifica se uma mensagem de canal saiu antes de enviá-la de novo. Não há observadores na sua área? Toque em “Não mostrar novamente”.';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       'Dar mais tentativas às mensagens de canal não ouvidas';
 

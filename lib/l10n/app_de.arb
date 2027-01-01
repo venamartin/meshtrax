@@ -4354,6 +4354,8 @@
   "healthRule_appDmRetriesFix": "Versuche für Direktnachrichten auf 4 setzen.",
   "healthRule_appChannelRetriesTitle": "Wiederholungen für Kanalnachrichten",
   "healthRule_appChannelRetriesFix": "Wiederholungen für Kanalnachrichten auf 1 setzen.",
+  "healthRule_appHeardCheckTitle": "„Sendungen bei Beobachtern prüfen“ ist aus",
+  "healthRule_appHeardCheckWhy": "Schalten Sie es ein, dann prüft MeshTrax, ob eine Kanalnachricht hinausgekommen ist, bevor es sie erneut sendet. Keine Beobachter in Ihrer Gegend? Tippen Sie auf „Nicht mehr anzeigen“.",
   "healthRule_appChannelRetriesObserversTitle": "Ungehörten Kanalnachrichten mehr Versuche geben",
   "healthRule_appChannelRetriesObserversWhy": "Hört Ihr Funkgerät keinen Repeater, der eine Kanalnachricht weitergibt, sendet MeshTrax sie höchstens einmal erneut. Ist „Sendungen bei Beobachtern prüfen“ an, fragt es zuerst den Beobachter-Server und sendet nie eine Nachricht erneut, die ein Beobachter gehört hat, sodass zusätzliche Versuche nur an Nachrichten gehen, die wirklich nicht hinausgekommen sind. „Beheben“ setzt die Kanalwiederholungen auf 2.",
   "healthRule_appChannelRetriesObserversFix": "Wiederholungen für Kanalnachrichten auf 2 setzen.",

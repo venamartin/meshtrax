@@ -4326,6 +4326,8 @@
   "healthRule_appDmRetriesFix": "Sätt försök för direktmeddelanden till 4.",
   "healthRule_appChannelRetriesTitle": "Nya försök för kanalmeddelanden",
   "healthRule_appChannelRetriesFix": "Sätt nya försök för kanalmeddelanden till 1.",
+  "healthRule_appHeardCheckTitle": "”Kontrollera sändningar med observatörer” är av",
+  "healthRule_appHeardCheckWhy": "Slå på det så kontrollerar MeshTrax om ett kanalmeddelande kom ut innan det skickas igen. Inga observatörer i ditt område? Tryck på ”Visa inte igen”.",
   "healthRule_appChannelRetriesObserversTitle": "Ge ohörda kanalmeddelanden fler försök",
   "healthRule_appChannelRetriesObserversWhy": "När din radio inte hör någon repeater skicka vidare ett kanalmeddelande skickar MeshTrax det igen högst en gång. Med ”Kontrollera sändningar med observatörer” på frågar appen först observatörsservern och skickar aldrig om ett meddelande som en observatör har hört, så extra försök går bara till meddelanden som verkligen inte kom ut. ”Åtgärda” sätter nya försök för kanaler till 2.",
   "healthRule_appChannelRetriesObserversFix": "Sätt nya försök för kanalmeddelanden till 2.",

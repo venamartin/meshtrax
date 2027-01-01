@@ -12759,6 +12759,14 @@ class AppLocalizationsHu extends AppLocalizations {
       'A csatornaüzenetek újrapróbálásainak beállítása 1-re.';
 
   @override
+  String get healthRule_appHeardCheckTitle =>
+      'A „Küldések ellenőrzése megfigyelőknél” ki van kapcsolva';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'Kapcsolja be, és a MeshTrax ellenőrzi, hogy egy csatornaüzenet kijutott-e, mielőtt újra elküldené. Nincs megfigyelő a környékén? Koppintson a „Ne jelenjen meg többé” gombra.';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       'Több próbálkozás a meg nem hallott csatornaüzeneteknek';
 

@@ -12591,6 +12591,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Set channel message retries to 1.';
 
   @override
+  String get healthRule_appHeardCheckTitle =>
+      'Check sends with observers is off';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'Turn it on and MeshTrax checks whether a channel message got out before sending it again. No observers in your area? Tap Don\'t show again.';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       'Give unheard channel messages more tries';
 

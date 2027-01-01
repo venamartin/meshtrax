@@ -4326,6 +4326,8 @@
   "healthRule_appDmRetriesFix": "Nastaviť pokusy pre priame správy na 4.",
   "healthRule_appChannelRetriesTitle": "Opakovania správ v kanáloch",
   "healthRule_appChannelRetriesFix": "Nastaviť opakovania správ v kanáloch na 1.",
+  "healthRule_appHeardCheckTitle": "„Kontrolovať odoslanie u pozorovateľov“ je vypnuté",
+  "healthRule_appHeardCheckWhy": "Zapnite to a MeshTrax overí, či správa v kanáli vyšla, skôr než ju pošle znova. Vo vašej oblasti nie sú žiadni pozorovatelia? Ťuknite na „Už nezobrazovať“.",
   "healthRule_appChannelRetriesObserversTitle": "Dať nepočutým správam v kanáloch viac pokusov",
   "healthRule_appChannelRetriesObserversWhy": "Keď vaše rádio nepočuje žiadny opakovač posielať ďalej správu v kanáli, MeshTrax ju pošle znova najviac raz. So zapnutým „Kontrolovať odoslanie u pozorovateľov“ sa najprv opýta servera pozorovateľov a nikdy znova nepošle správu, ktorú pozorovateľ počul, takže ďalšie pokusy idú len správam, ktoré naozaj nevyšli. „Opraviť“ nastaví opakovania v kanáloch na 2.",
   "healthRule_appChannelRetriesObserversFix": "Nastaviť opakovania správ v kanáloch na 2.",

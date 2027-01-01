@@ -12005,6 +12005,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get healthRule_appChannelRetriesFix => '将频道消息重试次数设为 1 次。';
 
   @override
+  String get healthRule_appHeardCheckTitle => '“通过观测站确认发送”已关闭';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      '开启后，MeshTrax 会在重发频道消息前先确认它是否已发出。你所在地区没有观测站？请点按“不再显示”。';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle => '给未被听到的频道消息更多尝试';
 
   @override

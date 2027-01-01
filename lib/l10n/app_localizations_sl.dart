@@ -12849,6 +12849,14 @@ class AppLocalizationsSl extends AppLocalizations {
       'Nastavi ponovitve sporočil v kanalih na 1.';
 
   @override
+  String get healthRule_appHeardCheckTitle =>
+      '»Preverjaj pošiljanje pri opazovalcih« je izklopljeno';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'Vklopite to in MeshTrax bo preveril, ali je sporočilo v kanalu odšlo, preden ga pošlje znova. Na vašem območju ni opazovalcev? Tapnite »Ne prikaži več«.';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       'Neslišanim sporočilom v kanalih dajte več poskusov';
 
