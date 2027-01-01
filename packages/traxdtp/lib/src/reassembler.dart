@@ -419,6 +419,11 @@ class DtpReassembler {
   /// packet rate. A lone repair packet with `total == 1, idx == 1` completes
   /// a whole transfer by itself, so every received packet (noise, a fuzzer,
   /// a hostile neighbour) could add an entry.
+  ///
+  /// 128 by default: a transfer received whole is remembered for about a
+  /// day, so that late copies of its packets (answers to other receivers'
+  /// asks) start nothing, and through repeaters one sender alone can finish
+  /// over 70 in that time. 32 was too few for a busy day.
   final int maxCompletedStreams;
 
   final void Function(DtpReceived result)? onDone;
@@ -453,7 +458,7 @@ class DtpReassembler {
     required this.ttl,
     required this.keepFor,
     this.maxConcurrentStreams = 32,
-    this.maxCompletedStreams = 32,
+    this.maxCompletedStreams = 128,
     this.onDone,
     this.onFailed,
     DateTime Function()? clock,
@@ -513,7 +518,11 @@ class DtpReassembler {
   }
 
   /// Takes back what an earlier run held ([held]), reporting nothing: a
-  /// transfer it already has again is left as it is.
+  /// transfer it already has again is left as it is. Its user takes it back
+  /// before the first packet goes in ([add]), or a late copy of a transfer
+  /// held whole starts it again. The finished ones stay within
+  /// [maxCompletedStreams], and all are forgotten at the end of their
+  /// keeping ([evictExpired]).
   void restore(Iterable<DtpHeld> transfers) {
     for (final transfer in transfers) {
       final key = transfer.key;
@@ -562,6 +571,7 @@ class DtpReassembler {
       }
       _pending[key] = entry;
     }
+    _forgetOldestCompleted();
   }
 
   /// Number of finished transfers remembered for late copies.
@@ -779,10 +789,15 @@ class DtpReassembler {
     return expired;
   }
 
-  /// Records a finished transfer and keeps [_recentlyCompleted] within
-  /// [maxCompletedStreams], oldest first.
+  /// Records a finished transfer.
   void _remember(DtpKey key, DateTime at, _Pending entry) {
     _recentlyCompleted[key] = _Completed(at, entry);
+    _forgetOldestCompleted();
+  }
+
+  /// Keeps [_recentlyCompleted] within [maxCompletedStreams], forgetting the
+  /// oldest first.
+  void _forgetOldestCompleted() {
     while (_recentlyCompleted.length > maxCompletedStreams) {
       DtpKey? oldestKey;
       DateTime? oldest;

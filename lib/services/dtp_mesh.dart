@@ -183,6 +183,7 @@ class DtpMesh {
     required DateTime at,
     bool fromBacklog = false,
   }) {
+    _takeKept();
     final header = layout.read(blob);
     if (header != null && !fromBacklog) {
       _copyHeard(header, channelIndex, at, hops: hops);
@@ -248,6 +249,7 @@ class DtpMesh {
   int? nextId;
 
   int takeId() {
+    _takeKept();
     final id = nextId ?? _ids.next();
     nextId = (id + 1) & 0xFF;
     _changed = true;
@@ -352,7 +354,13 @@ class DtpMesh {
 
   /// Takes back what this radio kept before the app was last closed: its
   /// next transfer's id and the transfers it sent at once, the ones it was
-  /// receiving as their channels become known.
+  /// receiving as their channels become known; one whose channel is no
+  /// longer on the radio is forgotten at the end of its keeping, as the
+  /// reassembler forgets one. Done before each packet or ask heard is
+  /// taken in, besides every sweep: the radio hands over what it heard
+  /// while the app was closed the moment the channels are known, and a late
+  /// copy of a transfer received whole would otherwise start it again
+  /// ([DtpReassembler.restore]).
   void _takeKept() {
     final kept = _kept;
     final radio = connector.selfPublicKeyHex;
@@ -375,21 +383,33 @@ class DtpMesh {
     if (_toRestore.isEmpty || reassembler == null) return;
     final waiting = <Map<String, Object?>>[];
     final held = <DtpHeld>[];
+    final channels = connector.channels;
     for (final json in _toRestore) {
-      final index = connector.channels
+      // Its keeping ends counted from when it came whole, or else from its
+      // first packet; read from the entry itself, since this runs for every
+      // packet heard and most entries wait for their channel.
+      final since = json['d'] ?? json['f'];
+      if (since is! int ||
+          now.millisecondsSinceEpoch - since >= rules.keepFor.inMilliseconds) {
+        _changed = true;
+        continue;
+      }
+      final index = channels
           .where((c) => c.idKey == json['c'])
           .firstOrNull
           ?.index;
-      final transfer = index == null ? null : _heldFromJson(json, index);
       if (index == null) {
         waiting.add(json);
-      } else if (transfer != null &&
-          now.difference(transfer.completedAt ?? transfer.firstSeen) <
-              rules.keepFor) {
-        held.add(transfer);
-        if (json['an'] case final List<Object?> numbers) {
-          _numbers[transfer.key] = [...numbers.whereType<int>()];
-        }
+        continue;
+      }
+      final transfer = _heldFromJson(json, index);
+      if (transfer == null) {
+        _changed = true;
+        continue;
+      }
+      held.add(transfer);
+      if (json['an'] case final List<Object?> numbers) {
+        _numbers[transfer.key] = [...numbers.whereType<int>()];
       }
     }
     _toRestore = waiting;
@@ -511,8 +531,11 @@ class DtpMesh {
   };
 
   DtpHeld? _heldFromJson(Map<String, Object?> json, int channelIndex) {
-    DateTime? at(Object? ms) =>
-        ms is int ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
+    // A time out of DateTime's range (a damaged file) makes the entry unread,
+    // rather than an error for every packet heard.
+    DateTime? at(Object? ms) => ms is int && ms.abs() <= 8640000000000000
+        ? DateTime.fromMillisecondsSinceEpoch(ms)
+        : null;
     if (json case {
       'p': final int prefix,
       'i': final int id,
@@ -522,6 +545,9 @@ class DtpMesh {
       'l': final int last,
       'x': final int highest,
     }) {
+      final firstSeen = at(first);
+      final lastSeen = at(last);
+      if (firstSeen == null || lastSeen == null) return null;
       if (total < 1 || total > DtpLayout.maxDataPackets) return null;
       final data = <int, Uint8List>{};
       for (final MapEntry(:key, :value) in bodies.entries) {
@@ -542,8 +568,8 @@ class DtpMesh {
         total: total,
         bodies: data,
         parityBody: DtpKept.bytesOf(json['r']),
-        firstSeen: at(first)!,
-        lastSeen: at(last)!,
+        firstSeen: firstSeen,
+        lastSeen: lastSeen,
         highest: highest,
         fewestHops: json['h'] is int ? json['h']! as int : null,
         incompleteSince: at(json['s']),
@@ -766,6 +792,7 @@ class DtpMesh {
     ChannelRequest request,
     ChannelRequestHeard heard,
   ) {
+    _takeKept();
     final asked = DtpRequest.decode(request.body);
     if (asked == null || _disposed) return;
     final key = DtpKey(
@@ -1172,6 +1199,7 @@ class DtpMesh {
     ChannelRequest request,
     ChannelRequestHeard heard,
   ) {
+    _takeKept();
     final asked = DtpRequest.decode(request.body);
     if (asked != null && heard.live) {
       // Its answer counts in the area's budget, as on every phone that

@@ -6,10 +6,10 @@ import 'dart:typed_data';
 import '../storage/app_data_dir.dart';
 
 /// The packets a phone keeps across a restart for one kind of transfer (a
-/// photo, a TREX), in one file beside its chats, by radio: the incomplete
-/// transfers it received and the ones it sent, for as long as their rest can
-/// be asked for ([DtpRules.keepFor]), and the id its next transfer gets.
-/// [DtpMesh] fills and reads it.
+/// photo, a TREX), in one file beside its chats, by radio: the transfers it
+/// received, incomplete or whole, and the ones it sent, for as long as their
+/// rest can be asked for ([DtpRules.keepFor]), and the id its next transfer
+/// gets. [DtpMesh] fills and reads it.
 class DtpKept {
   DtpKept._(this._file, this._radios);
 

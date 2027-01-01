@@ -717,6 +717,32 @@ class ChannelMessageStore {
     }
   }
 
+  /// The row of the photo [packetHash] names, whenever it was filed: the
+  /// same sender, id and content (`photo:<prefix>:<id>:<ms>:<hash>`, the
+  /// hash of what it holds, [ReactionHelper.photoHashOf]). Null when there
+  /// is none, and for any other row.
+  Future<ChannelMessage?> findSamePhoto(String idKey, String packetHash) async {
+    final hash = ReactionHelper.photoHashOf(packetHash);
+    if (hash == null || publicKeyHex.isEmpty) return null;
+    final [_, prefix, id, _, _] = packetHash.split(':');
+    final row =
+        await (_db.select(_db.channelMessageRows)
+              ..where(
+                (r) =>
+                    r.nodeScope.equals(publicKeyHex) &
+                    r.channelIdKey.equals(idKey) &
+                    r.packetHash.like('photo:$prefix:$id:%:$hash'),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (row == null) return null;
+    try {
+      return _messageFromJson(jsonDecode(row.payload) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
   // --- Read marks: unread is a watched COUNT, never a mutable counter ----
 
   /// Sets the last-read watermark to the newest message actually held.

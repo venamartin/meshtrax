@@ -427,7 +427,7 @@ void main() {
       }
       expect(r.completedKeys.map((k) => k.imgId).toList()..sort(),
           [117, 118, 119]);
-      expect(ImageReassembler().maxCompletedStreams, 32);
+      expect(ImageReassembler().maxCompletedStreams, 128);
     });
 
     test('clear() reports photos being received and forgets the finished',

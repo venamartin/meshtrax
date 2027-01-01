@@ -483,6 +483,89 @@ void main() {
     });
   });
 
+  // Field, 2026-12-31: a transfer received whole before the app was closed,
+  // and late copies of its packets once it was opened again: answers to
+  // other phones' asks, which the radio kept meanwhile.
+  group('transfers received whole, after a restart', () {
+    final start = DateTime(2026, 12, 30, 19);
+    final done = start.add(const Duration(minutes: 10));
+
+    /// What a run that received transfer [id] whole, at [at], kept.
+    List<DtpHeld> keptOf({int id = 11, DateTime? at}) {
+      final before = reassembler();
+      final blobs = blobsOf(3, id: id);
+      before.add(blobs[0], now: start);
+      before.add(blobs[1], now: start);
+      before.add(blobs[2], now: at ?? done);
+      return before.held;
+    }
+
+    test('come back, and a late copy of any of their packets, the repair '
+        'packet too, starts nothing', () {
+      final delivered = <DtpReceived>[];
+      final failures = <DtpFailure>[];
+      final after = reassembler(onDone: delivered.add, onFailed: failures.add)
+        ..restore(keptOf());
+      expect(after.completedCount, 1);
+      final later = done.add(const Duration(hours: 12));
+      for (final blob in blobsOf(3)) {
+        final copy = layout.again(blob, 9);
+        expect(after.add(copy, now: later).status, DtpStatus.duplicate);
+      }
+      expect(after.pendingCount, 0);
+      expect(after.evictExpired(now: later.add(window)), isEmpty);
+      expect(delivered, isEmpty);
+      expect(failures, isEmpty);
+    });
+
+    test('another transfer under the same key is a new one', () {
+      final delivered = <DtpReceived>[];
+      final after = reassembler(onDone: delivered.add)..restore(keptOf());
+      final later = done.add(const Duration(hours: 12));
+      final other = blobsOf(3, seed: 2);
+      expect(after.add(other[0], now: later).status, DtpStatus.accepted);
+      feed(after, other.sublist(1), now: later);
+      expect(delivered.single.rebuilt.bodies, bodiesOf(3, seed: 2));
+    });
+
+    test('are forgotten at the end of their keeping, from when they came '
+        'whole', () {
+      final after = reassembler()..restore(keptOf());
+      final copy = layout.again(blobsOf(3)[1], 9);
+      final last = done.add(keepFor - const Duration(minutes: 1));
+      expect(after.add(copy, now: last).status, DtpStatus.duplicate);
+      expect(
+        after.add(copy, now: done.add(keepFor)).status,
+        DtpStatus.accepted,
+      );
+    });
+
+    test('stay within their cap, the newest kept', () {
+      final kept = [
+        for (var id = 104; id >= 100; id--)
+          ...keptOf(
+            id: id,
+            at: done.add(Duration(minutes: id - 100)),
+          ),
+      ];
+      final after = reassembler(maxCompletedStreams: 3)..restore(kept);
+      expect(
+        after.completedKeys.map((k) => k.id),
+        unorderedEquals([102, 103, 104]),
+      );
+    });
+
+    test('a channel cleared forgets them', () {
+      final after = reassembler()..restore(keptOf());
+      after.clearChannel(0);
+      expect(after.completedCount, 0);
+      expect(
+        after.add(layout.again(blobsOf(3)[0], 9), now: done).status,
+        DtpStatus.accepted,
+      );
+    });
+  });
+
   group('how far a transfer came', () {
     test('it keeps the fewest repeaters any copy came through', () {
       final blobs = blobsOf(3, id: 40);
