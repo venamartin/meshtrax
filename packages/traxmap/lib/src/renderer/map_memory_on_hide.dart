@@ -14,9 +14,10 @@ import 'package:flutter_map_vector_tiles/src/grid/tile_result_cache.dart';
 /// Wraps the map's tile layer, counting it while it's mounted, and frees map
 /// memory when the app is hidden. Inactive alone (the notification shade, a
 /// permission dialog, the other half of a split screen) frees nothing.
-/// - With a layer mounted, at once: the finished tiles and decoded raster
-///   tiles. A mounted layer throws those away on the way back in anyway and
-///   redraws from its decoded tiles, which stay.
+/// - With a layer mounted, at once: the cached finished tiles and decoded
+///   raster tiles. A mounted layer throws those away on the way back in
+///   anyway, keeps the tiles it shows until it has redrawn them, and redraws
+///   from its decoded tiles, which stay.
 /// - With none, everything, once the app has been hidden for
 ///   [delayWithoutMap]. A map opened after that draws its tiles afresh.
 ///
@@ -34,6 +35,8 @@ class MapMemoryOnHide extends StatefulWidget {
 
 var _layers = 0;
 Timer? _freeLater;
+// Lives as long as the process, so a test that mounts a map and moves the
+// lifecycle must end with the app visible.
 AppLifecycleListener? _lifecycle;
 
 void _hidden() {

@@ -181,6 +181,19 @@ void main() {
     _comeBack(tester);
   });
 
+  // A minimised desktop window goes to hidden and stops there, short of
+  // paused.
+  testWidgets('hidden alone frees at once', (tester) async {
+    await tester.pumpWidget(const MapMemoryOnHide(child: SizedBox()));
+    final caches = await _Caches.fill(tester);
+
+    addTearDown(() => _comeBack(tester));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    expect(caches.finished, isFalse);
+    _comeBack(tester);
+  });
+
   testWidgets('inactive alone frees nothing', (tester) async {
     Future<void> shade() async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
