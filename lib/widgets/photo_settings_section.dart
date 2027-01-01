@@ -84,6 +84,14 @@ class PhotoSettingsSection extends StatelessWidget {
               value: enabled,
               onChanged: (on) => store.photosEnabled = on,
             ),
+            if (!enabled)
+              SwitchListTile(
+                secondary: const Icon(Icons.hide_image_outlined),
+                title: Text(l10n.photo_hideOthers),
+                subtitle: Text(l10n.photo_hideOthersHint),
+                value: store.noPhotos,
+                onChanged: (on) => store.noPhotos = on,
+              ),
             if (models != null && (enabled || onPhone)) _model(context, models),
             if (enabled) ...[
               const Divider(height: 1),

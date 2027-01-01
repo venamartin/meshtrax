@@ -354,7 +354,7 @@ class PhotoMessageCard extends StatelessWidget {
         children: [
           Icon(
             Icons.photo_outlined,
-            size: 40,
+            size: 32,
             color: theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 6),
@@ -378,11 +378,32 @@ class PhotoMessageCard extends StatelessWidget {
               ),
               style: quiet,
             ),
-          ] else
+          ] else ...[
             FilledButton.tonal(
+              // Two buttons in the photo's square: no air around them.
+              style: FilledButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               onPressed: () => _turnOnPhotos(context, models),
               child: Text(l10n.photo_getPhotos),
             ),
+            if (!PhotoStore.instance.photosEnabled) ...[
+              const SizedBox(height: 4),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () {
+                  PhotoStore.instance.noPhotos = true;
+                  showDismissibleSnackBar(
+                    context,
+                    content: Text(l10n.photo_noPhotosDone),
+                  );
+                },
+                child: Text(l10n.photo_noPhotos),
+              ),
+            ],
+          ],
         ],
       ),
     );

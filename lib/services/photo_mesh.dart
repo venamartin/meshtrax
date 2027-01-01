@@ -316,9 +316,11 @@ class PhotoMesh {
       newReassembler: _newReassembler,
       onReceiving: _showReceiving,
       log: _log,
+      ignoring: () => PhotoStore.instance.noPhotos,
       keptFile: 'photo_packets.json',
     );
     connector.channelMessageDeletedListeners.add(_onDeleted);
+    PhotoStore.instance.addListener(_onNoPhotos);
     _sweep = Timer.periodic(
       const Duration(seconds: 5),
       (_) => unawaited(_tick()),
@@ -988,10 +990,19 @@ class PhotoMesh {
     unawaited(PhotoStore.instance.forget(id));
   }
 
+  /// "No photos" chosen: the photos coming in are dropped too.
+  void _onNoPhotos() {
+    if (!PhotoStore.instance.noPhotos) return;
+    for (final r in _dtp.receiving) {
+      _dtp.cancel(r.key);
+    }
+  }
+
   void dispose() {
     _disposed = true;
     _sweep.cancel();
     connector.channelMessageDeletedListeners.remove(_onDeleted);
+    PhotoStore.instance.removeListener(_onNoPhotos);
     _dtp.dispose();
   }
 }

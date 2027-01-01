@@ -234,6 +234,20 @@ class AppLocalizationsSv extends AppLocalizations {
   String get photo_getPhotos => 'Slå på foton';
 
   @override
+  String get photo_noPhotos => 'No photos';
+
+  @override
+  String get photo_noPhotosDone =>
+      'Photos from others are hidden. Change it in App settings, Messaging.';
+
+  @override
+  String get photo_hideOthers => 'Hide photos from others';
+
+  @override
+  String get photo_hideOthersHint =>
+      'Chats show nothing when someone sends a photo.';
+
+  @override
   String get photo_getPhotosTitle => 'Slå på foton?';
 
   @override
@@ -3698,6 +3712,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get repeater_longitudeHelper => 'Decimalgrader (t.ex. -122.4194)';
+
+  @override
+  String get repeater_setOnMap => 'Set on map';
+
+  @override
+  String get repeater_setOnMapHint => 'Tap the map where the repeater is.';
 
   @override
   String get repeater_features => 'Funktioner';

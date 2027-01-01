@@ -21,6 +21,8 @@ void main() {
           onSend: (command) async {
             sent.add(command);
             if (command == 'bad') throw Exception('nope');
+            if (command == 'quiet') throw const CliNoReply('No reply.');
+            if (command == 'set txx 5') return 'Err - unknown config: txx';
             return '> $command ok';
           },
           quickCommands: const [CliQuickCommand('Version', 'ver')],
@@ -64,6 +66,39 @@ void main() {
     await type(tester, 'bad');
 
     expect(find.text('Error: Exception: nope'), findsOneWidget);
+  });
+
+  String typed(WidgetTester tester) =>
+      tester.widget<TextField>(find.byType(TextField)).controller!.text;
+
+  // Owner, 2027-01-01: typing a failed command again each time is
+  // frustrating.
+  testWidgets('a command that failed goes back into the box', (tester) async {
+    await pumpConsole(tester);
+
+    await type(tester, 'bad');
+    expect(typed(tester), 'bad');
+
+    await type(tester, 'quiet');
+    expect(find.text('No reply.'), findsOneWidget);
+    expect(typed(tester), 'quiet');
+
+    await type(tester, 'set txx 5');
+    expect(find.text('Err - unknown config: txx'), findsOneWidget);
+    expect(typed(tester), 'set txx 5');
+
+    await type(tester, 'get tx');
+    expect(typed(tester), isEmpty);
+  });
+
+  // Owner, 2027-01-01: the keyboard made "tx" into "TX".
+  testWidgets('the keyboard leaves a command as typed', (tester) async {
+    await pumpConsole(tester);
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.autocorrect, isFalse);
+    expect(field.enableSuggestions, isFalse);
+    expect(field.textCapitalization, TextCapitalization.none);
   });
 
   testWidgets('quick commands send at once', (tester) async {
@@ -156,6 +191,40 @@ void main() {
     reply.complete('> Base');
     await tester.pumpAndSettle();
     expect(find.text('> Base'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'get tx',
+    );
+  });
+
+  testWidgets('a failed command leaves what was typed meanwhile', (
+    tester,
+  ) async {
+    final reply = Completer<String>();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: CliConsole(
+          title: 'Command line',
+          subtitle: 'Base',
+          onSend: (_) => reply.future,
+          quickCommands: const [],
+          helpNote: 'note',
+          helpSections: (_) => const [],
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'get name');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'get tx');
+
+    reply.completeError(const CliNoReply('No reply.'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No reply.'), findsOneWidget);
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       'get tx',

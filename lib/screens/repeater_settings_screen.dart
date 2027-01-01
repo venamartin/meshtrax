@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:traxmap/traxmap.dart' show LatLng;
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../connector/meshcore_connector.dart';
@@ -9,6 +10,9 @@ import '../connector/meshcore_protocol.dart';
 import '../services/app_debug_log_service.dart';
 import '../services/repeater_command_service.dart';
 import '../services/storage_service.dart';
+import '../services/ui_view_state_service.dart';
+import '../utils/platform_info.dart';
+import '../widgets/position_picker_map.dart';
 import '../widgets/routing_dialog.dart';
 import '../helpers/firmware_version.dart';
 import '../helpers/utf8_length_limiter.dart';
@@ -1349,10 +1353,84 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
               ),
               onChanged: (_) => _markChanged(),
             ),
+            // Web has no map packs service, so no map.
+            if (!PlatformInfo.isWeb) ...[
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: _setLocationOnMap,
+                icon: const Icon(Icons.map_outlined),
+                label: Text(l10n.repeater_setOnMap),
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  /// The position typed in the boxes; a repeater with none reports 0, 0.
+  LatLng? _typedPosition() {
+    final lat = double.tryParse(_latController.text.trim());
+    final lon = double.tryParse(_lonController.text.trim());
+    if (lat == null || lon == null) return null;
+    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+    if (lat == 0 && lon == 0) return null;
+    return LatLng(lat, lon);
+  }
+
+  /// A tap on the map fills the boxes; Save sends them, as when typed.
+  Future<void> _setLocationOnMap() async {
+    final l10n = context.l10n;
+    final lastMapView = context.read<UiViewStateService>().mapCamera;
+    var picked = _typedPosition();
+    final chosen = await showDialog<LatLng>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(l10n.repeater_locationSettings),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PositionPickerMap(
+                  position: picked,
+                  emptyCamera: lastMapView,
+                  height: 280,
+                  onPicked: (point) => setDialogState(() => picked = point),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  picked == null
+                      ? l10n.repeater_setOnMapHint
+                      : '${picked!.latitude.toStringAsFixed(6)}, '
+                            '${picked!.longitude.toStringAsFixed(6)}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l10n.common_cancel),
+            ),
+            FilledButton(
+              onPressed: picked == null
+                  ? null
+                  : () => Navigator.pop(context, picked),
+              child: Text(l10n.common_ok),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() {
+      _latController.text = chosen.latitude.toStringAsFixed(6);
+      _lonController.text = chosen.longitude.toStringAsFixed(6);
+    });
+    _markChanged();
   }
 
   Widget _buildFeatureTogglesCard() {

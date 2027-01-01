@@ -83,9 +83,10 @@ class _CompanionCliScreenState extends State<CompanionCliScreen> {
           txtType: txtTypeCliCommand,
         );
       } catch (_) {
-        return command == 'reboot' || isPowerOff
-            ? l10n.companionCli_remoteSentNoAnswer
-            : l10n.companionCli_remoteNoReply;
+        if (command == 'reboot' || isPowerOff) {
+          return l10n.companionCli_remoteSentNoAnswer;
+        }
+        throw CliNoReply(l10n.companionCli_remoteNoReply);
       }
     }
 
@@ -110,7 +111,7 @@ class _CompanionCliScreenState extends State<CompanionCliScreen> {
       }
       return reply;
     } on TimeoutException {
-      return l10n.companionCli_noReply;
+      throw CliNoReply(l10n.companionCli_noReply);
     }
   }
 
