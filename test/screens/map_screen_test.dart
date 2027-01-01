@@ -3024,6 +3024,19 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await settle(tester);
 
+      // The slider's smallest step, a quarter of an hour: Soon, placed 20
+      // minutes ago, leaves too.
+      await settings.setMapTimeFilterHours(0.25);
+      await tester.pump();
+      const quarterHour = {
+        'Location: Fresh',
+        'Location: Lasts',
+        'SOS: Help',
+        'Location: Camp',
+        'sos1',
+      };
+      expect(pins(tester), quarterHour);
+
       await settings.setMapTimeFilterHours(0);
       await tester.pump();
       expect(pins(tester), every, reason: 'All time keeps them all');
