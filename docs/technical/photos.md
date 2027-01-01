@@ -188,8 +188,8 @@ Before LiteRT or any entropy-network file changes, run `packages/traxpix_litert/
 ## Memory and speed
 
 - **iPhone limit:** iOS stops an app that goes over its memory limit, without warning. A rebuild needs about 1.4 GB more than the app is using (`kImageCodecRebuildBytes`, measured on a 4 GB iPhone with the weight cache). The 4× needs about 1 GB (`kImageCodecEnhanceBytes`).
-  - Both are checked first (`os_proc_available_memory`). If short, the app frees the map's memory and checks again, then gives up with a message rather than be stopped.
-  - On Android the 4× checks the system's available memory (`MemAvailable`).
+  - Both are checked first (`os_proc_available_memory`). If short, the app frees the map's memory and checks again, then gives up with a message rather than be stopped. A photo rebuilding by itself ("Rebuild received photos automatically") frees nothing: short of memory, it waits for a tap.
+  - On Android the 4× checks the system's available memory (`MemAvailable`), and so does a photo rebuilding by itself. A tapped rebuild and the sender's preview don't check: Android closes background apps to make room.
 - **Without the weight cache:** a rebuild doesn't fit on a 4 GB iPhone at all, nor does the 4× beside a loaded decoder.
 - **Which phones:** iPhones with 4 GB of memory or more (`checkPhotoMemory`; a 4 GB iPhone reports a little under 4 GB), 64-bit Arm Android, and Macs on macOS 12 or later. There are no photos on Windows, Linux or the web.
 - **Automatic 4×:** "Enlarge photos automatically" is offered only on phones that report at least 7 GB, that is phones sold with 8 GB or more. Others enlarge on a tap.
