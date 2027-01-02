@@ -9,9 +9,17 @@ import 'app_bar.dart';
 import 'trax_dialogs.dart';
 import 'trax_sheet.dart';
 
+/// The boot print's colour: the logo's orange off-grid, blue on the mesh,
+/// none while TRAX mode is off.
+Color? traxTint(TraxService trax) => trax.offGrid
+    ? const Color(Trax.orange)
+    : trax.onMesh
+    ? const Color(Trax.meshBlue)
+    : null;
+
 /// The top bar's TRAX button, before the GPS icon: the boot print, grey
-/// while TRAX mode is off and the logo's orange while it is on. Tapping it
-/// opens the TRAX sheet.
+/// while TRAX mode is off, the logo's orange while it is on and blue on
+/// the mesh. Tapping it opens the TRAX sheet.
 class TraxButton extends StatelessWidget {
   const TraxButton({super.key});
 
@@ -23,16 +31,17 @@ class TraxButton extends StatelessWidget {
     );
     if (trax == null || !connected) return const SizedBox.shrink();
     final l10n = context.l10n;
-    final on = trax.isOn;
     return IconButton(
       style: topBarIconStyle,
-      tooltip: on ? l10n.trax_isOn : l10n.trax_isOff,
+      tooltip: trax.onMesh
+          ? l10n.trax_meshIsOn
+          : trax.isOn
+          ? l10n.trax_isOn
+          : l10n.trax_isOff,
       onPressed: () => showTraxSheet(context),
       icon: TraxIcon(
         size: topBarIconSize,
-        color: on
-            ? const Color(Trax.orange)
-            : Theme.of(context).colorScheme.onSurfaceVariant,
+        color: traxTint(trax) ?? Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     );
   }

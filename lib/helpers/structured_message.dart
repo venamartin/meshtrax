@@ -1225,7 +1225,9 @@ class SvgMessage extends StructuredMessage {
 /// 918.000 MHz 62.5 kHz SF7 CR5
 /// ```
 ///
-/// or `TRAX: off` when the sender is leaving. The end is the sender's wall
+/// with `on the mesh` as the second line when nobody retunes (an older
+/// MeshTrax reads that as plain text), or `TRAX: off` when the sender is
+/// leaving. The end is the sender's wall
 /// clock with its offset from UTC, so every reader knows the same instant
 /// and a person reads the sender's time. Anything malformed is plain text:
 /// a message that could move a radio is read strictly.
@@ -1242,11 +1244,15 @@ class TraxMessage extends StructuredMessage {
   /// always on in TRAX mode. Null when leaving.
   final LoRaParams? preset;
 
+  /// TRAX on the mesh: nobody retunes, so there is no [preset].
+  final bool onMesh;
+
   const TraxMessage._({
     required this.on,
     this.until,
     this.utcOffsetMinutes = 0,
     this.preset,
+    this.onMesh = false,
     super.extraText,
   });
 
@@ -1263,6 +1269,19 @@ class TraxMessage extends StructuredMessage {
       preset: preset,
     );
   }
+
+  /// TRAX on the mesh, until [until].
+  factory TraxMessage.onTheMesh({required DateTime until}) {
+    final local = until.toLocal();
+    return TraxMessage._(
+      on: true,
+      until: local.toUtc(),
+      utcOffsetMinutes: local.timeZoneOffset.inMinutes,
+      onMesh: true,
+    );
+  }
+
+  static const _meshLine = 'on the mesh';
 
   const TraxMessage.leaving() : this._(on: false);
 
@@ -1304,8 +1323,12 @@ class TraxMessage extends StructuredMessage {
       offset = (hours * 60 + minutes) * (m.group(6) == '-' ? -1 : 1);
     }
     LoRaParams? preset;
+    final onMesh = lines.length > 1 && lines[1].toLowerCase() == _meshLine;
     final extra = <String>[];
-    for (final line in lines.skip(1)) {
+    for (final line in lines.skip(onMesh ? 2 : 1)) {
+      // Both at once is no TRAX message: an older MeshTrax would read the
+      // preset and retune.
+      if (onMesh && _presetLine.hasMatch(line)) return null;
       final p = preset == null ? _presetLine.firstMatch(line) : null;
       if (p == null) {
         extra.add(line);
@@ -1320,12 +1343,13 @@ class TraxMessage extends StructuredMessage {
       );
       if (!preset.isValid) return null;
     }
-    if (preset == null) return null;
+    if (preset == null && !onMesh) return null;
     return TraxMessage._(
       on: true,
       until: wall.subtract(Duration(minutes: offset)),
       utcOffsetMinutes: offset,
       preset: preset,
+      onMesh: onMesh,
       extraText: extra,
     );
   }
@@ -1355,7 +1379,7 @@ class TraxMessage extends StructuredMessage {
   @override
   String toWire() => [
         on ? 'TRAX: on until ${_untilWire()}' : 'TRAX: off',
-        if (on) preset!.wireText,
+        if (on) preset?.wireText ?? _meshLine,
         for (final t in extraText)
           if (StructuredMessage.sanitizeField(t) case final s
               when s.isNotEmpty)

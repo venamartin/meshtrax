@@ -2453,6 +2453,78 @@ abstract class AppLocalizations {
   /// **'Your location goes to the trip every {minutes} min.'**
   String trax_sendingEvery(String minutes);
 
+  /// No description provided for @trax_meshIsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'TRAX on the mesh'**
+  String get trax_meshIsOn;
+
+  /// No description provided for @trip_heardCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{on} of {total} heard'**
+  String trip_heardCount(int on, int total);
+
+  /// No description provided for @trax_modeOffGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Off-grid'**
+  String get trax_modeOffGrid;
+
+  /// No description provided for @trax_modeOnMesh.
+  ///
+  /// In en, this message translates to:
+  /// **'On the mesh'**
+  String get trax_modeOnMesh;
+
+  /// No description provided for @trax_meshNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your location goes only when someone asks.'**
+  String get trax_meshNote;
+
+  /// No description provided for @trax_sendNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Send my location now'**
+  String get trax_sendNow;
+
+  /// No description provided for @trax_sentAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {time}'**
+  String trax_sentAt(String time);
+
+  /// No description provided for @trax_notSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent. Try again.'**
+  String get trax_notSent;
+
+  /// No description provided for @trax_goOffGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Go off-grid'**
+  String get trax_goOffGrid;
+
+  /// No description provided for @trax_followBodyMesh.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} switched to TRAX on the mesh until {time}. Switch too?'**
+  String trax_followBodyMesh(String name, String time);
+
+  /// No description provided for @trax_followDetailMesh.
+  ///
+  /// In en, this message translates to:
+  /// **'Your radio stays on the mesh. Your location goes only when someone asks.'**
+  String get trax_followDetailMesh;
+
+  /// No description provided for @trax_meshNotificationText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your location goes only when asked.'**
+  String get trax_meshNotificationText;
+
   /// No description provided for @trax_noChannelData.
   ///
   /// In en, this message translates to:

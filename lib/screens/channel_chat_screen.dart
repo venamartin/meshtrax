@@ -2604,7 +2604,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
   /// SOS active elsewhere carries on.
   Future<void> _startSos(MeshCoreConnector connector) async {
     final sos = context.read<SosService>();
-    final traxOnly = context.read<TraxService?>()?.isOn ?? false;
+    final traxOnly = context.read<TraxService?>()?.offGrid ?? false;
     if (widget.channel.isPublicChannel) {
       final request = await StructuredMessageDialogs.sosInChannel(
         context,

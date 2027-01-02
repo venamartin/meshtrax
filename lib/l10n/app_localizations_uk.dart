@@ -1503,6 +1503,49 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get trax_meshIsOn => 'TRAX on the mesh';
+
+  @override
+  String trip_heardCount(int on, int total) {
+    return '$on of $total heard';
+  }
+
+  @override
+  String get trax_modeOffGrid => 'Off-grid';
+
+  @override
+  String get trax_modeOnMesh => 'On the mesh';
+
+  @override
+  String get trax_meshNote => 'Your location goes only when someone asks.';
+
+  @override
+  String get trax_sendNow => 'Send my location now';
+
+  @override
+  String trax_sentAt(String time) {
+    return 'Sent $time';
+  }
+
+  @override
+  String get trax_notSent => 'Not sent. Try again.';
+
+  @override
+  String get trax_goOffGrid => 'Go off-grid';
+
+  @override
+  String trax_followBodyMesh(String name, String time) {
+    return '$name switched to TRAX on the mesh until $time. Switch too?';
+  }
+
+  @override
+  String get trax_followDetailMesh =>
+      'Your radio stays on the mesh. Your location goes only when someone asks.';
+
+  @override
+  String get trax_meshNotificationText => 'Your location goes only when asked.';
+
+  @override
   String get trax_noChannelData =>
       'Прошивка цього радіо не може надсилати ваше розташування учасникам поїздки. Оновіть її.';
 

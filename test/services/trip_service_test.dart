@@ -135,8 +135,11 @@ class _Trax extends TraxService {
 
   DateTime? since;
   DateTime? checked;
+  bool mesh = false;
   final leftEvents = StreamController<DateTime?>.broadcast();
 
+  @override
+  bool get onMesh => mesh;
   @override
   DateTime? get heardSince => since;
   @override
@@ -447,5 +450,22 @@ void main() {
     asks.answered[bo.publicKeyHex] = RadioAsk(bo)
       ..first = RadioAnswer(receivedAt: DateTime.now());
     expect(trip.onTrax(bo), isTrue);
+  });
+
+  test('on the mesh, Check again asks every member\'s radio at once, and '
+      'nothing is asked before it', () async {
+    await start(askAfter: const Duration(hours: 1));
+    trax.mesh = true;
+    final since = DateTime.now();
+    radio.heard[cy.publicKeyHex] = since.add(const Duration(seconds: 1));
+    trax.since = since;
+    trax.changed();
+    await _settle();
+    expect(asks.asked, isEmpty, reason: 'the switch asks nobody');
+
+    trax.checked = DateTime.now();
+    trax.changed();
+    await _settle();
+    expect(asks.asked, ['Bo', 'Cy'], reason: 'heard or not');
   });
 }

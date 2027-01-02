@@ -689,7 +689,7 @@ class StructuredMessageCard extends StatelessWidget {
     final channel = traxChannel;
     final until = m.until;
     final ended = until != null && !until.isAfter(now ?? DateTime.now());
-    final on = trax?.isOn ?? false;
+    final on = m.on ? (trax?.inModeOf(m) ?? false) : (trax?.isOn ?? false);
     return _scaffold(
       context,
       p,
@@ -714,6 +714,7 @@ class StructuredMessageCard extends StatelessWidget {
         if (until != null) l10n.trax_until(traxTimeText(context, until)),
         if (m.preset case final preset?)
           '${preset.label}\n${l10n.trax_repeatOn}',
+        if (m.onMesh) l10n.trax_modeOnMesh,
       ],
       actions: [
         if (trax != null && channel != null && !isOutgoing)
