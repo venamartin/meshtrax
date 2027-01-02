@@ -49,6 +49,10 @@ class PathTraceSheet extends StatefulWidget {
   final VoidCallback? onTraceAgain;
   final VoidCallback? onChangeWay;
 
+  /// Gives up Pathfinder's trace, also one still out, for a way picked by
+  /// hand (owner, 2027-01-02).
+  final VoidCallback? onChooseOwnWay;
+
   /// The radio's spreading factor, by which a level is graded.
   final int? spreadingFactor;
 
@@ -65,6 +69,7 @@ class PathTraceSheet extends StatefulWidget {
     this.run,
     this.onTraceAgain,
     this.onChangeWay,
+    this.onChooseOwnWay,
     this.spreadingFactor,
   });
 
@@ -456,13 +461,15 @@ class PathTraceSheetState extends State<PathTraceSheet> {
     // The way of the try that was answered, which need not be the last.
     final way = answer?.way ?? run.way;
     final byWays = answer == null ? null : _byWays(answer.way);
+    final trying = run.state == PathTraceRunState.trying;
+    final ownWay = _s.plan != null && widget.onChooseOwnWay != null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (run.state == PathTraceRunState.trying)
+          if (trying)
             const Padding(
               padding: EdgeInsets.only(bottom: 6),
               child: LinearProgressIndicator(minHeight: 3),
@@ -485,19 +492,20 @@ class PathTraceSheetState extends State<PathTraceSheet> {
                 ),
               ),
             ),
-          if (run.state != PathTraceRunState.trying)
+          if (!trying || ownWay)
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Wrap(
                 spacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  FilledButton.tonalIcon(
-                    onPressed: widget.onTraceAgain,
-                    icon: const Icon(Icons.refresh),
-                    label: Text(l10n.pathTrace_again),
-                  ),
-                  if (widget.onChangeWay != null)
+                  if (!trying)
+                    FilledButton.tonalIcon(
+                      onPressed: widget.onTraceAgain,
+                      icon: const Icon(Icons.refresh),
+                      label: Text(l10n.pathTrace_again),
+                    ),
+                  if (!trying && widget.onChangeWay != null)
                     OutlinedButton.icon(
                       onPressed: widget.onChangeWay,
                       icon: const Icon(Icons.alt_route),
@@ -506,6 +514,12 @@ class PathTraceSheetState extends State<PathTraceSheet> {
                             ? l10n.pathTrace_otherWays
                             : l10n.pathTrace_changeWay,
                       ),
+                    ),
+                  if (ownWay)
+                    OutlinedButton.icon(
+                      onPressed: widget.onChooseOwnWay,
+                      icon: const Icon(Icons.edit_road),
+                      label: Text(l10n.pathTrace_chooseMyself),
                     ),
                 ],
               ),
