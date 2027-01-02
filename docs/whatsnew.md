@@ -5,6 +5,7 @@ Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 ## 1.16.1
 
 - TRAX and channel posts go out while the map follows you with the speed panel up.
+- Trace there and back: Choose the way myself stops Pathfinder's trace, also one still out, and takes you to picking the repeaters.
 - Stability fixes.
 
 ## 1.16.0

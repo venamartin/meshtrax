@@ -33,7 +33,7 @@ void main() {
 
   late PathGraph graph;
   late PathTraceSession session;
-  var traced = 0, closed = 0, again = 0;
+  var traced = 0, closed = 0, again = 0, own = 0;
 
   /// [to]: tapped before the sheet shows; [answered]: and traced, the
   /// answer shown.
@@ -43,6 +43,7 @@ void main() {
     bool threeWays = false,
     Contact? to,
     bool answered = false,
+    bool out = false,
   }) async {
     await tester.runAsync(() async {
       graph = PathGraph(NativeDatabase.memory(),
@@ -82,7 +83,7 @@ void main() {
       radioWidth: 2,
       graphOf: () => pathfinder ? graph : null,
     );
-    traced = closed = again = 0;
+    traced = closed = again = own = 0;
     if (to != null) session.tap(to);
     PathTraceRun? run;
     if (answered) {
@@ -97,6 +98,14 @@ void main() {
           took: const Duration(seconds: 2),
           late: false,
         ),
+      );
+      addTearDown(run.dispose);
+    }
+    if (out) {
+      run = PathTraceRun(
+        frames: const Stream.empty(),
+        send: (_) {},
+        ways: session.tries,
       );
       addTearDown(run.dispose);
     }
@@ -115,6 +124,7 @@ void main() {
             run: run,
             onTraceAgain: () => again++,
             onChangeWay: () {},
+            onChooseOwnWay: () => own++,
             nodes: () => contacts,
             nameOf: (code, width) => code == 'A277' ? 'Hill Repeater' : null,
           ),
@@ -463,6 +473,63 @@ void main() {
       expect(find.textContaining('by way'), findsNothing);
       expect(find.text('Other ways'), findsNothing);
       expect(find.text('Change the way'), findsOneWidget);
+    });
+
+    // Owner, 2027-01-02: "Have a button in there that allows me to cancel
+    // and set my own path."
+    testWidgets("Pathfinder's trace still out: Choose the way myself", (
+      tester,
+    ) async {
+      await pump(tester, to: hill, out: true);
+      expect(find.text('Tracing…'), findsOneWidget);
+      expect(find.text('Trace again'), findsNothing);
+      await tester.tap(
+        find.widgetWithText(OutlinedButton, 'Choose the way myself'),
+      );
+      expect(own, 1);
+    });
+
+    testWidgets("Pathfinder's trace answered: Choose the way myself too", (
+      tester,
+    ) async {
+      await pump(tester, to: hill, answered: true);
+      expect(
+        find.widgetWithText(OutlinedButton, 'Choose the way myself'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('my own way traced: no such button', (tester) async {
+      await pump(tester, to: hill);
+      session.chooseOwnWay();
+      final way = session.tries.first;
+      final run = PathTraceRun(
+        frames: const Stream.empty(),
+        send: (_) {},
+        ways: [way],
+      );
+      addTearDown(run.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: PathTraceSheet(
+              session: session,
+              side: true,
+              onClose: () {},
+              onTrace: () {},
+              run: run,
+              onChooseOwnWay: () {},
+              nodes: () => const [],
+              nameOf: (code, width) => null,
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Tracing…'), findsOneWidget);
+      expect(find.text('Choose the way myself'), findsNothing);
     });
   });
 }
