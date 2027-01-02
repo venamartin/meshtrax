@@ -6,6 +6,7 @@ Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 
 - TRAX and channel posts go out while the map follows you with the speed panel up.
 - TRAX on the mesh: pick On the mesh in the TRAX sheet to have the trip's map, list and tracks without leaving the regular mesh. Nothing is sent by itself: your location goes when a member asks or you tap Send my location now. Go off-grid at the trailhead.
+- Trace there and back: Choose the way myself stops Pathfinder's trace, also one still out, and takes you to picking the repeaters.
 - Stability fixes.
 
 ## 1.16.0

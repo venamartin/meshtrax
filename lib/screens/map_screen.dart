@@ -5553,6 +5553,7 @@ class _MapScreenState extends State<MapScreen> {
     onTraceAgain: _traceAgain,
     // A way that came from another screen has no stops to change here.
     onChangeWay: _trace!.picked.isEmpty ? null : _changeTraceWay,
+    onChooseOwnWay: _chooseTraceWay,
     spreadingFactor: _connector.currentSf,
     nameOf: (code, width) =>
         _repeaterWithCode(code, width)?.name ?? _advertOf(code, width)?.name,
@@ -5599,6 +5600,13 @@ class _MapScreenState extends State<MapScreen> {
   void _changeTraceWay() {
     _traceRun?.dispose();
     setState(() => _traceRun = null);
+  }
+
+  /// Pathfinder's trace given up, its tries with it, for a way picked by
+  /// hand, starting with the repeater it went to.
+  void _chooseTraceWay() {
+    _changeTraceWay();
+    _trace?.chooseOwnWay();
   }
 
   /// The nodes that pass a trace on ([_addToPath]): for one typed by its
