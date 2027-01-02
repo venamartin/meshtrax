@@ -63,6 +63,7 @@ enum HealthDialog {
   notificationSettings,
   sosSettings,
   soundSettings,
+  heardCheck,
 }
 
 class HealthContext {
@@ -754,6 +755,23 @@ final List<HealthRule> healthRules = [
     fix: HealthFix.apply,
     fixDescription: (l10n) => l10n.healthRule_appChannelRetriesFix,
     apply: (ctx) => ctx.settingsService.setMaxChannelMessageRetries(1),
+  ),
+  HealthRule(
+    id: 'app_heard_check',
+    enabled: true,
+    severity: HealthSeverity.tip,
+    title: (l10n) => l10n.healthRule_appHeardCheckTitle,
+    why: (l10n) => l10n.healthRule_appHeardCheckWhy,
+    check: (ctx) async => !HeardService.instance.enabled,
+    fix: HealthFix.ask,
+    dialog: HealthDialog.heardCheck,
+    notes:
+        'Owner, 2026-12-31, and 2027-01-01: a tip, with a short reason in '
+        'plain words. Fix is the switch in App settings (turnOnHeardCheck): '
+        'with no server saved it asks for one first. Off is the default, '
+        'since it needs a server picked, so this is the one finding the '
+        "app's default settings raise. No server covers every area, so the "
+        "text names Don't show again for someone with no observers nearby.",
   ),
   HealthRule(
     id: 'app_channel_retries_observers',

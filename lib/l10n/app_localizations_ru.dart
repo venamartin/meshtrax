@@ -12885,6 +12885,14 @@ class AppLocalizationsRu extends AppLocalizations {
       'Установить 1 повтор для сообщений в каналах.';
 
   @override
+  String get healthRule_appHeardCheckTitle =>
+      '«Проверять отправку у наблюдателей» выключено';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'Включите эту настройку, и MeshTrax будет проверять, ушло ли сообщение в канале, прежде чем отправлять его снова. Нет наблюдателей в вашем районе? Нажмите «Больше не показывать».';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       'Больше попыток для неуслышанных сообщений в каналах';
 

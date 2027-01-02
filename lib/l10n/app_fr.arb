@@ -4327,6 +4327,8 @@
   "healthRule_appDmRetriesFix": "Régler les essais des messages privés sur 4.",
   "healthRule_appChannelRetriesTitle": "Nouveaux essais des messages de canal",
   "healthRule_appChannelRetriesFix": "Régler les nouveaux essais des messages de canal sur 1.",
+  "healthRule_appHeardCheckTitle": "« Vérifier les envois auprès d'observateurs » est désactivé",
+  "healthRule_appHeardCheckWhy": "Activez-le et MeshTrax vérifiera si un message de canal est parti avant de le renvoyer. Pas d'observateurs près de chez vous ? Touchez « Ne plus afficher ».",
   "healthRule_appChannelRetriesObserversTitle": "Donner plus d'essais aux messages de canal non entendus",
   "healthRule_appChannelRetriesObserversWhy": "Quand votre radio n'entend aucun répéteur relayer un message de canal, MeshTrax le renvoie au plus une fois. Avec « Vérifier les envois auprès d'observateurs » activé, l'application interroge d'abord le serveur d'observateurs et ne renvoie jamais un message qu'un observateur a entendu : les essais supplémentaires ne vont donc qu'aux messages vraiment pas partis. « Corriger » règle les nouveaux essais de canal sur 2.",
   "healthRule_appChannelRetriesObserversFix": "Régler les nouveaux essais des messages de canal sur 2.",

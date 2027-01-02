@@ -4365,6 +4365,8 @@
   "healthRule_appDmRetriesFix": "A közvetlen üzenetek próbálkozásainak beállítása 4-re.",
   "healthRule_appChannelRetriesTitle": "Csatornaüzenetek újrapróbálásai",
   "healthRule_appChannelRetriesFix": "A csatornaüzenetek újrapróbálásainak beállítása 1-re.",
+  "healthRule_appHeardCheckTitle": "A „Küldések ellenőrzése megfigyelőknél” ki van kapcsolva",
+  "healthRule_appHeardCheckWhy": "Kapcsolja be, és a MeshTrax ellenőrzi, hogy egy csatornaüzenet kijutott-e, mielőtt újra elküldené. Nincs megfigyelő a környékén? Koppintson a „Ne jelenjen meg többé” gombra.",
   "healthRule_appChannelRetriesObserversTitle": "Több próbálkozás a meg nem hallott csatornaüzeneteknek",
   "healthRule_appChannelRetriesObserversWhy": "Ha a rádiója nem hall egyetlen repeatert sem továbbítani egy csatornaüzenetet, a MeshTrax legfeljebb egyszer küldi el újra. Bekapcsolt „Küldések ellenőrzése megfigyelőknél” mellett előbb a megfigyelőszervert kérdezi meg, és soha nem küld újra olyan üzenetet, amelyet egy megfigyelő hallott, így a további próbálkozások csak a valóban ki nem jutott üzenetekre mennek. A „Javítás” 2-re állítja a csatornák újrapróbálásait.",
   "healthRule_appChannelRetriesObserversFix": "A csatornaüzenetek újrapróbálásainak beállítása 2-re.",

@@ -4365,6 +4365,8 @@
   "healthRule_appDmRetriesFix": "ダイレクトメッセージの試行回数を4回にします。",
   "healthRule_appChannelRetriesTitle": "チャンネルメッセージの再送回数",
   "healthRule_appChannelRetriesFix": "チャンネルメッセージの再送回数を1回にします。",
+  "healthRule_appHeardCheckTitle": "「オブザーバーで送信を確認」がオフです",
+  "healthRule_appHeardCheckWhy": "オンにすると、MeshTraxはチャンネルメッセージを再送する前に、届いたかどうかを確認します。お住まいの地域にオブザーバーがいない場合は、「今後表示しない」をタップしてください。",
   "healthRule_appChannelRetriesObserversTitle": "受信されなかったチャンネルメッセージの試行を増やしましょう",
   "healthRule_appChannelRetriesObserversWhy": "チャンネルメッセージをリピーターが中継するのを無線機が受信しなかった場合、MeshTraxはそのメッセージを最大1回だけ再送します。「オブザーバーで送信を確認」がオンなら、まずオブザーバーサーバーに問い合わせ、オブザーバーが受信したメッセージは再送しないため、追加の試行は本当に届かなかったメッセージだけに使われます。「修正」でチャンネルの再送回数を2回にします。",
   "healthRule_appChannelRetriesObserversFix": "チャンネルメッセージの再送回数を2回にします。",

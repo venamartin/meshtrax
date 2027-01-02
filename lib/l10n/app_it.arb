@@ -4327,6 +4327,8 @@
   "healthRule_appDmRetriesFix": "Imposta i tentativi dei messaggi diretti a 4.",
   "healthRule_appChannelRetriesTitle": "Ripetizioni dei messaggi dei canali",
   "healthRule_appChannelRetriesFix": "Imposta le ripetizioni dei messaggi dei canali a 1.",
+  "healthRule_appHeardCheckTitle": "«Verifica gli invii con gli osservatori» è disattivato",
+  "healthRule_appHeardCheckWhy": "Attivalo e MeshTrax controllerà se un messaggio di canale è partito prima di inviarlo di nuovo. Nessun osservatore nella tua zona? Tocca «Non mostrare più».",
   "healthRule_appChannelRetriesObserversTitle": "Dai più tentativi ai messaggi dei canali non sentiti",
   "healthRule_appChannelRetriesObserversWhy": "Quando la tua radio non sente nessun ripetitore inoltrare un messaggio di canale, MeshTrax lo invia di nuovo al massimo una volta. Con «Verifica gli invii con gli osservatori» attivo, chiede prima al server degli osservatori e non reinvia mai un messaggio che un osservatore ha sentito, quindi i tentativi in più vanno solo ai messaggi che davvero non sono partiti. «Correggi» imposta le ripetizioni dei canali a 2.",
   "healthRule_appChannelRetriesObserversFix": "Imposta le ripetizioni dei messaggi dei canali a 2.",

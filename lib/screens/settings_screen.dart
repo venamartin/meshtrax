@@ -45,6 +45,7 @@ import 'trax_settings_screen.dart';
 import 'wifi_settings_screen.dart';
 import '../services/region_service.dart';
 import '../services/ui_view_state_service.dart';
+import '../widgets/heard_check_settings.dart';
 import '../widgets/position_picker_map.dart';
 import '../widgets/radio_stats_entry.dart';
 import '../widgets/sos_dnd_dialog.dart';
@@ -383,6 +384,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       HealthDialog.notificationSettings => NotificationService().askToAllow(),
       HealthDialog.sosSettings => fixSosAlerts(context),
       HealthDialog.soundSettings => NotificationService().openSoundSettings(),
+      HealthDialog.heardCheck => turnOnHeardCheck(context),
     };
   }
 

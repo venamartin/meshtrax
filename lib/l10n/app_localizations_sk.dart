@@ -12825,6 +12825,14 @@ class AppLocalizationsSk extends AppLocalizations {
       'Nastaviť opakovania správ v kanáloch na 1.';
 
   @override
+  String get healthRule_appHeardCheckTitle =>
+      '„Kontrolovať odoslanie u pozorovateľov“ je vypnuté';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'Zapnite to a MeshTrax overí, či správa v kanáli vyšla, skôr než ju pošle znova. Vo vašej oblasti nie sú žiadni pozorovatelia? Ťuknite na „Už nezobrazovať“.';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       'Dať nepočutým správam v kanáloch viac pokusov';
 

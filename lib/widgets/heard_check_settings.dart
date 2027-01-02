@@ -24,15 +24,8 @@ class HeardCheckSettings extends StatelessWidget {
                 title: Text(l10n.appSettings_heardCheck),
                 subtitle: Text(l10n.appSettings_heardCheckSubtitle),
                 value: service.enabled,
-                onChanged: (on) async {
-                  // Switching on with no server means picking one first.
-                  if (on &&
-                      service.server.isEmpty &&
-                      await HeardServerDialog.show(context) != true) {
-                    return;
-                  }
-                  await service.setEnabled(on);
-                },
+                onChanged: (on) =>
+                    on ? turnOnHeardCheck(context) : service.setEnabled(false),
               ),
               if (service.enabled) ...[
                 const Divider(height: 1),
@@ -48,6 +41,18 @@ class HeardCheckSettings extends StatelessWidget {
           );
         },
       );
+}
+
+/// Switches "Check sends with observers" on, from its switch and from the
+/// health check's Fix. With no server saved, one is picked first, and it
+/// stays off unless one is saved.
+Future<void> turnOnHeardCheck(BuildContext context) async {
+  final service = HeardService.instance;
+  if (service.server.isEmpty &&
+      await HeardServerDialog.show(context) != true) {
+    return;
+  }
+  await service.setEnabled(true);
 }
 
 /// A known server by its area and host, any other by its address.

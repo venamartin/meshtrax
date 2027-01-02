@@ -12811,6 +12811,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wiederholungen für Kanalnachrichten auf 1 setzen.';
 
   @override
+  String get healthRule_appHeardCheckTitle =>
+      '„Sendungen bei Beobachtern prüfen“ ist aus';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'Schalten Sie es ein, dann prüft MeshTrax, ob eine Kanalnachricht hinausgekommen ist, bevor es sie erneut sendet. Keine Beobachter in Ihrer Gegend? Tippen Sie auf „Nicht mehr anzeigen“.';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       'Ungehörten Kanalnachrichten mehr Versuche geben';
 

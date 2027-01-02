@@ -12887,6 +12887,14 @@ class AppLocalizationsPl extends AppLocalizations {
       'Ustaw ponowne próby wiadomości na kanałach na 1.';
 
   @override
+  String get healthRule_appHeardCheckTitle =>
+      '„Sprawdzaj wysyłki u obserwatorów” jest wyłączone';
+
+  @override
+  String get healthRule_appHeardCheckWhy =>
+      'Włącz tę opcję, a MeshTrax sprawdzi, czy wiadomość na kanale wyszła, zanim wyśle ją ponownie. Nie ma obserwatorów w twojej okolicy? Dotknij „Nie pokazuj ponownie”.';
+
+  @override
   String get healthRule_appChannelRetriesObserversTitle =>
       'Daj więcej prób niesłyszanym wiadomościom na kanałach';
 

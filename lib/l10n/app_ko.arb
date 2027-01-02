@@ -4365,6 +4365,8 @@
   "healthRule_appDmRetriesFix": "다이렉트 메시지 시도 횟수를 4회로 설정합니다.",
   "healthRule_appChannelRetriesTitle": "채널 메시지 재시도",
   "healthRule_appChannelRetriesFix": "채널 메시지 재시도를 1회로 설정합니다.",
+  "healthRule_appHeardCheckTitle": "'옵저버로 전송 확인'이 꺼져 있습니다",
+  "healthRule_appHeardCheckWhy": "켜면 MeshTrax가 채널 메시지를 다시 보내기 전에 메시지가 나갔는지 확인합니다. 주변에 옵저버가 없다면 '다시 표시 안 함'을 누르세요.",
   "healthRule_appChannelRetriesObserversTitle": "수신되지 않은 채널 메시지에 시도를 더 주세요",
   "healthRule_appChannelRetriesObserversWhy": "내 무전기가 채널 메시지를 전달하는 리피터를 듣지 못하면, MeshTrax는 그 메시지를 최대 한 번 다시 보냅니다. '옵저버로 전송 확인'을 켜면 먼저 옵저버 서버에 묻고 옵저버가 들은 메시지는 다시 보내지 않으므로, 추가 시도는 정말 나가지 못한 메시지에만 쓰입니다. '수정'은 채널 재시도를 2회로 설정합니다.",
   "healthRule_appChannelRetriesObserversFix": "채널 메시지 재시도를 2회로 설정합니다.",
