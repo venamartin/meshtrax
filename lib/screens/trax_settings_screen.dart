@@ -34,7 +34,7 @@ class TraxSettingsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final setup = trax.setup;
     // The regular settings the presets start from.
-    final regular = trax.isOn ? trax.session?.saved.params : trax.current;
+    final regular = trax.offGrid ? trax.session?.saved.params : trax.current;
     LoRaParams? preset(TraxPresetKind kind) =>
         regular == null ? null : Trax.presetFor(regular, kind);
     final channel = trax.tripChannel;

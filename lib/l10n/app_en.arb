@@ -684,6 +684,45 @@
       }
     }
   },
+  "trax_meshIsOn": "TRAX on the mesh",
+  "trip_heardCount": "{on} of {total} heard",
+  "@trip_heardCount": {
+    "placeholders": {
+      "on": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "trax_modeOffGrid": "Off-grid",
+  "trax_modeOnMesh": "On the mesh",
+  "trax_meshNote": "Your location goes only when someone asks.",
+  "trax_sendNow": "Send my location now",
+  "trax_sentAt": "Sent {time}",
+  "@trax_sentAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "trax_notSent": "Not sent. Try again.",
+  "trax_goOffGrid": "Go off-grid",
+  "trax_followBodyMesh": "{name} switched to TRAX on the mesh until {time}. Switch too?",
+  "@trax_followBodyMesh": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "trax_followDetailMesh": "Your radio stays on the mesh. Your location goes only when someone asks.",
+  "trax_meshNotificationText": "Your location goes only when asked.",
   "trax_noChannelData": "This radio's firmware can't send your location to the trip. Update it.",
   "trax_locationsNoChannel": "Pick a trip channel in TRAX settings to share locations.",
   "trax_memberNoLocation": "{name}: no location yet",

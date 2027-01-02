@@ -1361,9 +1361,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                           children: [
                             TraxIcon(
                               size: 24,
-                              color: mode.isOn
-                                  ? const Color(Trax.orange)
-                                  : null,
+                              color: traxTint(mode),
                             ),
                             const SizedBox(width: 8),
                             Flexible(child: Text(context.l10n.trax_title)),

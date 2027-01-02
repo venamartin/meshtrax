@@ -635,6 +635,8 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
               widget.traxService.setNotificationTexts(
                 title: l10n.trax_isOn,
                 text: l10n.trax_notificationText,
+                meshTitle: l10n.trax_meshIsOn,
+                meshText: l10n.trax_meshNotificationText,
               );
               widget.mapPacksService?.setNotificationTitles(
                 running: l10n.offlineMaps_notificationRunning,

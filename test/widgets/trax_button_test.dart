@@ -13,6 +13,7 @@ import 'package:meshtrax/services/trip_positions.dart';
 import 'package:meshtrax/services/trip_service.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/widgets/trax_button.dart';
+import 'package:meshtrax/widgets/trax_guide.dart';
 
 // The boot print in the Chats and Map bars: grey while TRAX mode is off,
 // the logo's orange while the radio is on a TRAX preset, whichever phone
@@ -39,6 +40,12 @@ class _Radio extends MeshCoreConnector {
   int? get firmwareVerCode => 14;
   @override
   String get selfPublicKeyHex => '11' * 32;
+  @override
+  Future<bool> waitUntilSynced({
+    Duration timeout = const Duration(seconds: 90),
+  }) async => true;
+  @override
+  Duration? get gpsPeriod => Duration.zero;
   @override
   Future<List<({int lowerKhz, int upperKhz})>?>
   getAllowedRepeatFrequencies() async => null;
@@ -133,6 +140,57 @@ void main() {
       find.widgetWithText(FilledButton, 'Switch to TRAX'),
     );
     expect(button.onPressed, isNull);
+  });
+
+  testWidgets('on the mesh: picked in the sheet, then blue, with Send my '
+      'location now and Go off-grid', (tester) async {
+    await PrefsManager.instance.setBool(TraxGuide.prefKey, true);
+    final trax = await pump(tester, _Radio());
+    await trax.updateSetup(
+      TraxSetup(
+        until: DateTime.now().add(const Duration(days: 1)),
+        tellGroup: false,
+      ),
+    );
+    await tester.tap(find.byType(IconButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Off-Grid Repeat on'), findsOneWidget);
+
+    await tester.tap(find.text('On the mesh'));
+    await tester.pumpAndSettle();
+    expect(trax.setup.onMesh, isTrue);
+    expect(find.text('Off-Grid Repeat on'), findsNothing);
+    expect(
+      find.text('Your location goes only when someone asks.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Switch to TRAX'));
+    await tester.pumpAndSettle();
+    expect(trax.onMesh, isTrue);
+    expect(find.text('TRAX on the mesh'), findsOneWidget);
+    expect(find.text('Send my location now'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Go off-grid'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Leave TRAX'), findsOneWidget);
+    expect(find.byTooltip('TRAX on the mesh'), findsOneWidget);
+    expect(
+      tester
+          .widget<ImageIcon>(
+            find.descendant(
+              of: find.byType(AppBar),
+              matching: find.byType(ImageIcon),
+            ),
+          )
+          .color,
+      const Color(Trax.meshBlue),
+    );
+
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Leave TRAX'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Leave TRAX'));
+    await tester.pumpAndSettle();
+    expect(trax.isOn, isFalse);
+    expect(find.text('Switch to TRAX'), findsOneWidget);
   });
 
   testWidgets('the sheet\'s buttons clear the navigation bar', (tester) async {

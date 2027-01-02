@@ -26,6 +26,10 @@ class TraxSetup {
   /// Post a TRAX message on the trip channel before switching or leaving.
   final bool tellGroup;
 
+  /// TRAX on the mesh: the radio stays where it is, and this phone sends
+  /// its location only when a member asks or on a tap.
+  final bool onMesh;
+
   /// Trip members may ask this radio where it is (Trip setup).
   final bool askMyRadio;
 
@@ -53,6 +57,7 @@ class TraxSetup {
     this.channelKey,
     this.until,
     this.tellGroup = true,
+    this.onMesh = false,
     this.askMyRadio = true,
     this.advertPosition = false,
     this.added = const {},
@@ -66,6 +71,7 @@ class TraxSetup {
     String? Function()? channelKey,
     DateTime? Function()? until,
     bool? tellGroup,
+    bool? onMesh,
     bool? askMyRadio,
     bool? advertPosition,
     Set<String>? added,
@@ -77,6 +83,7 @@ class TraxSetup {
     channelKey: channelKey == null ? this.channelKey : channelKey(),
     until: until == null ? this.until : until(),
     tellGroup: tellGroup ?? this.tellGroup,
+    onMesh: onMesh ?? this.onMesh,
     askMyRadio: askMyRadio ?? this.askMyRadio,
     advertPosition: advertPosition ?? this.advertPosition,
     added: added ?? this.added,
@@ -90,6 +97,7 @@ class TraxSetup {
     'channel': ?channelKey,
     'until': ?until?.millisecondsSinceEpoch,
     'tell': tellGroup,
+    if (onMesh) 'on_mesh': true,
     'ask': askMyRadio,
     'advert': advertPosition,
     if (added.isNotEmpty) 'added': added.toList(),
@@ -110,6 +118,7 @@ class TraxSetup {
       _ => null,
     },
     tellGroup: json['tell'] as bool? ?? true,
+    onMesh: json['on_mesh'] == true,
     askMyRadio: json['ask'] as bool? ?? true,
     advertPosition: json['advert'] as bool? ?? false,
     added: _keys(json['added']),
@@ -206,24 +215,31 @@ class TraxSession {
   /// The GPS sleep TRAX mode turned to always on, so Leave puts it back.
   final Duration? gpsSleep;
 
+  /// TRAX on the mesh: the radio never moved, so only this phone knows,
+  /// and it ends by itself at [until].
+  final bool onMesh;
+
   const TraxSession({
     required this.saved,
     required this.switchedAt,
     this.until,
     this.advertSet = false,
     this.gpsSleep,
+    this.onMesh = false,
   });
 
   TraxSession copyWith({
     DateTime? Function()? until,
     bool? advertSet,
     Duration? gpsSleep,
+    bool? onMesh,
   }) => TraxSession(
     saved: saved,
     switchedAt: switchedAt,
     until: until == null ? this.until : until(),
     advertSet: advertSet ?? this.advertSet,
     gpsSleep: gpsSleep ?? this.gpsSleep,
+    onMesh: onMesh ?? this.onMesh,
   );
 
   Map<String, dynamic> toJson() => {
@@ -232,6 +248,7 @@ class TraxSession {
     'until': ?until?.millisecondsSinceEpoch,
     if (advertSet) 'advert_set': true,
     'gps_sleep_s': ?gpsSleep?.inSeconds,
+    if (onMesh) 'on_mesh': true,
   };
 
   static TraxSession? fromJson(Object? json) {
@@ -247,6 +264,7 @@ class TraxSession {
       until: until is int ? DateTime.fromMillisecondsSinceEpoch(until) : null,
       advertSet: json['advert_set'] == true,
       gpsSleep: sleep is int && sleep > 0 ? Duration(seconds: sleep) : null,
+      onMesh: json['on_mesh'] == true,
     );
   }
 }
@@ -257,6 +275,9 @@ typedef RepeatRanges = List<({int lowerKhz, int upperKhz})>;
 abstract final class Trax {
   /// The logo's orange: the TRAX button while TRAX mode is on.
   static const orange = 0xFFD23E0B;
+
+  /// The TRAX button on the mesh: on, with nothing going by itself.
+  static const meshBlue = 0xFF1E88E5;
 
   /// Stock firmware's off-grid frequencies (MyMesh.cpp repeat_freq_ranges),
   /// with 869.000 MHz from companion 1.13–1.15.

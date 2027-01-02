@@ -1294,9 +1294,7 @@ class _MapScreenState extends State<MapScreen> {
                                 children: [
                                   TraxIcon(
                                     size: 24,
-                                    color: mode.isOn
-                                        ? const Color(Trax.orange)
-                                        : null,
+                                    color: traxTint(mode),
                                   ),
                                   const SizedBox(width: 8),
                                   Flexible(

@@ -164,8 +164,16 @@ Future<void> showTraxFollowDialog(
     context,
     trax,
     prompt: TraxFollowPrompt(sender, message, channel),
-    body: l10n.trax_followBody(sender, traxTimeText(context, message.until!)),
-    detail: l10n.trax_followDetail(message.preset!.label),
+    body: message.onMesh
+        ? l10n.trax_followBodyMesh(
+            sender,
+            traxTimeText(context, message.until!),
+          )
+        : l10n.trax_followBody(sender, traxTimeText(context, message.until!)),
+    detail: switch (message.preset) {
+      final preset? => l10n.trax_followDetail(preset.label),
+      null => l10n.trax_followDetailMesh,
+    },
     action: l10n.trax_switchToo,
     run: () async {
       final outcome = await trax.follow(message, channel);

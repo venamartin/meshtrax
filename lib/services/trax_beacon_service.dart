@@ -31,6 +31,9 @@ enum TraxBeaconState {
 /// its [track] halfway between trails, and the pieces a member asks for
 /// ([TraxAsk]). Only while this phone is connected: the radio sends nothing
 /// on its own. On the regular mesh, locations are only asked for.
+///
+/// TRAX on the mesh sends nothing on a timer: one report with the trail
+/// for each ask, and one without for each [sendNow].
 class TraxBeaconService extends ChangeNotifier {
   TraxBeaconService(
     this._connector,
@@ -81,6 +84,9 @@ class TraxBeaconService extends ChangeNotifier {
   Timer? _timer;
   DateTime? _dueAt;
   bool _running = false;
+
+  /// [_running] on the mesh: no timer.
+  bool _quiet = false;
   bool _sending = false;
   bool _disposed = false;
   int _seq = 0;
@@ -121,15 +127,22 @@ class TraxBeaconService extends ChangeNotifier {
         c.isConnected &&
         c.channelsVerified;
     if (wanted && c.supportsChannelData) {
-      if (_running) return;
+      final quiet = _trax.onMesh;
+      if (_running && quiet == _quiet) return;
       _running = true;
+      _quiet = quiet;
       _seq = 0;
       _nameSentAt = null;
       _trailSentAt = null;
       _sinceTrail = 0;
       _olderSent = false;
+      _trailAsked = false;
+      _answer.clear();
+      _timer?.cancel();
+      _timer = null;
+      _dueAt = null;
       // Not with the rest of the trip, as they all reconnect after a switch.
-      _schedule(Duration(seconds: 10 + _random.nextInt(21)));
+      if (!quiet) _schedule(Duration(seconds: 10 + _random.nextInt(21)));
       _setState(TraxBeaconState.sending);
       return;
     }
@@ -156,10 +169,14 @@ class TraxBeaconService extends ChangeNotifier {
         !listEquals(ask.target, key.sublist(0, 4))) {
       return;
     }
-    for (final m in track.missing(ask.have)) {
-      if (!_answer.contains(m)) _answer.add(m);
+    // On the mesh an ask gets the trail alone: every piece more would
+    // flood through the mesh's repeaters.
+    if (!_quiet) {
+      for (final m in track.missing(ask.have)) {
+        if (!_answer.contains(m)) _answer.add(m);
+      }
+      _answer.sort((a, b) => b.compareTo(a));
     }
-    _answer.sort((a, b) => b.compareTo(a));
     _trailAsked = true;
     if (_sending) return;
     // Asks that come close together share one trail: no report goes
@@ -182,6 +199,9 @@ class TraxBeaconService extends ChangeNotifier {
 
   Future<void> _tick() async {
     if (!_running || _sending) return;
+    // On the mesh a tick only ever answers an ask: one that Send my
+    // location now answered meanwhile sends nothing more.
+    if (_quiet && !_trailAsked) return;
     _sending = true;
     var sent = false;
     try {
@@ -196,10 +216,35 @@ class TraxBeaconService extends ChangeNotifier {
       _schedule(_spacing);
       return;
     }
+    if (_quiet) {
+      // An answer that didn't go is dropped: they ask again.
+      _trailAsked = false;
+      return;
+    }
     final jitter = 0.8 + 0.4 * _random.nextDouble();
     _schedule(
       Duration(milliseconds: (interval.inMilliseconds * jitter).round()),
     );
+  }
+
+  /// "Send my location now": one report, without the trail. True when the
+  /// radio took it.
+  Future<bool> sendNow() async {
+    if (!_running || _sending) return false;
+    _sending = true;
+    var sent = false;
+    try {
+      sent = await _send();
+    } catch (e) {
+      appLogger.warn('TRAX location: $e', tag: 'Trax');
+    } finally {
+      _sending = false;
+    }
+    // An ask heard meanwhile is still to answer.
+    if (_running && !_disposed && _trailAsked && _timer?.isActive != true) {
+      _schedule(_spacing);
+    }
+    return sent;
   }
 
   /// True when the radio took a report.
@@ -217,12 +262,14 @@ class TraxBeaconService extends ChangeNotifier {
     final now = _clock();
     final trailDue =
         _trailAsked ||
-        _trailSentAt == null ||
-        (_sinceTrail + 1 >= trailEvery &&
-            now.difference(_trailSentAt!) >= trailAfter);
+        (!_quiet &&
+            (_trailSentAt == null ||
+                (_sinceTrail + 1 >= trailEvery &&
+                    now.difference(_trailSentAt!) >= trailAfter)));
     final piece = trailDue ? null : _answer.firstOrNull;
     final answering = piece != null;
     final olderDue =
+        !_quiet &&
         !trailDue &&
         !answering &&
         !_olderSent &&
