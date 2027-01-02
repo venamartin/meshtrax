@@ -190,6 +190,9 @@ class _Trax extends TraxService {
   _Trax(super.connector);
 
   bool on = true;
+
+  /// On, but on the mesh.
+  bool mesh = false;
   DateTime? since;
   LoRaParams params = const LoRaParams(
     freqKhz: 918000,
@@ -200,6 +203,10 @@ class _Trax extends TraxService {
 
   @override
   bool get isOn => on;
+  @override
+  bool get offGrid => on && !mesh;
+  @override
+  bool get onMesh => on && mesh;
   @override
   DateTime? get heardSince => since;
   @override
@@ -837,6 +844,29 @@ void main() {
     });
   });
 
+  test('on the mesh a silent member is never asked by itself', () {
+    fakeAsync((async) {
+      now = _t0;
+      DateTime fake() => _t0.add(async.elapsed);
+      trax.mesh = true;
+      final positions = TripPositions(radio, trax, clock: fake);
+      final asks = _Asks(radio);
+      final trip = TripService(
+        radio,
+        trax,
+        asks,
+        positions: positions,
+        clock: fake,
+      );
+      trax.since = _t0;
+      trax.changed();
+      async.elapse(const Duration(hours: 1));
+      expect(asks.asked, isEmpty);
+      trip.dispose();
+      positions.dispose();
+    });
+  });
+
   group('sending', () {
     test('in TRAX mode the radio\'s location goes to the trip channel, '
         'about every interval', () {
@@ -1127,6 +1157,101 @@ void main() {
           expect(r.track!.gridM, TrackPiece.fineGridM);
           expect(r.name, isNull);
         }
+        beacon.dispose();
+        trip.dispose();
+      });
+    });
+
+    test('on the mesh nothing goes by itself: an ask gets the trail alone, '
+        'and Send my location now one report without it', () {
+      fakeAsync((async) {
+        DateTime fake() => _t0.add(async.elapsed);
+        trax.mesh = true;
+        final trip = TripService(radio, trax, _Asks(radio), clock: fake);
+        final beacon = TraxBeaconService(
+          radio,
+          trax,
+          trip,
+          random: Random(2),
+          clock: fake,
+        );
+        expect(beacon.state, TraxBeaconState.sending);
+        zigzag(async, 300);
+        expect(beacon.track.missing(const []).length, greaterThanOrEqualTo(3));
+        async.elapse(const Duration(minutes: 30));
+        expect(radio.sends, isEmpty, reason: 'no timer on the mesh');
+
+        radio.datagrams.add(
+          ChannelDatagram(
+            channel: _trip,
+            dataType: meshTraxDataType,
+            payload: TraxAsk(
+              senderPrefix: _key(0x11).sublist(0, 4),
+              sentAt: fake(),
+              target: _key(0xAB).sublist(0, 4),
+              have: const [],
+            ).encode(),
+            receivedAt: fake(),
+            fromBacklog: false,
+          ),
+        );
+        async.elapse(const Duration(seconds: 3));
+        expect(
+          TraxReport.decode(radio.sends.single.$3)!.track,
+          isNotNull,
+          reason: 'the trail',
+        );
+        async.elapse(const Duration(minutes: 30));
+        expect(radio.sends, hasLength(1), reason: 'no pieces after it');
+
+        bool? sent;
+        unawaited(beacon.sendNow().then((ok) => sent = ok));
+        async.flushMicrotasks();
+        expect(sent, isTrue);
+        expect(radio.sends, hasLength(2));
+        expect(TraxReport.decode(radio.sends.last.$3)!.track, isNull);
+        async.elapse(const Duration(minutes: 30));
+        expect(radio.sends, hasLength(2));
+
+        // Review, 2027-01-02: an ask still waiting when Send my location now
+        // answers it sent a second report nobody asked for.
+        void ask() => radio.datagrams.add(
+          ChannelDatagram(
+            channel: _trip,
+            dataType: meshTraxDataType,
+            payload: TraxAsk(
+              senderPrefix: _key(0x11).sublist(0, 4),
+              sentAt: fake(),
+              target: _key(0xAB).sublist(0, 4),
+              have: const [],
+            ).encode(),
+            receivedAt: fake(),
+            fromBacklog: false,
+          ),
+        );
+        ask();
+        unawaited(beacon.sendNow());
+        async.flushMicrotasks();
+        expect(radio.sends, hasLength(3));
+        expect(TraxReport.decode(radio.sends.last.$3)!.track, isNotNull);
+        async.elapse(const Duration(minutes: 5));
+        expect(radio.sends, hasLength(3), reason: 'the ask was answered');
+
+        // An answer that can't go is dropped, not kept for later.
+        radio.gps = false;
+        ask();
+        async.elapse(const Duration(minutes: 5));
+        radio.gps = true;
+        unawaited(beacon.sendNow());
+        async.flushMicrotasks();
+        expect(radio.sends, hasLength(4));
+        expect(TraxReport.decode(radio.sends.last.$3)!.track, isNull);
+
+        // Off-grid from there: the timer starts.
+        trax.mesh = false;
+        trax.changed();
+        async.elapse(const Duration(seconds: 31));
+        expect(radio.sends, hasLength(5));
         beacon.dispose();
         trip.dispose();
       });
@@ -2026,9 +2151,7 @@ void main() {
 
       testWidgets('the TRAX group, from a button at the bottom left in TRAX '
           'mode: by name, how far and when heard, those with no location '
-          'last; a pick opens their card with the map on them', (
-        tester,
-      ) async {
+          'last; a pick opens their card with the map on them', (tester) async {
         // "7m ago" counts by the phone's own clock.
         now = DateTime.now();
         DateTime ago(int minutes) => now.subtract(Duration(minutes: minutes));
@@ -2123,10 +2246,7 @@ void main() {
           ..changed();
         await settle(tester);
         expect(button, findsNothing);
-        expect(
-          tester.widget<AppMap>(find.byType(AppMap)).leftControlsWidth,
-          0,
-        );
+        expect(tester.widget<AppMap>(find.byType(AppMap)).leftControlsWidth, 0);
         await stopServices(tester);
       });
 

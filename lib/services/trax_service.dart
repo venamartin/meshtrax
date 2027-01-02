@@ -102,6 +102,10 @@ class TraxStillOnPrompt extends TraxPrompt {
 /// phone per radio key, so Leave restores them after a restart or another
 /// radio in between. A member's TRAX message only ever asks: nothing
 /// retunes a radio without a tap.
+///
+/// TRAX on the mesh ([onMesh]) leaves the radio where it is: the trip's
+/// map, list and track without anything sent by itself. Only this phone
+/// knows, per radio key, and it ends by itself at the trip's end.
 class TraxService extends ChangeNotifier {
   TraxService(
     this._connector, {
@@ -155,6 +159,12 @@ class TraxService extends ChangeNotifier {
   /// Notification texts, in the app's language (set by the app).
   String notificationTitle = 'TRAX mode is on';
   String notificationText = "The regular mesh can't hear you.";
+  String meshNotificationTitle = 'TRAX on the mesh';
+  String meshNotificationText = 'Your location goes only when asked.';
+
+  /// This radio's session on this phone is TRAX on the mesh, until when.
+  bool _meshSession = false;
+  DateTime? _meshEnd;
 
   TraxSetup get setup => _setup;
   Stream<TraxPrompt> get prompts => _prompts.stream;
@@ -177,14 +187,28 @@ class TraxService extends ChangeNotifier {
   static bool supportedBy(MeshCoreConnector connector) =>
       connector.clientRepeat != null;
 
+  /// TRAX mode is on, off-grid or on the mesh.
+  bool get isOn => offGrid || onMesh;
+
   /// The connected radio is on a TRAX preset, whichever phone switched it.
-  bool get isOn =>
+  bool get offGrid =>
       _connector.isConnected &&
       Trax.isOn(
         clientRepeat: _connector.clientRepeat,
         freqKhz: _connector.currentFreqHz,
         allowed: _allowed,
       );
+
+  /// TRAX on the mesh, as this phone switched it, until the trip's end.
+  bool get onMesh =>
+      _meshSession &&
+      _connector.isConnected &&
+      _connector.selfPublicKeyHex == _radioKey &&
+      !offGrid &&
+      (_meshEnd?.isAfter(_clock()) ?? false);
+
+  /// Whether this radio is already where [message] asks it to go.
+  bool inModeOf(TraxMessage message) => message.onMesh ? isOn : offGrid;
 
   /// What the connected radio is on now; null until it has said.
   LoRaParams? get current {
@@ -292,10 +316,22 @@ class TraxService extends ChangeNotifier {
     }
   }
 
-  void setNotificationTexts({required String title, required String text}) {
-    if (title == notificationTitle && text == notificationText) return;
+  void setNotificationTexts({
+    required String title,
+    required String text,
+    required String meshTitle,
+    required String meshText,
+  }) {
+    if (title == notificationTitle &&
+        text == notificationText &&
+        meshTitle == meshNotificationTitle &&
+        meshText == meshNotificationText) {
+      return;
+    }
     notificationTitle = title;
     notificationText = text;
+    meshNotificationTitle = meshTitle;
+    meshNotificationText = meshText;
     _syncNotification(force: true);
   }
 
@@ -305,16 +341,22 @@ class TraxService extends ChangeNotifier {
   /// adverts if TRAX settings say so, then send one flood advert for the
   /// group check.
   /// [preset] and [until] come from a member's TRAX message when following.
+  ///
+  /// [onMesh] (TRAX settings' choice unless given) moves nothing: the
+  /// session is saved, the group told and the GPS kept awake, and that is
+  /// all. From there, a switch with [onMesh] false goes off-grid.
   Future<TraxOutcome> start({
     LoRaParams? preset,
     DateTime? until,
     bool? tellGroup,
+    bool? onMesh,
   }) async {
     final c = _connector;
+    final stay = onMesh ?? (preset == null && _setup.onMesh);
     if (busy) return TraxOutcome.busy;
     if (!c.isConnected) return TraxOutcome.notConnected;
-    if (!supported) return TraxOutcome.unsupported;
-    if (isOn) return TraxOutcome.ok;
+    if (!stay && !supported) return TraxOutcome.unsupported;
+    if (stay ? isOn : offGrid) return TraxOutcome.ok;
     final end = until ?? _setup.until;
     if (end == null || !end.isAfter(_clock())) return TraxOutcome.noEnd;
     final tell = tellGroup ?? _setup.tellGroup;
@@ -342,6 +384,7 @@ class TraxService extends ChangeNotifier {
         txPowerDbm: c.currentTxPower ?? 20,
         repeat: c.clientRepeat ?? false,
       );
+      if (stay) return await _startOnMesh(key, saved, end, trip);
       await loadAllowed();
       final target =
           preset ??
@@ -359,12 +402,16 @@ class TraxService extends ChangeNotifier {
       // A sleep the radio didn't take back at the last Leave.
       final notBack = sessionFor(key)?.gpsSleep;
       // Saved before anything moves: whatever happens next, Leave knows
-      // where the radio came from.
+      // where the radio came from. From on the mesh, it stays on the mesh
+      // until the radio has taken the settings: a refused switch leaves
+      // TRAX as it was.
+      final fromMesh = this.onMesh;
       var kept = TraxSession(
         saved: saved,
-        switchedAt: switchedAt,
+        switchedAt: fromMesh ? (_heardSince ?? switchedAt) : switchedAt,
         until: end,
         gpsSleep: notBack,
+        onMesh: fromMesh,
       );
       await _saveSession(key, kept);
       var confirmed = true;
@@ -397,6 +444,15 @@ class TraxService extends ChangeNotifier {
         clientRepeat: true,
       );
       c.rememberNonRepeatRadioState(_snapshot(saved));
+      if (fromMesh) {
+        kept = TraxSession(
+          saved: saved,
+          switchedAt: switchedAt,
+          until: end,
+          gpsSleep: notBack,
+        );
+        await _saveSession(key, kept);
+      }
       _radioKey = key;
       _heardSince = switchedAt;
       appLogger.info(
@@ -437,23 +493,73 @@ class TraxService extends ChangeNotifier {
     }
   }
 
+  /// TRAX on the mesh: nothing on the radio moves but its GPS sleep, and
+  /// nothing is sent but the TRAX message.
+  Future<TraxOutcome> _startOnMesh(
+    String key,
+    TraxSavedRadio saved,
+    DateTime end,
+    Channel? trip,
+  ) async {
+    final c = _connector;
+    final switchedAt = _clock();
+    var kept = TraxSession(
+      saved: saved,
+      switchedAt: switchedAt,
+      until: end,
+      gpsSleep: sessionFor(key)?.gpsSleep,
+      onMesh: true,
+    );
+    await _saveSession(key, kept);
+    _radioKey = key;
+    _heardSince = switchedAt;
+    if (trip != null) {
+      _setStep(TraxStep.telling);
+      await c.sendChannelMessage(
+        trip,
+        TraxMessage.onTheMesh(until: end).toWire(),
+      );
+      _setStep(TraxStep.switching);
+    }
+    appLogger.info('TRAX on the mesh: on', tag: 'Trax');
+    // Members ask this radio where it is, and the track reads it: a
+    // sleeping GPS would answer with old positions.
+    final sleep = c.gpsPeriod ?? await c.readGpsPeriod();
+    if (sleep != null && sleep > Duration.zero) {
+      final wasOn = c.gpsOn;
+      await c.waitForRadio();
+      if (await c.setGpsPeriod(Duration.zero)) {
+        if (!wasOn) await c.setGps(false);
+        kept = kept.copyWith(gpsSleep: sleep);
+        await _saveSession(key, kept);
+      } else {
+        appLogger.warn('Radio did not keep its GPS awake', tag: 'Trax');
+      }
+    }
+    return TraxOutcome.ok;
+  }
+
   /// "Switch too": a member's TRAX message, followed with one tap. The
   /// group has been told, so nothing is posted; the trip channel and end
   /// become this phone's too.
   Future<TraxOutcome> follow(TraxMessage message, Channel channel) async {
-    if (!message.on || message.preset == null || message.until == null) {
+    if (!message.on ||
+        (message.preset == null && !message.onMesh) ||
+        message.until == null) {
       return TraxOutcome.notAllowed;
     }
     final outcome = await start(
       preset: message.preset,
       until: message.until!.toLocal(),
       tellGroup: false,
+      onMesh: message.onMesh,
     );
     if (outcome == TraxOutcome.ok) {
       await updateSetup(
         _setup.copyWith(
           channelKey: () => channel.idKey,
           until: () => message.until!.toLocal(),
+          onMesh: message.onMesh,
         ),
       );
     }
@@ -461,12 +567,13 @@ class TraxService extends ChangeNotifier {
   }
 
   /// One flood advert on the TRAX frequency. Every member's radio relays
-  /// it, and theirs show in [heard] as they advert.
+  /// it, and theirs show in [heard] as they advert. On the mesh no advert
+  /// goes: the check only asks the members' radios ([TripService]).
   Future<void> groupCheck() async {
     if (!isOn || busy) return;
     _setStep(TraxStep.checking);
     try {
-      await _connector.sendSelfAdvert(flood: true, trax: true);
+      if (offGrid) await _connector.sendSelfAdvert(flood: true, trax: true);
       _checkedAt = _clock();
     } finally {
       _setStep(null);
@@ -496,6 +603,7 @@ class TraxService extends ChangeNotifier {
     if (busy) return TraxOutcome.busy;
     if (!c.isConnected) return TraxOutcome.notConnected;
     if (!isOn) return TraxOutcome.ok;
+    if (onMesh) return _leaveMesh(tellGroup: tellGroup);
     final key = c.selfPublicKeyHex;
     final session = this.session;
     final target = returnTo ?? session?.saved;
@@ -547,7 +655,7 @@ class TraxService extends ChangeNotifier {
       // A sleep the radio didn't take back keeps the session, to try again
       // at the next connect ([_onConnected]).
       if (await _putGpsSleepBack(session?.gpsSleep)) {
-        await PrefsManager.instance.remove(sessionKeyFor(key));
+        await _removeSession(key);
       }
       _heardSince = null;
       _checkedAt = null;
@@ -555,6 +663,41 @@ class TraxService extends ChangeNotifier {
       unawaited(c.refreshRadioSettings());
       _left.add(end);
       return confirmed ? TraxOutcome.ok : TraxOutcome.sentUnconfirmed;
+    } finally {
+      _setStep(null);
+    }
+  }
+
+  /// Leaving TRAX on the mesh: the group is told, the GPS sleep goes back
+  /// and this phone forgets. [ended]: the trip's end did it, and nothing is
+  /// posted.
+  Future<TraxOutcome> _leaveMesh({bool? tellGroup, bool ended = false}) async {
+    final c = _connector;
+    final key = c.selfPublicKeyHex;
+    final session = this.session;
+    final end = until;
+    final trip = !ended && (tellGroup ?? _setup.tellGroup) ? tripChannel : null;
+    _setStep(TraxStep.leaving);
+    try {
+      if (trip != null && c.channelsVerified) {
+        await c.sendChannelMessage(trip, const TraxMessage.leaving().toWire());
+      }
+      // Forgotten first: a sleep the radio doesn't take back is kept, to
+      // try again at the next connect.
+      _noteSession(null);
+      if (await _putGpsSleepBack(session?.gpsSleep)) {
+        await _removeSession(key);
+      } else if (session != null) {
+        await PrefsManager.instance.setString(
+          sessionKeyFor(key),
+          jsonEncode(session.copyWith(onMesh: false).toJson()),
+        );
+      }
+      _heardSince = null;
+      _checkedAt = null;
+      appLogger.info('TRAX on the mesh: off', tag: 'Trax');
+      _left.add(end);
+      return TraxOutcome.ok;
     } finally {
       _setStep(null);
     }
@@ -619,7 +762,7 @@ class TraxService extends ChangeNotifier {
       if (!c.isConnected || c.selfPublicKeyHex != key || isOn) return;
       if (!await _putGpsSleepBack(saved.gpsSleep)) return;
     }
-    await PrefsManager.instance.remove(sessionKeyFor(key));
+    await _removeSession(key);
   }
 
   Future<void> _setAdvertPosition(bool on) => _connector.setTelemetryModeBase(
@@ -629,11 +772,24 @@ class TraxService extends ChangeNotifier {
     on ? 1 : 0,
   );
 
-  Future<void> _saveSession(String radioKey, TraxSession session) =>
-      PrefsManager.instance.setString(
-        sessionKeyFor(radioKey),
-        jsonEncode(session.toJson()),
-      );
+  Future<void> _saveSession(String radioKey, TraxSession session) {
+    if (radioKey == _connector.selfPublicKeyHex) _noteSession(session);
+    return PrefsManager.instance.setString(
+      sessionKeyFor(radioKey),
+      jsonEncode(session.toJson()),
+    );
+  }
+
+  Future<void> _removeSession(String radioKey) {
+    if (radioKey == _connector.selfPublicKeyHex) _noteSession(null);
+    return PrefsManager.instance.remove(sessionKeyFor(radioKey));
+  }
+
+  /// What [onMesh] reads, kept beside the stored session.
+  void _noteSession(TraxSession? session) {
+    _meshSession = session?.onMesh ?? false;
+    _meshEnd = session?.until;
+  }
 
   static MeshCoreRadioStateSnapshot _snapshot(TraxSavedRadio s) =>
       MeshCoreRadioStateSnapshot(
@@ -659,7 +815,10 @@ class TraxService extends ChangeNotifier {
     if (channel == null || !channel.isPrivate) return null;
     if (parsed.on) {
       final end = parsed.until;
-      if (isOn || end == null || !end.isAfter(_clock())) return null;
+      // On the mesh, a member going off-grid still asks: the trailhead.
+      if (inModeOf(parsed) || end == null || !end.isAfter(_clock())) {
+        return null;
+      }
       return TraxFollowPrompt(message.senderName, parsed, channel);
     }
     return isOn ? TraxLeavePrompt(message.senderName, channel) : null;
@@ -694,10 +853,10 @@ class TraxService extends ChangeNotifier {
   bool stillAsks(TraxPrompt prompt) {
     if (_radioKey == null || busy) return true;
     return switch (prompt) {
-      TraxFollowPrompt(:final channel) =>
+      TraxFollowPrompt(:final channel, :final message) =>
         _latest.containsKey(channel.index)
             ? askedOn(channel.index) == prompt
-            : !isOn,
+            : !inModeOf(message),
       TraxLeavePrompt(:final channel) =>
         _latest.containsKey(channel.index)
             ? askedOn(channel.index) == prompt
@@ -740,6 +899,7 @@ class TraxService extends ChangeNotifier {
     final c = _connector;
     if (!c.isConnected) {
       _radioKey = null;
+      _noteSession(null);
       _allowed = null;
       _heardSince = null;
       _checkedAt = null;
@@ -758,7 +918,7 @@ class TraxService extends ChangeNotifier {
     }
     _syncNotification();
     _syncEndTimer();
-    final shown = (isOn, _radioKey, isOn ? heard.length : 0);
+    final shown = (isOn, onMesh, _radioKey, isOn ? heard.length : 0);
     if (shown != _shown) {
       _shown = shown;
       notifyListeners();
@@ -768,11 +928,19 @@ class TraxService extends ChangeNotifier {
   /// Once per connection, when the radio has said what it is on.
   void _onConnected(String key) {
     final saved = sessionFor(key);
+    _noteSession(saved);
     if (!isOn) {
-      if (saved != null && supported) _forgetting = _forgetIfLeft(key, saved);
+      if (saved != null && saved.onMesh) {
+        // Its trip ended while this phone was away.
+        _noteSession(null);
+        _forgetting = _forgetSession(key, saved);
+      } else if (saved != null && supported) {
+        _forgetting = _forgetIfLeft(key, saved);
+      }
       return;
     }
     _heardSince = saved?.switchedAt ?? _clock();
+    if (onMesh) return;
     if (saved != null) {
       _connector.rememberNonRepeatRadioState(_snapshot(saved.saved));
     }
@@ -812,7 +980,7 @@ class TraxService extends ChangeNotifier {
   /// the radio is still in TRAX mode.
   TraxPrompt? get tripEndedPrompt {
     final end = until;
-    return isOn && end != null && !end.isAfter(_clock())
+    return offGrid && end != null && !end.isAfter(_clock())
         ? const TraxStillOnPrompt()
         : null;
   }
@@ -821,13 +989,16 @@ class TraxService extends ChangeNotifier {
   /// brings a notification and the question a connect after it asks. An
   /// end already past when set brings none: that connect asked.
   void _syncEndTimer() {
-    final end = isOn ? until : null;
+    final end = offGrid || _meshSession ? until : null;
     if (end == _timedEnd) return;
     _timedEnd = end;
     _endTimer?.cancel();
     _endTimer = null;
     if (end != null && end.isAfter(_clock())) {
       _endTimer = Timer(_endWait(end.difference(_clock())), _onTripEnd);
+    } else if (end != null && _meshSession && !offGrid) {
+      // An end moved into the past ends TRAX on the mesh now.
+      _endTimer = Timer(Duration.zero, _onTripEnd);
     }
   }
 
@@ -839,7 +1010,7 @@ class TraxService extends ChangeNotifier {
 
   void _onTripEnd() {
     final end = _timedEnd;
-    if (end == null || !isOn) return;
+    if (end == null || !(offGrid || _meshSession)) return;
     final left = end.difference(_clock());
     if (left > Duration.zero) {
       // Not yet: a long trip's end is waited for a day at a time, and the
@@ -848,23 +1019,38 @@ class TraxService extends ChangeNotifier {
       return;
     }
     _endTimer = null;
+    if (!offGrid) {
+      // On the mesh there is nothing to put back but the GPS sleep.
+      if (busy) {
+        _endTimer = Timer(const Duration(seconds: 5), _onTripEnd);
+      } else if (_meshSession) {
+        unawaited(_leaveMesh(ended: true));
+      }
+      return;
+    }
     appLogger.info('Trip ended in TRAX mode', tag: 'Trax');
     unawaited(NotificationService().showTraxEndedNotification());
     _ask(const TraxStillOnPrompt(), 'still ${_connector.selfPublicKeyHex}');
   }
 
-  bool? _noteShown;
+  int? _noteShown;
 
   void _syncNotification({bool force = false}) {
     final background = this.background;
     if (background == null) return;
-    final on = isOn;
+    final on = offGrid
+        ? 1
+        : onMesh
+        ? 2
+        : 0;
     if (!force && on == _noteShown) return;
     _noteShown = on;
     unawaited(
-      background.setTraxNote(
-        on ? (title: notificationTitle, text: notificationText) : null,
-      ),
+      background.setTraxNote(switch (on) {
+        1 => (title: notificationTitle, text: notificationText),
+        2 => (title: meshNotificationTitle, text: meshNotificationText),
+        _ => null,
+      }),
     );
   }
 

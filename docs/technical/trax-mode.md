@@ -16,6 +16,7 @@ TRAX is for a group on a remote trip: no cell service, no repeaters, radios that
 - **The trip** is a private channel. Its members are found from who posted there.
 - **Members can ask my radio:** each member's radio answers the others' position requests by itself, so a member can be found with their phone dead, locked or in a pocket.
 - **Locations:** in TRAX mode, every member's MeshTrax sends its radio's location to the trip channel on a timer, with the trail behind it now and then and older pieces of their track between. A member can ask for the rest. On the regular mesh a location goes only when asked.
+- **TRAX on the mesh** is the same trip with the radio left on the regular mesh: the map, the list and your track, and nothing sent by itself. See [TRAX on the mesh](#trax-on-the-mesh).
 - **The map** shows one pin per member, a card with their latest figures, their track and the group's list.
 
 **Code:**
@@ -98,6 +99,29 @@ The firmware reads `[11][freq u32 LE, kHz][bw u32 LE, Hz][sf][cr][repeat]` (`MyM
 |---|---|
 | Switch, US: 918.000 MHz, 62.5 kHz, SF7, CR5, repeat on | `0B F0 01 0E 00 24 F4 00 00 07 05 01` |
 | Leave, back to USA/Canada: 910.525 MHz, 62.5 kHz, SF7, CR5, repeat off | `0B BD E4 0D 00 24 F4 00 00 07 05 00` |
+
+## TRAX on the mesh
+
+For a trip that starts in town: the group has its map, list and tracks before the trailhead, without loading a shared mesh. Picked in the TRAX sheet, **Off-grid** or **On the mesh** (`TraxSetup.onMesh`), and switched with the same tap.
+
+- **The radio stays put:** no retune, no Off-Grid Repeat, no location in adverts, no group check advert. Only a sleeping GPS is kept awake, as off-grid, and put back at Leave: members ask this radio where it is, and the track reads it.
+- **Nothing goes by itself:** no reports, trails or older pieces on a timer, and no silent member is asked. What goes, goes on a tap:
+  - **Send my location now** (the TRAX sheet): one report, without the trail.
+  - A member's **Ask for track** is answered with one report carrying the trail, and no pieces after it: each would flood through the mesh's repeaters. They ask again for more.
+  - **Check again** sends no advert. It asks every member's radio, one at a time, heard or not.
+  - **Ask their radio**, as anywhere.
+- **Only this phone knows.** The radio looks like any other, so the session is kept per radio (`trax_radio_<radio public key>`, `on_mesh`), across restarts and other radios. Another phone on the same radio doesn't see it.
+- **It ends by itself** at the trip's end: the GPS sleep goes back, nothing is posted and nothing is asked. A trip that ended while the phone was away ends at the next connect.
+- **The message** has `on the mesh` in place of the preset line. Switch too joins on the mesh and retunes nothing. A MeshTrax from before this reads it as plain text, since a switch without a preset line was never a TRAX message.
+
+  ```
+  TRAX: on until 2026-11-22 18:00 UTC-8
+  on the mesh
+  ```
+
+- **Go off-grid** (the sheet, on the mesh) is the off-grid switch from there, at the trailhead: it tells the group, then retunes. A member's off-grid message still asks "Switch too?" on the mesh. Back in range, Leave and switch on the mesh again.
+- **How it shows:** the boot print is blue (`Trax.meshBlue`), not the logo's orange; the sheet says "TRAX on the mesh" and "Your location goes only when someone asks." Android's notification says the same.
+- **In code:** `TraxService.isOn` is either kind; `offGrid` is the radio on a TRAX preset and `onMesh` this phone's session. What only off-grid does reads `offGrid`: the trip's end question, the SOS dialog's "only TRAX radios hear it", the silent-member asks.
 
 ## Tell the group: the TRAX message
 

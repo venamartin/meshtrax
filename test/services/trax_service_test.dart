@@ -806,6 +806,233 @@ void main() {
     expect(radio.sent.single, _cmd11(918000, 62500, 7, 5, 1));
   });
 
+  // TRAX on the mesh: the trip's map, list and track with the radio left
+  // where it is, and nothing sent by itself.
+  group('on the mesh', () {
+    const offGridPreset = LoRaParams(
+      freqKhz: 918000,
+      bwHz: 62500,
+      sf: 7,
+      cr: 5,
+    );
+
+    setUp(() async {
+      await trax.updateSetup(trax.setup.copyWith(onMesh: true));
+      await connect(keyA);
+      radio.sent.clear();
+    });
+
+    test('the message says so, and an older MeshTrax reads plain text', () {
+      final wire = TraxMessage.onTheMesh(until: end).toWire();
+      expect(wire.split('\n'), hasLength(2));
+      expect(wire.split('\n').last, 'on the mesh');
+      final read = StructuredMessage.parse(wire) as TraxMessage;
+      expect((read.on, read.onMesh, read.preset), (true, true, null));
+      expect(read.until!.difference(end).inMinutes.abs(), lessThan(1));
+      // Until this change a switch needed its preset line: without one
+      // the text was no TRAX message, so nothing offered to retune.
+      expect(wire, isNot(contains('MHz')));
+      final offGrid = StructuredMessage.parse(
+        TraxMessage.switching(until: end, preset: offGridPreset).toWire(),
+      ) as TraxMessage;
+      expect((offGrid.onMesh, offGrid.preset), (false, offGridPreset));
+    });
+
+    test('with a preset line too it is plain text', () {
+      final wire = TraxMessage.onTheMesh(until: end).toWire();
+      expect(
+        StructuredMessage.parse('$wire\n918.000 MHz 62.5 kHz SF7 CR5'),
+        isNot(isA<TraxMessage>()),
+        reason: 'an older MeshTrax would retune on it',
+      );
+      final extra = StructuredMessage.parse('$wire\nSee you there');
+      expect((extra as TraxMessage).onMesh, isTrue);
+      expect(extra.extraText, ['See you there']);
+    });
+
+    test('a refused Go off-grid leaves TRAX on the mesh', () async {
+      await trax.start();
+      radio.refuseSettings = true;
+      expect(await trax.start(onMesh: false), TraxOutcome.refused);
+      expect((trax.onMesh, trax.offGrid), (true, false));
+      expect(TraxService.sessionFor(radio.selfPublicKeyHex)?.onMesh, isTrue);
+    });
+
+    test('an end moved into the past ends it', () async {
+      radio.sleep = const Duration(minutes: 5);
+      radio.gps = true;
+      await trax.start();
+      radio.posted.clear();
+      await trax.updateSetup(
+        trax.setup.copyWith(
+          until: () => DateTime.now().subtract(const Duration(minutes: 1)),
+        ),
+      );
+      await _settle();
+      expect(trax.isOn, isFalse);
+      expect(TraxService.sessionFor(radio.selfPublicKeyHex), isNull);
+      expect(radio.sleep, const Duration(minutes: 5));
+      expect(radio.posted, isEmpty);
+    });
+
+    test('a reconnect on the mesh sends nothing', () async {
+      await trax.start();
+      radio.drop();
+      radio.connected = true;
+      radio.sent.clear();
+      radio.posted.clear();
+      await connect(keyA);
+      expect(trax.onMesh, isTrue);
+      expect(radio.posted, isEmpty);
+      expect(radio.commands(), isNot(contains(cmdSendSelfAdvert)));
+      expect(trax.checkedAt, isNull);
+    });
+
+    test('one tap tells the group and moves nothing on the radio; Leave '
+        'tells it again', () async {
+      expect(await trax.start(), TraxOutcome.ok);
+      expect((trax.isOn, trax.onMesh, trax.offGrid), (true, true, false));
+      expect(radio.posted.single, TraxMessage.onTheMesh(until: end).toWire());
+      expect(radio.commands(), isNot(contains(cmdSetRadioParams)));
+      expect(
+        radio.commands(),
+        isNot(contains(cmdSendSelfAdvert)),
+        reason: 'no group check advert on the mesh',
+      );
+      expect(trax.checkedAt, isNull, reason: 'the switch asks nobody');
+      expect(trax.heardSince, isNotNull);
+      expect(trax.tripEndedPrompt, isNull);
+      expect(TraxService.sessionFor(radio.selfPublicKeyHex)?.onMesh, isTrue);
+
+      await trax.groupCheck();
+      expect(radio.commands(), isNot(contains(cmdSendSelfAdvert)));
+      expect(trax.checkedAt, isNotNull, reason: 'Check again asks radios');
+
+      expect(await trax.leave(), TraxOutcome.ok);
+      expect(trax.isOn, isFalse);
+      expect(radio.posted.last, 'TRAX: off');
+      expect(radio.commands(), isNot(contains(cmdSetRadioParams)));
+      expect(TraxService.sessionFor(radio.selfPublicKeyHex), isNull);
+    });
+
+    test('this phone remembers it across a restart and a reconnect', () async {
+      await trax.start();
+      trax.dispose();
+      radio.drop();
+      radio.connected = true;
+      trax = service();
+      await connect(keyA);
+      expect(trax.onMesh, isTrue);
+
+      // Another radio isn't in it.
+      radio.drop();
+      radio.connected = true;
+      await connect(keyB);
+      expect(trax.isOn, isFalse);
+    });
+
+    test('a trip that ended while away is over at the next connect', () async {
+      final key = pubKeyToHex(keyB);
+      await PrefsManager.instance.setString(
+        TraxService.sessionKeyFor(key),
+        jsonEncode(
+          TraxSession(
+            saved: const TraxSavedRadio(
+              freqKhz: 910525,
+              bwHz: 62500,
+              sf: 7,
+              cr: 5,
+              txPowerDbm: 20,
+              repeat: false,
+            ),
+            switchedAt: DateTime.now().subtract(const Duration(days: 3)),
+            until: DateTime.now().subtract(const Duration(hours: 1)),
+            onMesh: true,
+          ).toJson(),
+        ),
+      );
+      radio.drop();
+      radio.connected = true;
+      await connect(keyB);
+      expect(trax.isOn, isFalse);
+      expect(TraxService.sessionFor(key), isNull);
+      expect(radio.posted, isEmpty);
+    });
+
+    test('a sleeping GPS stays awake and sleeps again at Leave', () async {
+      radio.sleep = const Duration(minutes: 5);
+      radio.gps = true;
+      await trax.start();
+      expect(radio.sleep, Duration.zero);
+      await trax.leave();
+      expect(radio.sleep, const Duration(minutes: 5));
+    });
+
+    test('Go off-grid from there retunes with repeat on', () async {
+      await trax.start();
+      radio.sent.clear();
+      radio.posted.clear();
+      expect(await trax.start(onMesh: false), TraxOutcome.ok);
+      expect(
+        radio.posted.single,
+        TraxMessage.switching(until: end, preset: offGridPreset).toWire(),
+      );
+      expect(
+        radio.sent.firstWhere((f) => f[0] == cmdSetRadioParams),
+        _cmd11(918000, 62500, 7, 5, 1),
+      );
+      expect(
+        TraxService.sessionFor(radio.selfPublicKeyHex)?.onMesh,
+        isFalse,
+        reason: 'Leave puts the radio back',
+      );
+      expect(
+        TraxService.sessionFor(radio.selfPublicKeyHex)?.saved.freqKhz,
+        910525,
+      );
+    });
+
+    test('a member\'s message asks, Switch too retunes nothing, and on the '
+        'mesh a member going off-grid still asks', () async {
+      final prompts = <TraxPrompt>[];
+      trax.prompts.listen(prompts.add);
+      await trax.updateSetup(trax.setup.copyWith(onMesh: false));
+      void receive(String text) => radio.incoming.add((
+        message: _from('Bo', text, _trip),
+        fromBacklog: false,
+      ));
+
+      receive(TraxMessage.onTheMesh(until: end).toWire());
+      await _settle();
+      final prompt = prompts.single as TraxFollowPrompt;
+      expect(prompt.message.onMesh, isTrue);
+      expect(await trax.follow(prompt.message, prompt.channel), TraxOutcome.ok);
+      expect(trax.onMesh, isTrue);
+      expect(trax.setup.onMesh, isTrue);
+      expect(radio.posted, isEmpty, reason: 'the group was told already');
+      expect(radio.commands(), isNot(contains(cmdSetRadioParams)));
+      expect(trax.stillAsks(prompt), isFalse);
+
+      // The trailhead: Cy goes off-grid.
+      radio.incoming.add((
+        message: _from(
+          'Cy',
+          TraxMessage.switching(until: end, preset: offGridPreset).toWire(),
+          _trip,
+        ),
+        fromBacklog: false,
+      ));
+      await _settle();
+      expect(prompts, hasLength(2));
+      expect((prompts.last as TraxFollowPrompt).message.onMesh, isFalse);
+
+      // Someone leaving asks too.
+      receive('TRAX: off');
+      await _settle();
+      expect(prompts.last, isA<TraxLeavePrompt>());
+    });
+  });
+
   group('a member\'s TRAX message', () {
     final on = TraxMessage.switching(
       until: end,
@@ -1061,6 +1288,25 @@ void main() {
 
         async.elapse(const Duration(days: 1));
         expect(shown, hasLength(1), reason: 'once');
+      });
+    });
+
+    test('on the mesh it ends by itself: no question, nothing posted', () {
+      fakeAsync((async) {
+        begin(async, const Duration(hours: 2));
+        connectNow(async);
+        unawaited(trax.start(tellGroup: false, onMesh: true));
+        async.elapse(const Duration(seconds: 5));
+        expect(trax.onMesh, isTrue);
+
+        async.elapse(const Duration(hours: 1, minutes: 59));
+        expect(trax.onMesh, isTrue);
+        async.elapse(const Duration(minutes: 1, seconds: 1));
+        expect(trax.isOn, isFalse);
+        expect(TraxService.sessionFor(radio.selfPublicKeyHex), isNull);
+        expect(shown, isEmpty);
+        expect(prompts, isEmpty);
+        expect(radio.posted, isEmpty);
       });
     });
 

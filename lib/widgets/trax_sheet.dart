@@ -25,6 +25,7 @@ import '../services/trip_positions.dart';
 import '../services/trip_service.dart';
 import 'experimental_title.dart';
 import 'line_of_sight_sheet.dart';
+import 'trax_button.dart';
 import 'trax_dialogs.dart';
 import 'trax_guide.dart';
 import 'trex_save_track.dart';
@@ -50,6 +51,7 @@ class TraxSheet extends StatefulWidget {
 
 class _TraxSheetState extends State<TraxSheet> {
   String? _error;
+  bool _sendingNow = false;
   late final Timer _tick;
 
   @override
@@ -83,6 +85,31 @@ class _TraxSheetState extends State<TraxSheet> {
     final outcome = await traxLeave(context, trax);
     if (!mounted || outcome == null) return;
     setState(() => _error = traxOutcomeText(l10n, outcome));
+  }
+
+  Future<void> _goOffGrid(TraxService trax) async {
+    final l10n = context.l10n;
+    final preset = trax.plannedPreset;
+    setState(() => _error = null);
+    final outcome = await trax.start(onMesh: false);
+    if (!mounted) return;
+    setState(() => _error = traxOutcomeText(l10n, outcome, preset: preset));
+  }
+
+  Future<void> _sendNow(TraxBeaconService beacon) async {
+    final l10n = context.l10n;
+    setState(() {
+      _error = null;
+      _sendingNow = true;
+    });
+    final sent = await beacon.sendNow();
+    if (!mounted) return;
+    setState(() {
+      _sendingNow = false;
+      if (!sent && beacon.state == TraxBeaconState.sending) {
+        _error = l10n.trax_notSent;
+      }
+    });
   }
 
   Future<void> _check(TraxService trax) async {
@@ -125,8 +152,19 @@ class _TraxSheetState extends State<TraxSheet> {
               Text(traxStepText(l10n, step)),
             ],
           ],
-          if (on || trax.supported) ...[
+          if (trax.onMesh && trax.supported) ...[
             const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: busy ? null : () => _goOffGrid(trax),
+                icon: const Icon(Icons.settings_input_antenna),
+                label: Text(l10n.trax_goOffGrid),
+              ),
+            ),
+          ],
+          if (on || trax.supported || trax.setup.onMesh) ...[
+            SizedBox(height: trax.onMesh && trax.supported ? 8 : 16),
             SizedBox(
               width: double.infinity,
               child: on
@@ -149,7 +187,9 @@ class _TraxSheetState extends State<TraxSheet> {
 
   bool _ready(TraxService trax) {
     final end = trax.setup.until;
-    return trax.plannedPreset != null &&
+    return (trax.setup.onMesh
+            ? trax.current != null
+            : trax.plannedPreset != null) &&
         end != null &&
         end.isAfter(DateTime.now()) &&
         (!trax.setup.tellGroup || trax.tripChannel != null);
@@ -174,9 +214,7 @@ class _TraxSheetState extends State<TraxSheet> {
       children: [
         CircleAvatar(
           radius: 20,
-          backgroundColor: on
-              ? const Color(Trax.orange)
-              : scheme.surfaceContainerHighest,
+          backgroundColor: traxTint(trax) ?? scheme.surfaceContainerHighest,
           child: TraxIcon(color: on ? Colors.white : scheme.onSurfaceVariant),
         ),
         const SizedBox(width: 12),
@@ -186,7 +224,11 @@ class _TraxSheetState extends State<TraxSheet> {
             children: [
               ExperimentalTitle(
                 Text(
-                  on ? l10n.trax_isOn : l10n.trax_title,
+                  trax.onMesh
+                      ? l10n.trax_meshIsOn
+                      : on
+                      ? l10n.trax_isOn
+                      : l10n.trax_title,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -217,16 +259,42 @@ class _TraxSheetState extends State<TraxSheet> {
   List<Widget> _offParts(BuildContext context, TraxService trax) {
     final l10n = context.l10n;
     final error = Theme.of(context).colorScheme.error;
-    if (!trax.supported) {
-      return [_note(context, Icons.error_outline, l10n.trax_unsupported)];
+    final setup = trax.setup;
+    final mode = SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<bool>(
+        showSelectedIcon: false,
+        segments: [
+          ButtonSegment(value: false, label: Text(l10n.trax_modeOffGrid)),
+          ButtonSegment(value: true, label: Text(l10n.trax_modeOnMesh)),
+        ],
+        selected: {setup.onMesh},
+        onSelectionChanged: trax.busy
+            ? null
+            : (picked) => unawaited(
+                trax.updateSetup(setup.copyWith(onMesh: picked.first)),
+              ),
+      ),
+    );
+    if (!trax.supported && !setup.onMesh) {
+      return [
+        mode,
+        const SizedBox(height: 12),
+        _note(context, Icons.error_outline, l10n.trax_unsupported),
+      ];
     }
     final now = trax.current;
-    final planned = trax.plannedPreset;
-    final setup = trax.setup;
+    final planned = setup.onMesh ? null : trax.plannedPreset;
     final end = setup.until;
     final hasEnd = end != null && end.isAfter(DateTime.now());
     final channel = trax.tripChannel;
     return [
+      mode,
+      const SizedBox(height: 12),
+      if (setup.onMesh) ...[
+        _note(context, Icons.share_location, l10n.trax_meshNote),
+        const SizedBox(height: 4),
+      ],
       _chips([
         if (now != null)
           _chip(
@@ -234,7 +302,7 @@ class _TraxSheetState extends State<TraxSheet> {
             Icons.settings_input_antenna,
             now.label,
             name: l10n.trax_now,
-            named: true,
+            named: !setup.onMesh,
           ),
         if (planned != null) ...[
           _chip(
@@ -288,6 +356,21 @@ class _TraxSheetState extends State<TraxSheet> {
         _chips([_chip(context, Icons.settings_input_antenna, now.label)]),
       const SizedBox(height: 4),
       _sending(context, trax),
+      if (trax.onMesh)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton.icon(
+            onPressed:
+                _sendingNow ||
+                    context.watch<TraxBeaconService>().state ==
+                        TraxBeaconState.unsupported ||
+                    trax.tripChannel == null
+                ? null
+                : () => _sendNow(context.read<TraxBeaconService>()),
+            icon: const Icon(Icons.send_outlined, size: 18),
+            label: Text(l10n.trax_sendNow),
+          ),
+        ),
       if (trax.session?.saved == null)
         _note(context, Icons.restore, l10n.trax_noSaved),
       if (context.watch<TrexStore?>() != null)
@@ -304,7 +387,15 @@ class _TraxSheetState extends State<TraxSheet> {
         children: [
           Expanded(
             child: Text(
-              members.isEmpty
+              // On the mesh, heard isn't "on TRAX": anyone's advert counts.
+              trax.onMesh
+                  ? (members.isEmpty
+                        ? ''
+                        : l10n.trip_heardCount(
+                            members.where((m) => m.on).length,
+                            members.length,
+                          ))
+                  : members.isEmpty
                   ? l10n.trax_heard(
                       heard.length,
                       heard.map((c) => c.name).join(', '),
@@ -356,6 +447,15 @@ class _TraxSheetState extends State<TraxSheet> {
         Icons.error_outline,
         l10n.trax_noChannelData,
         color: error,
+      ),
+      _ when trax.onMesh => _note(
+        context,
+        Icons.share_location,
+        [
+          l10n.trax_meshNote,
+          if (beacon.sentAt case final at?)
+            l10n.trax_sentAt(DateTimeHelper.timeWithDay(context, at)),
+        ].join(' '),
       ),
       _ => _note(
         context,

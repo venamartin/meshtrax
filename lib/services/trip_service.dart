@@ -498,19 +498,24 @@ class TripService extends ChangeNotifier {
     _askTimer?.cancel();
     _askTimer = null;
     if (checked == null) return;
-    final wait = askAfter - _clock().difference(checked);
+    // On the mesh, Check again is the ask itself: nothing to wait for.
+    final wait = _trax.onMesh
+        ? Duration.zero
+        : askAfter - _clock().difference(checked);
     _askTimer = Timer(wait.isNegative ? Duration.zero : wait, _askNotHeard);
   }
 
   void _askNotHeard() {
     if (_disposed || !_trax.isOn) return;
+    final all = _trax.onMesh;
     for (final m in memberContacts) {
-      if (!onTrax(m)) _asks.ask(m);
+      if (all || !onTrax(m)) _asks.ask(m);
     }
   }
 
   void _syncSilentTimer() {
-    final on = _positions != null && _trax.isOn;
+    // Only off-grid: on the mesh nothing is asked without a tap.
+    final on = _positions != null && _trax.offGrid;
     if (on == (_silentTimer != null)) return;
     _silentTimer?.cancel();
     _silentTimer = on
@@ -523,7 +528,7 @@ class TripService extends ChangeNotifier {
   /// intervals, counted from when TRAX mode began at the earliest.
   void _askSilent() {
     final since = _trax.heardSince;
-    if (_disposed || !_trax.isOn || since == null) return;
+    if (_disposed || !_trax.offGrid || since == null) return;
     final now = _clock();
     final silentAfter = locationInterval * silentIntervals;
     if (now.difference(since) < silentAfter) return;
